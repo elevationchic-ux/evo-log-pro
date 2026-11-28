@@ -69,6 +69,7 @@ def _enum(type_enum, longueur=30):
 class Conge(Base):
     """Leave management model - Cameroon labor law compliant"""
     __tablename__ = "conges"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -105,6 +106,7 @@ class Absence(Base):
     des colonnes que la migration 028 cree.
     """
     __tablename__ = "absences"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -134,6 +136,7 @@ class TempsTravail(Base):
     horodatage, et la valeur heritee etait de toute facon illegible.
     """
     __tablename__ = "temps_travail"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -152,6 +155,7 @@ class TempsTravail(Base):
 class Formation(Base):
     """Training management model"""
     __tablename__ = "formations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     titre = Column(String(200), nullable=False)
@@ -181,6 +185,7 @@ class ParticipationFormation(Base):
     lectures en "no such table".
     """
     __tablename__ = "participations_formation"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     formation_id = Column(Integer, ForeignKey('formations.id'), nullable=False)
@@ -204,6 +209,7 @@ class EvaluationPerformance(Base):
     du texte : le rapport de notation calcule un taux, ce qui exige des nombres.
     """
     __tablename__ = "evaluations_performance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -225,6 +231,7 @@ class EvaluationPerformance(Base):
 class ContratTravail(Base):
     """Employment contract model - Cameroon labor law compliant"""
     __tablename__ = "contrats_travail"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -261,6 +268,7 @@ class Salaire(Base):
     l'herite a chaque ecriture, un seul endroit sachant ce qu'est un brut.
     """
     __tablename__ = "salaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -339,6 +347,7 @@ event.listen(Salaire, "before_update", _synchroniser_herite)
 class Prime(Base):
     """Bonus management model"""
     __tablename__ = "primes"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -365,6 +374,7 @@ class DocumentEmploye(Base):
     (et donc a pouvoir contredire le chemin).
     """
     __tablename__ = "documents_employe"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -386,6 +396,7 @@ class DocumentEmploye(Base):
 class Organigramme(Base):
     """Organization chart model"""
     __tablename__ = "organigramme"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -414,6 +425,7 @@ class Competence(Base):
 class CompetenceEmploye(Base):
     """Employee skills model"""
     __tablename__ = "competences_employe"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
