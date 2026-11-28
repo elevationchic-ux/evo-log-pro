@@ -251,7 +251,7 @@ DOMAINS: Dict[str, Dict] = {
                 "convoy": ["read", "create", "modify"], "dangerous_goods": ["read", "create", "modify"],
                 "freight_billing": ["read", "create", "modify"], "checkpoint": ["read", "create", "modify"],
                 "penalty": ["read", "create", "modify"], "cargo_insurance": ["read", "create", "modify"],
-                "subcontractor": ["read", "create", "modify"], "vehicle_registry": ["read", "create", "modify"],
+                "subcontractor": ["read", "create", "modify"], "vehicle_registry": ["read", "create", "modify"], "incident": ["read", "create", "modify"],
                 "vehicle_document": ["read", "create", "modify"], "gps_device": ["read", "create", "modify"],
                 "performance_kpi": ["read", "create", "modify"]}},
             "parc": {"label": "Parc vehicules", "sub_modules": {"flotte": ACTIONS, "maintenance": ACTIONS, "documents": ["read", "create", "modify"],
@@ -549,7 +549,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # pipeline, courier express, chaine du froid, heavy-lift.
         "pipeline.*.*", "courier.*.*", "coldchain.*.*", "heavylift.*.*",
         "gps.tracking.read", "gps.alertes.modify",
-    ]),
+        "admin.support_ticket.*", "transport.incident.*", "transport.vehicle_registry.*", "parc.fuel_consumption.*", "parc.documents.*", "b2b.client_onboarding.*", "b2b.contract_tracking.*"]),
     ("DISPATCHER", 3, "Dispatcher transport : missions et tournes", [
         "transport.mission.read", "transport.mission.create", "transport.dispatch.read",
         "transport.dispatch.create", "transport.dispatch.modify", "parc.flotte.read",

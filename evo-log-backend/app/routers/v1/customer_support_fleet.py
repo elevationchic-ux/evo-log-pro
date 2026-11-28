@@ -313,7 +313,8 @@ async def list_tickets(
     skip: int = 0,
     limit: int = Query(100, le=500),
     statut: Optional[str] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("admin.support_ticket.read"))):
     q = db.query(SupportTicket).filter(SupportTicket.is_active.is_(True))
     if statut:
         q = q.filter(SupportTicket.statut == statut)
@@ -322,7 +323,8 @@ async def list_tickets(
 
 
 @support_router.post("/tickets", response_model=TicketResponse, status_code=201)
-async def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
+async def create_ticket(payload: TicketCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("admin.support_ticket.create"))):
     data = payload.model_dump()
     _valider_ticket_champs(data)
     row = SupportTicket(reference=_ref("TKT"), **data)
@@ -333,13 +335,15 @@ async def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)):
 
 
 @support_router.get("/tickets/{ticket_id}", response_model=TicketResponse)
-async def get_ticket(ticket_id: int, db: Session = Depends(get_db)):
+async def get_ticket(ticket_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("admin.support_ticket.read"))):
     return _get_or_404(SupportTicket, db, ticket_id, "Ticket")
 
 
 @support_router.put("/tickets/{ticket_id}", response_model=TicketResponse)
 async def update_ticket(
-    ticket_id: int, payload: TicketUpdate, db: Session = Depends(get_db)
+    ticket_id: int, payload: TicketUpdate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("admin.support_ticket.modify"))
 ):
     row = _get_or_404(SupportTicket, db, ticket_id, "Ticket")
     data = payload.model_dump(exclude_unset=True)
@@ -364,7 +368,8 @@ async def list_incidents(
     skip: int = 0,
     limit: int = Query(100, le=500),
     statut: Optional[str] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.incident.read"))):
     q = db.query(SupportIncident).filter(SupportIncident.is_active.is_(True))
     if statut:
         q = q.filter(SupportIncident.statut == statut)
@@ -373,7 +378,8 @@ async def list_incidents(
 
 
 @support_router.post("/incidents", response_model=IncidentResponse, status_code=201)
-async def create_incident(payload: IncidentCreate, db: Session = Depends(get_db)):
+async def create_incident(payload: IncidentCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.incident.create"))):
     row = SupportIncident(reference=_ref("INC"), **payload.model_dump())
     db.add(row)
     db.commit()
@@ -382,7 +388,8 @@ async def create_incident(payload: IncidentCreate, db: Session = Depends(get_db)
 
 
 @support_router.put("/incidents/{incident_id}", response_model=IncidentResponse)
-async def update_incident(incident_id: int, payload: IncidentUpdate, db: Session = Depends(get_db)):
+async def update_incident(incident_id: int, payload: IncidentUpdate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.incident.modify"))):
     row = _get_or_404(SupportIncident, db, incident_id, "Incident")
     data = payload.model_dump(exclude_unset=True)
     for k, v in data.items():
