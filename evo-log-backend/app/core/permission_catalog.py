@@ -21,8 +21,9 @@ DOMAINS: Dict[str, Dict] = {
         "modules": {
             "users": {"label": "Utilisateurs", "sub_modules": {"comptes": ACTIONS, "statuts": ["read", "modify"]}},
             "roles": {"label": "Roles & permissions", "sub_modules": {"matrice": ["read", "modify"], "accreditations": ACTIONS}},
-            "departments": {"label": "Departements", "sub_modules": {"organisation": ACTIONS}},
+            "departments": {"label": "Departements", "sub_modules": {"organisation": ACTIONS, "nomenclature": ["read"], "objective": ACTIONS, "service_meeting": ACTIONS, "project": ACTIONS, "service_request": ACTIONS}},
             "audit": {"label": "Piste d'audit", "sub_modules": {"journal": ["read", "export"]}},
+            "communication": {"label": "Communication interne", "sub_modules": {"nomenclature": ["read"], "announcement": ACTIONS, "channel": ACTIONS, "content_report": ACTIONS}},
  # le routeur /qhse (38 endpoints + 3 endpoints publics
  # reconvertis) n'avait AUCUN code. Sous-modules alignes sur les
  # objets reels du routeur: analyse de risque, plan/action de
@@ -402,14 +403,14 @@ DOMAINS: Dict[str, Dict] = {
                 "document_center": ["read", "create", "modify"], "financial_summary": ["read", "create", "modify"],
                 "integration_status": ["read", "create", "modify"], "module_health": ["read", "create", "modify"],
                 "operational_alerts": ["read", "create", "modify"], "quick_actions": ["read", "create", "modify"],
-                "task_center": ["read", "create", "modify"], "team_performance": ["read", "create", "modify"]}},
+                "task_center": ["read", "create", "modify"], "team_performance": ["read", "create", "modify"], "alert_rule": ["read", "create", "modify"], "operational_kpi": ["read", "create", "modify"], "refresh_job": ["read", "create", "modify"], "saved_view": ["read", "create", "modify"], "scorecard": ["read", "create", "modify"]}},
             "reports": {"label": "BI & analytique", "sub_modules": {"nomenclature": ["read"],
                 "anomaly_detection": ["read", "create", "modify"], "benchmark": ["read", "create", "modify"],
                 "cohort_analysis": ["read", "create", "modify"], "custom_dashboard": ["read", "create", "modify"],
                 "data_warehouse": ["read", "create", "modify"], "drill_down": ["read", "create", "modify"],
                 "export_reports": ["read", "create", "modify"], "kpi_definition": ["read", "create", "modify"],
                 "predictive_analytics": ["read", "create", "modify"], "regulatory_report": ["read", "create", "modify"],
-                "scorecard": ["read", "create", "modify"]}},
+                "scorecard": ["read", "create", "modify"], "scheduled_report": ["read", "create", "modify"], "report_template": ["read", "create", "modify"], "data_export": ["read", "create", "modify"], "ad_hoc_query": ["read", "create", "modify"], "olap_cube": ["read", "create", "modify"]}},
         },
     },
 }
@@ -436,6 +437,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # La synthese et les formulaires lisent le referentiel des places: sans
  # ce code, un DAF qui ouvre le departement verrait des listes vides.
         "amenagement.place.read",
+ # BI/analytique et dashboards transverses: la direction financiere
+ # pilote les rapports planifies, modeles et exports.
+        "reports.*.*", "dashboard.*.*",
     ]),
     ("CHEF_COMPTABLE", 2, "Chef comptable : voir et valider tout le departement comptable", [
         "comptabilite.*.*", "tresorerie.*.read", "tresorerie.mouvement.approve",
@@ -443,6 +447,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "facturation.facture.create", "facturation.facture.modify",
         "fiscalite.*.read", "fiscalite.declarations.create", "fiscalite.declarations.modify",
         "fiscalite.declarations.approve", "immobilisations.*.read",
+        "reports.*.read",
     ]),
     ("COMPTABLE", 3, "Comptable : saisie et consultation de ses ecritures", [
         "comptabilite.journal.read", "comptabilite.journal.create", "comptabilite.journal.modify",
@@ -455,6 +460,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "tresorerie.mouvement.read", "tresorerie.mouvement.create", "tresorerie.mouvement.modify",
         "facturation.facture.read", "facturation.facture.create", "facturation.facture.modify",
         "facturation.facture.export", "fiscalite.tva.read",
+        "reports.*.read",
     ]),
     ("CAISSIER", 3, "Caissier : encaissements, reglements et soldes de tresorerie", [
         "tresorerie.mouvement.read", "tresorerie.mouvement.create", "tresorerie.mouvement.modify",
@@ -485,6 +491,10 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "agences.*.read",
  # Lecture transverse des achats et du referentiel fournisseurs.
         "achats.*.read", "fournisseurs.*.read",
+ # Lecture transverse des domaines combles par l'audit 2025 :
+ # reports/BI, dashboards, objectifs departements, communication.
+        "reports.*.read", "dashboard.*.read",
+        "departments.*.read", "communication.*.read",
     ]),
     ("TRANSIT_PRINCIPAL", 2, "Transitaire principal : gestion et validation des dossiers", [
         "transit.*.*", "acconage.*.read", "magasin.stock.read", "fiscalite.declarations.read",

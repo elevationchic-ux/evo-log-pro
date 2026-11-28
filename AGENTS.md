@@ -51,11 +51,11 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
 - **RBAC granulaire** : `require_perm("domaine.sous_module.action")` — le
   code DOIT exister dans `app/core/permission_catalog.py`
   (`iter_permission_rows()`), sinon 403 pour tout tenant seedé.
-  **Dette connue** : des centaines de codes des routeurs `*_deep`
-  (admin_c_deep, aerien_b_deep, qhse_*, technicien_d_deep, etc.) sont
-  absents du catalogue → ces modules ne sont accessibles qu'aux
-  bypass level 0/1 en tenant seedé. Chantier : aligner catalogue et
-  codes (ou assouplir `can()` fallback). Routeurs déjà granularisés :
+  **Dette résolue** : les 113 codes orphelins reports/dashboard/
+  departments/communication ont été catalogués + grants (mig 122) ;
+  restent 60 codes `admin.*`/`superadmin.*` hors catalogue,
+  volontairement réservés au bypass level 0/1 (admin plateforme).
+  Routeurs déjà granularisés :
   acquisition, agences, audit, fiscalite_cameroun, rh_avance, maintenance(+_gmao_avance),
   acconage, frais_missions, marketplace, magasin_wms_avance, magasin_store.
 - **Tenant** : modèles avec `company_id` ; l'isolation est appliquée par
