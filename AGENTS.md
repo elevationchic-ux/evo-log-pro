@@ -71,8 +71,10 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   frais_missions, avances_missions, notifications, tours (mig 123) ;
   livraisons, pods, dispatches, arrets, frais_kilometriques,
   positions_gps, evenements_vehicule, maintenances_preventives,
-  documents (mig 124). **Note** : `clients`/`tiers` n'ont pas
-  `company_id` non plus — même faille sur le référentiel clients.
+  documents (mig 124). **Note** : `tiers`/`clients`/`fournisseurs`/
+  `partenaires` sont déjà scopés — `company_id` vit sur `tiers` et
+  l'héritage jointé l'expose aux classes filles (vérifié via
+  `mapper.columns`).
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;
