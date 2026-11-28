@@ -10,6 +10,7 @@ from app.core.database import Base
 class AuditLog(Base):
     """Audit log model for tracking API requests and system operations"""
     __tablename__ = "audit_logs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     method = Column(String(10))

@@ -60,7 +60,15 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   acconage, frais_missions, marketplace, magasin_wms_avance, magasin_store.
 - **Tenant** : modèles avec `company_id` ; l'isolation est appliquée par
   `tenant_enforcement` (fail-open hors contexte tenant — les services
-  doivent filtrer explicitement quand nécessaire).
+  doivent filtrer explicitement quand nécessaire). Filtre strict
+  `company_id = :cid` : une ligne NULL devient invisible pour les tenants
+  → tout ajout de `company_id` exige un backfill (migration 123 = pattern :
+  jointure users + fallback mono-entreprise). **Dette** : ~190 entités
+  métier sans `company_id` (transport_avance livraisons/POD, rh conges/
+  contrats, douane DUM/BV, documents, reporting, notifications canaux,
+  maintenance_gmao, transit_avance, magasin_douane…) — fuite inter-tenant
+  tant qu'elles ne sont pas dotées. Déjà couvertes : audit_logs,
+  frais_missions, avances_missions, notifications, tours (mig 123).
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;

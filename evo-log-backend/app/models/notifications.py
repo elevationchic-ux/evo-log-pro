@@ -47,6 +47,7 @@ class TypeTemplate(str, enum.Enum):
 class Notification(Base):
     """Notification entity"""
     __tablename__ = "notifications"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_notification = Column(String(50), unique=True, nullable=False, index=True)

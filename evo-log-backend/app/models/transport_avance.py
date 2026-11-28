@@ -21,6 +21,7 @@ class StatutTournée(str, enum.Enum):
 class Tournée(Base):
     """Route optimization model - Delivery tours"""
     __tablename__ = "tours"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
