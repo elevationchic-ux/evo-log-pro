@@ -90,28 +90,51 @@ class TrésorerieService:
         db: Session,
         periode: str
     ) -> Dict[str, Any]:
-        """Calculer le Besoin en Fonds de Roulement"""
- # Stock moyen
-        stock_moyen = 1000000  # Placeholder
-        
- # Créances clients
-        creances_clients = db.query(func.sum(Facture.solde_restant)).filter(
+        """Calculer le Besoin en Fonds de Roulement sur la période."""
+ # Résolution de la période "YYYY-MM" en bornes de dates
+        bornes = None
+        if periode and len(periode) == 7 and periode[4] == "-":
+            try:
+                annee, mois = int(periode[:4]), int(periode[5:])
+                if 1 <= mois <= 12:
+                    debut = date(annee, mois, 1)
+                    if mois == 12:
+                        fin = date(annee + 1, 1, 1)
+                    else:
+                        fin = date(annee, mois + 1, 1)
+                    bornes = (debut, fin)
+            except ValueError:
+                bornes = None
+
+ # Valorisation réelle du stock disponible (quantité x prix unitaire)
+        from app.models.magasin import Stock
+        stock_moyen = float(db.query(
+            func.coalesce(func.sum(Stock.quantite_disponible * Stock.prix_unitaire), 0)
+        ).filter(Stock.is_active == True).scalar() or 0)
+
+        q_vente = db.query(func.sum(Facture.solde_restant)).filter(
             Facture.type_facture == "vente"
-        ).scalar() or 0
-        
- # Dettes fournisseurs
-        dettes_fournisseurs = db.query(func.sum(Facture.solde_restant)).filter(
+        )
+        q_achat = db.query(func.sum(Facture.solde_restant)).filter(
             Facture.type_facture == "achat"
-        ).scalar() or 0
-        
-        bfr = stock_moyen + creances_clients - dettes_fournisseurs
-        
+        )
+        if bornes:
+            debut, fin = bornes
+            q_vente = q_vente.filter(Facture.date_emission >= debut, Facture.date_emission < fin)
+            q_achat = q_achat.filter(Facture.date_emission >= debut, Facture.date_emission < fin)
+
+        creances_clients = q_vente.scalar() or 0
+        dettes_fournisseurs = q_achat.scalar() or 0
+
+        bfr = stock_moyen + float(creances_clients) - float(dettes_fournisseurs)
+
         return {
             "periode": periode,
             "stock_moyen": stock_moyen,
-            "creances_clients": creances_clients,
-            "dettes_fournisseurs": dettes_fournisseurs,
-            "bfr": bfr
+            "creances_clients": float(creances_clients),
+            "dettes_fournisseurs": float(dettes_fournisseurs),
+            "bfr": float(bfr),
+            "periode_reconnue": bornes is not None,
         }
 
 

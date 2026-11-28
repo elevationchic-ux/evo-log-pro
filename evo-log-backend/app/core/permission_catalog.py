@@ -439,7 +439,8 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "amenagement.place.read",
  # BI/analytique et dashboards transverses: la direction financiere
  # pilote les rapports planifies, modeles et exports.
-        "reports.*.*", "dashboard.*.*",
+        "reports.scheduled_report.read", "reports.scheduled_report.create", "reports.scheduled_report.modify", "reports.report_template.read", "reports.report_template.create", "reports.report_template.modify", "reports.data_export.read", "reports.data_export.create", "reports.data_export.modify", "reports.ad_hoc_query.read", "reports.ad_hoc_query.create", "reports.ad_hoc_query.modify", "reports.olap_cube.read", "reports.olap_cube.create", "reports.olap_cube.modify",
+        "dashboard.alert_rule.read", "dashboard.alert_rule.create", "dashboard.alert_rule.modify", "dashboard.operational_kpi.read", "dashboard.operational_kpi.create", "dashboard.operational_kpi.modify", "dashboard.refresh_job.read", "dashboard.refresh_job.create", "dashboard.refresh_job.modify", "dashboard.saved_view.read", "dashboard.saved_view.create", "dashboard.saved_view.modify", "dashboard.scorecard.read", "dashboard.scorecard.create", "dashboard.scorecard.modify",
     ]),
     ("CHEF_COMPTABLE", 2, "Chef comptable : voir et valider tout le departement comptable", [
         "comptabilite.*.*", "tresorerie.*.read", "tresorerie.mouvement.approve",
@@ -447,7 +448,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "facturation.facture.create", "facturation.facture.modify",
         "fiscalite.*.read", "fiscalite.declarations.create", "fiscalite.declarations.modify",
         "fiscalite.declarations.approve", "immobilisations.*.read",
-        "reports.*.read",
+        "reports.scheduled_report.read", "reports.report_template.read", "reports.data_export.read", "reports.ad_hoc_query.read", "reports.olap_cube.read",
     ]),
     ("COMPTABLE", 3, "Comptable : saisie et consultation de ses ecritures", [
         "comptabilite.journal.read", "comptabilite.journal.create", "comptabilite.journal.modify",
@@ -460,7 +461,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "tresorerie.mouvement.read", "tresorerie.mouvement.create", "tresorerie.mouvement.modify",
         "facturation.facture.read", "facturation.facture.create", "facturation.facture.modify",
         "facturation.facture.export", "fiscalite.tva.read",
-        "reports.*.read",
+        "reports.scheduled_report.read", "reports.report_template.read", "reports.data_export.read", "reports.ad_hoc_query.read", "reports.olap_cube.read",
     ]),
     ("CAISSIER", 3, "Caissier : encaissements, reglements et soldes de tresorerie", [
         "tresorerie.mouvement.read", "tresorerie.mouvement.create", "tresorerie.mouvement.modify",
@@ -493,7 +494,8 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "achats.*.read", "fournisseurs.*.read",
  # Lecture transverse des domaines combles par l'audit 2025 :
  # reports/BI, dashboards, objectifs departements, communication.
-        "reports.*.read", "dashboard.*.read",
+        "reports.scheduled_report.read", "reports.report_template.read", "reports.data_export.read", "reports.ad_hoc_query.read", "reports.olap_cube.read",
+        "dashboard.alert_rule.read", "dashboard.operational_kpi.read", "dashboard.refresh_job.read", "dashboard.saved_view.read", "dashboard.scorecard.read",
         "departments.*.read", "communication.*.read",
     ]),
     ("TRANSIT_PRINCIPAL", 2, "Transitaire principal : gestion et validation des dossiers", [
