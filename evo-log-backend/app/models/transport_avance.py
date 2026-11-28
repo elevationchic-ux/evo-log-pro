@@ -53,6 +53,7 @@ class Tournée(Base):
 class Livraison(Base):
     """Delivery model"""
     __tablename__ = "livraisons"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
@@ -79,6 +80,7 @@ class Livraison(Base):
 class FraisKilometrique(Base):
     """Mileage expense model - Cameroon compliant"""
     __tablename__ = "frais_kilometriques"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     employe_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -269,6 +271,7 @@ class StatutDispatch(str, enum.Enum):
 class Dispatch(Base):
     """Dispatch model - Intelligent mission assignment"""
     __tablename__ = "dispatches"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_dispatch = Column(String(50), unique=True, nullable=False, index=True)
@@ -306,6 +309,7 @@ class Dispatch(Base):
 class Arret(Base):
     """Stop model - Delivery/pickup points"""
     __tablename__ = "arrets"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dispatch_id = Column(Integer, ForeignKey('dispatches.id'), nullable=False)
@@ -363,6 +367,7 @@ class TypePreuve(str, enum.Enum):
 class POD(Base):
     """Proof of Delivery model"""
     __tablename__ = "pods"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_pod = Column(String(50), unique=True, nullable=False, index=True)
@@ -490,6 +495,7 @@ class AlertPerformance(Base):
 class MaintenancePreventive(Base):
     """Preventive maintenance scheduling model"""
     __tablename__ = "maintenances_preventives"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     vehicule_id = Column(Integer, ForeignKey('vehicules.id'), nullable=False)
@@ -515,6 +521,7 @@ class MaintenancePreventive(Base):
 class PositionGPS(Base):
     """GPS tracking model - Real-time fleet tracking"""
     __tablename__ = "positions_gps"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     vehicule_id = Column(Integer, ForeignKey('vehicules.id'), nullable=False)
@@ -565,6 +572,7 @@ class ZoneGeofencing(Base):
 class EvenementVehicule(Base):
     """Vehicle event model"""
     __tablename__ = "evenements_vehicule"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     vehicule_id = Column(Integer, ForeignKey('vehicules.id'), nullable=False)

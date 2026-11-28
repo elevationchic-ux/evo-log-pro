@@ -52,6 +52,7 @@ class StatutWorkflow(str, enum.Enum):
 class Document(Base):
     """Document entity"""
     __tablename__ = "documents"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_document = Column(String(50), unique=True, nullable=False, index=True)

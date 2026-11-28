@@ -62,13 +62,17 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   `tenant_enforcement` (fail-open hors contexte tenant — les services
   doivent filtrer explicitement quand nécessaire). Filtre strict
   `company_id = :cid` : une ligne NULL devient invisible pour les tenants
-  → tout ajout de `company_id` exige un backfill (migration 123 = pattern :
-  jointure users + fallback mono-entreprise). **Dette** : ~190 entités
-  métier sans `company_id` (transport_avance livraisons/POD, rh conges/
-  contrats, douane DUM/BV, documents, reporting, notifications canaux,
-  maintenance_gmao, transit_avance, magasin_douane…) — fuite inter-tenant
+  → tout ajout de `company_id` exige un backfill (migrations 123/124 =
+  pattern : jointure FK + fallback mono-entreprise). **Dette** : ~180
+  entités métier sans `company_id` (rh conges/contrats, douane DUM/BV,
+  dossiers, reporting, notifications canaux, maintenance_gmao,
+  transit_avance, magasin_douane, tiers/clients…) — fuite inter-tenant
   tant qu'elles ne sont pas dotées. Déjà couvertes : audit_logs,
-  frais_missions, avances_missions, notifications, tours (mig 123).
+  frais_missions, avances_missions, notifications, tours (mig 123) ;
+  livraisons, pods, dispatches, arrets, frais_kilometriques,
+  positions_gps, evenements_vehicule, maintenances_preventives,
+  documents (mig 124). **Note** : `clients`/`tiers` n'ont pas
+  `company_id` non plus — même faille sur le référentiel clients.
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;
