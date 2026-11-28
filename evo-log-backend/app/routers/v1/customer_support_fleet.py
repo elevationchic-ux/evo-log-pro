@@ -23,6 +23,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.permissions import require_perm
+from app.models.user import User
 from app.models.customer_support import (
     Customer, ContractCustomer, SupportTicket, SupportIncident, FleetDocument,)
 from app.models.parc import CarburantRecord, Vehicule, VehiculeStatus
@@ -100,7 +102,8 @@ async def list_vehicles(
     skip: int = 0,
     limit: int = Query(100, le=500),
     search: Optional[str] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.read"))):
     q = db.query(Vehicule).filter(Vehicule.is_active.is_(True))
     if search:
         q = q.filter(Vehicule.immatriculation.ilike(f"%{search}%"))
@@ -108,7 +111,8 @@ async def list_vehicles(
 
 
 @fleet_router.post("/vehicles", response_model=FleetVehicleResponse, status_code=201)
-async def create_vehicle(payload: FleetVehicleCreate, db: Session = Depends(get_db)):
+async def create_vehicle(payload: FleetVehicleCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.create"))):
     if db.query(Vehicule).filter(Vehicule.immatriculation == payload.immatriculation).first():
         raise HTTPException(status_code=400, detail="Un vehicule avec cette immatriculation existe deja")
     data = payload.model_dump()
@@ -121,12 +125,14 @@ async def create_vehicle(payload: FleetVehicleCreate, db: Session = Depends(get_
 
 
 @fleet_router.get("/vehicles/{vehicle_id}", response_model=FleetVehicleResponse)
-async def get_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
+async def get_vehicle(vehicle_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.read"))):
     return _get_or_404(Vehicule, db, vehicle_id, "Vehicule")
 
 
 @fleet_router.put("/vehicles/{vehicle_id}", response_model=FleetVehicleResponse)
-async def update_vehicle(vehicle_id: int, payload: FleetVehicleUpdate, db: Session = Depends(get_db)):
+async def update_vehicle(vehicle_id: int, payload: FleetVehicleUpdate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.modify"))):
     row = _get_or_404(Vehicule, db, vehicle_id, "Vehicule")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(row, k, v)
@@ -136,7 +142,8 @@ async def update_vehicle(vehicle_id: int, payload: FleetVehicleUpdate, db: Sessi
 
 
 @fleet_router.delete("/vehicles/{vehicle_id}", status_code=204)
-async def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db)):
+async def delete_vehicle(vehicle_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.modify"))):
     row = _get_or_404(Vehicule, db, vehicle_id, "Vehicule")
     row.is_active = False
     db.commit()
@@ -148,7 +155,8 @@ async def list_fuel_records(
     skip: int = 0,
     limit: int = Query(100, le=500),
     vehicule_id: Optional[int] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("parc.fuel_consumption.read"))):
     q = db.query(CarburantRecord)
     if vehicule_id:
         q = q.filter(CarburantRecord.vehicule_id == vehicule_id)
@@ -157,7 +165,8 @@ async def list_fuel_records(
 
 
 @fleet_router.post("/fuel-records", response_model=FuelRecordResponse, status_code=201)
-async def create_fuel_record(payload: FuelRecordCreate, db: Session = Depends(get_db)):
+async def create_fuel_record(payload: FuelRecordCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("parc.fuel_consumption.create"))):
     data = payload.model_dump()
     if data.get("vehicule_id") and not data.get("immatriculation"):
         veh = db.get(Vehicule, data["vehicule_id"])
@@ -174,7 +183,8 @@ async def create_fuel_record(payload: FuelRecordCreate, db: Session = Depends(ge
 @fleet_router.get("/documents", response_model=dict)
 async def list_fleet_documents(
     vehicle_id: Optional[int] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("parc.documents.read"))):
     q = db.query(FleetDocument)
     if vehicle_id:
         q = q.filter(FleetDocument.vehicule_id == vehicle_id)
@@ -188,7 +198,8 @@ async def upload_fleet_document(
     type_document: Optional[str] = Form(None),
     date_expiration: Optional[str] = Form(None),
     url: Optional[str] = Form(None),
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("parc.documents.create"))):
     """Accepte le FormData frontend (fichier + champs). Le binaire n'est pas
     persiste ici (GED dedicatee hors perimetre) : seules les metadonnees sont
     enregistrees, avec le nom du fichier recu."""
@@ -220,7 +231,8 @@ async def list_customers(
     skip: int = 0,
     limit: int = Query(100, le=500),
     search: Optional[str] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.read"))):
     q = db.query(Customer).filter(Customer.is_active.is_(True))
     if search:
         like = f"%{search}%"
@@ -230,7 +242,8 @@ async def list_customers(
 
 @customer_router.post("", response_model=CustomerResponse, status_code=201)
 @customer_router.post("/", response_model=CustomerResponse, status_code=201, include_in_schema=False)
-async def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)):
+async def create_customer(payload: CustomerCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("transport.vehicle_registry.create"))):
     data = payload.model_dump()
     row = Customer(code=data.pop("code", None) or _ref("CUS"), **data)
     db.add(row)
@@ -244,7 +257,8 @@ async def create_customer(payload: CustomerCreate, db: Session = Depends(get_db)
 @customer_router.get("/contracts", response_model=dict)
 async def list_contracts(
     customer_id: Optional[int] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("b2b.contract_tracking.read"))):
     q = db.query(ContractCustomer)
     if customer_id:
         q = q.filter(ContractCustomer.customer_id == customer_id)
@@ -252,7 +266,8 @@ async def list_contracts(
 
 
 @customer_router.post("/contracts", response_model=ContractResponse, status_code=201)
-async def create_contract(payload: ContractCreate, db: Session = Depends(get_db)):
+async def create_contract(payload: ContractCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("b2b.contract_tracking.create"))):
     data = payload.model_dump()
     if data.get("customer_id") and not db.get(Customer, data["customer_id"]):
         raise HTTPException(status_code=400, detail="Client rattache inexistant")
@@ -264,12 +279,14 @@ async def create_contract(payload: ContractCreate, db: Session = Depends(get_db)
 
 
 @customer_router.get("/{customer_id}", response_model=CustomerResponse)
-async def get_customer(customer_id: int, db: Session = Depends(get_db)):
+async def get_customer(customer_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("b2b.client_onboarding.read"))):
     return _get_or_404(Customer, db, customer_id, "Client")
 
 
 @customer_router.put("/{customer_id}", response_model=CustomerResponse)
-async def update_customer(customer_id: int, payload: CustomerUpdate, db: Session = Depends(get_db)):
+async def update_customer(customer_id: int, payload: CustomerUpdate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("b2b.client_onboarding.modify"))):
     row = _get_or_404(Customer, db, customer_id, "Client")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(row, k, v)
@@ -279,7 +296,8 @@ async def update_customer(customer_id: int, payload: CustomerUpdate, db: Session
 
 
 @customer_router.delete("/{customer_id}", status_code=204)
-async def delete_customer(customer_id: int, db: Session = Depends(get_db)):
+async def delete_customer(customer_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("b2b.client_onboarding.modify"))):
     row = _get_or_404(Customer, db, customer_id, "Client")
     row.is_active = False
     db.commit()
