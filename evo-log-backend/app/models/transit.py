@@ -56,6 +56,7 @@ class DossierTransit(Base):
 class DeclarationDouaniere(Base):
     """Customs declaration model - SYDONIA+ integration"""
     __tablename__ = "declarations_douanieres"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_declaration = Column(String(50), unique=True, nullable=False, index=True)

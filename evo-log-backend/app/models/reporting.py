@@ -48,6 +48,7 @@ class StatutRapport(str, enum.Enum):
 class DashboardExecutif(Base):
     """Executive dashboard"""
     __tablename__ = "dashboards_executifs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -69,6 +70,7 @@ class DashboardExecutif(Base):
 class KPI(Base):
     """Key Performance Indicator"""
     __tablename__ = "kpis"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -96,6 +98,7 @@ class KPI(Base):
 class Rapport(Base):
     """Report entity"""
     __tablename__ = "rapports"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_rapport = Column(String(50), unique=True, nullable=False, index=True)
@@ -126,6 +129,7 @@ class Rapport(Base):
 class HistoriqueGeneration(Base):
     """Report generation history"""
     __tablename__ = "historique_generation"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     rapport_id = Column(Integer, ForeignKey('rapports.id'))
@@ -144,6 +148,7 @@ class HistoriqueGeneration(Base):
 class Export(Base):
     """Export entity"""
     __tablename__ = "exports"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_export = Column(String(50), unique=True, nullable=False, index=True)
@@ -168,6 +173,7 @@ class Export(Base):
 class Widget(Base):
     """Dashboard widget"""
     __tablename__ = "widgets"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -191,6 +197,7 @@ class Widget(Base):
 class DrillDown(Base):
     """Drill-down configuration"""
     __tablename__ = "drill_downs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     kpi_id = Column(Integer, ForeignKey('kpis.id'))
@@ -206,6 +213,7 @@ class DrillDown(Base):
 class ScheduleReport(Base):
     """Scheduled report"""
     __tablename__ = "schedule_reports"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     rapport_id = Column(Integer, ForeignKey('rapports.id'))
@@ -226,6 +234,7 @@ class ScheduleReport(Base):
 class TableauBordOperationnel(Base):
     """Operational dashboard"""
     __tablename__ = "tableaux_bord_operationnels"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -246,6 +255,7 @@ class TableauBordOperationnel(Base):
 class IndicateurFinancier(Base):
     """Financial indicator"""
     __tablename__ = "indicateurs_financiers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -268,6 +278,7 @@ class IndicateurFinancier(Base):
 class IndicateurDouanier(Base):
     """Customs indicator"""
     __tablename__ = "indicateurs_douaniers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)

@@ -55,6 +55,7 @@ class StatutEquipement(str, enum.Enum):
 class OrdreMaintenance(Base):
     """Maintenance work order"""
     __tablename__ = "ordres_maintenance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_ordre = Column(String(50), unique=True, nullable=False, index=True)
@@ -90,6 +91,7 @@ class OrdreMaintenance(Base):
 class EquipementGMAO(Base):
     """Equipment/Asset"""
     __tablename__ = "equipements_gmao"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_serie = Column(String(50), unique=True, nullable=False, index=True)
@@ -125,6 +127,7 @@ class EquipementGMAO(Base):
 class PlanMaintenance(Base):
     """Maintenance plan"""
     __tablename__ = "plans_maintenance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_plan = Column(String(50), unique=True, nullable=False, index=True)
@@ -150,6 +153,7 @@ class PlanMaintenance(Base):
 class PieceRechangeGMAO(Base):
     """Spare part"""
     __tablename__ = "pieces_rechange_gmao"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     reference = Column(String(50), unique=True, nullable=False, index=True)
@@ -183,6 +187,7 @@ class PieceRechangeGMAO(Base):
 class PieceUtilisee(Base):
     """Used spare part"""
     __tablename__ = "pieces_utilisees"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_maintenance_id = Column(Integer, ForeignKey('ordres_maintenance.id'))
@@ -204,6 +209,7 @@ class PieceUtilisee(Base):
 class Calibration(Base):
     """Calibration record"""
     __tablename__ = "calibrations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_calibration = Column(String(50), unique=True, nullable=False, index=True)
@@ -231,6 +237,7 @@ class Calibration(Base):
 class PerformanceEquipement(Base):
     """Equipment performance metrics"""
     __tablename__ = "performance_equipement"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     equipement_id = Column(Integer, ForeignKey('equipements_gmao.id'))
@@ -254,6 +261,7 @@ class PerformanceEquipement(Base):
 class HistoriqueMaintenance(Base):
     """Maintenance history"""
     __tablename__ = "historique_maintenance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     equipement_id = Column(Integer, ForeignKey('equipements_gmao.id'))

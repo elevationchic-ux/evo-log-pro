@@ -21,6 +21,7 @@ class MethodeEvaluationStock(str, enum.Enum):
 class Peremption(Base):
     """Peremption/Expiration date management model"""
     __tablename__ = "peremptions"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     stock_id = Column(Integer, ForeignKey('stocks.id'), nullable=False)
@@ -53,6 +54,7 @@ class ReservationStock(Base):
     donc une erreur SQL ("no such column") sur chaque creation.
     """
     __tablename__ = "reservations_stock"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     stock_id = Column(Integer, ForeignKey('stocks.id'), nullable=False)
@@ -72,6 +74,7 @@ class ReservationStock(Base):
 class KitArticle(Base):
     """Kit/Assembly model for grouped articles"""
     __tablename__ = "kits_articles"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code_kit = Column(String(50), unique=True, nullable=False)
@@ -89,6 +92,7 @@ class KitArticle(Base):
 class ComposantKit(Base):
     """Kit component model"""
     __tablename__ = "composants_kits"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     kit_id = Column(Integer, ForeignKey('kits_articles.id'), nullable=False)
@@ -105,6 +109,7 @@ class ComposantKit(Base):
 class EmplacementDetail(Base):
     """Detailed location model - Zones, aisles, shelves, bins"""
     __tablename__ = "emplacements_detail"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code_emplacement = Column(String(50), unique=True, nullable=False)
@@ -128,6 +133,7 @@ class EmplacementDetail(Base):
 class TransfertStock(Base):
     """Inter-warehouse stock transfer model"""
     __tablename__ = "transferts_stock"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_transfert = Column(String(50), unique=True, nullable=False)
@@ -156,6 +162,7 @@ class TransfertStock(Base):
 class InventaireTournant(Base):
     """Cyclic inventory model"""
     __tablename__ = "inventaires_tournants"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_inventaire = Column(String(50), unique=True, nullable=False)
@@ -177,6 +184,7 @@ class InventaireTournant(Base):
 class LigneInventaire(Base):
     """Inventory line item model"""
     __tablename__ = "lignes_inventaire"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     inventaire_id = Column(Integer, ForeignKey('inventaires_tournants.id'), nullable=False)
@@ -198,6 +206,7 @@ class LigneInventaire(Base):
 class FournisseurStock(Base):
     """Supplier performance evaluation model"""
     __tablename__ = "fournisseurs_stock"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     fournisseur_id = Column(Integer, ForeignKey('fournisseurs.id'), nullable=False)
@@ -221,6 +230,7 @@ class FournisseurStock(Base):
 class CommandeFournisseur(Base):
     """Supplier order model - Automated replenishment"""
     __tablename__ = "commandes_fournisseur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_commande = Column(String(50), unique=True, nullable=False)
@@ -248,6 +258,7 @@ class CommandeFournisseur(Base):
 class LigneCommandeFournisseur(Base):
     """Supplier order line item model"""
     __tablename__ = "lignes_commande_fournisseur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     commande_id = Column(Integer, ForeignKey('commandes_fournisseur.id'), nullable=False)
@@ -294,6 +305,7 @@ class BonReception(Base):
 class LigneBonReception(Base):
     """Receipt line item model"""
     __tablename__ = "lignes_bon_reception"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     bon_reception_id = Column(Integer, ForeignKey('bons_reception.id'), nullable=False)
@@ -316,6 +328,7 @@ class LigneBonReception(Base):
 class BonSortie(Base):
     """Delivery document model"""
     __tablename__ = "bons_sortie"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_bon = Column(String(50), unique=True, nullable=False)
@@ -340,6 +353,7 @@ class BonSortie(Base):
 class LigneBonSortie(Base):
     """Delivery line item model"""
     __tablename__ = "lignes_bons_sortie"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     bon_sortie_id = Column(Integer, ForeignKey('bons_sortie.id'), nullable=False)
@@ -361,6 +375,7 @@ class LigneBonSortie(Base):
 class RetourClient(Base):
     """Customer return model"""
     __tablename__ = "retours_client"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_retour = Column(String(50), unique=True, nullable=False)
@@ -390,6 +405,7 @@ class RetourClient(Base):
 class LitigeTransporteur(Base):
     """Carrier dispute model"""
     __tablename__ = "litiges_transporteur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_litige = Column(String(50), unique=True, nullable=False)
@@ -416,6 +432,7 @@ class LitigeTransporteur(Base):
 class Colis(Base):
     """Package management model"""
     __tablename__ = "colis"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_colis = Column(String(50), unique=True, nullable=False)

@@ -110,6 +110,7 @@ class CycleConteneur(Base):
 class DommageConteneur(Base):
     """Dommage et réclamation conteneur"""
     __tablename__ = "dommages_conteneur_cycle"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     conteneur_id = Column(Integer, ForeignKey('conteneurs_cycle.id'), nullable=False)
@@ -141,6 +142,7 @@ class DommageConteneur(Base):
 class EmpotageDepotage(Base):
     """Empotage/Dépotage conteneur"""
     __tablename__ = "empotage_depotage_cycle"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     conteneur_id = Column(Integer, ForeignKey('conteneurs_cycle.id'), nullable=False)
@@ -165,6 +167,7 @@ class EmpotageDepotage(Base):
 class InspectionConteneur(Base):
     """Inspection conteneur"""
     __tablename__ = "inspections_conteneur_cycle"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     conteneur_id = Column(Integer, ForeignKey('conteneurs_cycle.id'), nullable=False)

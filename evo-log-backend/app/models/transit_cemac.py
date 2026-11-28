@@ -26,6 +26,7 @@ class TypePosteFrontalier(str, enum.Enum):
 class CorridorCEMACTransit(Base):
     """Corridor CEMAC (Transit module)"""
     __tablename__ = "corridors_cemac_transit"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(10), unique=True, nullable=False, index=True)  # DOU-NDJ, DOU-BNG, DOU-BRZ
@@ -54,6 +55,7 @@ class CorridorCEMACTransit(Base):
 class PosteFrontalier(Base):
     """Poste Frontalier"""
     __tablename__ = "postes_frontaliers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     corridor_id = Column(Integer, ForeignKey('corridors_cemac_transit.id'), nullable=False)
@@ -83,6 +85,7 @@ class PosteFrontalier(Base):
 class ProcedureTIR(Base):
     """Procédure TIR (Transports Internationaux Routiers)"""
     __tablename__ = "procedures_tir"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_carnet = Column(String(50), unique=True, nullable=False, index=True)
@@ -110,6 +113,7 @@ class ProcedureTIR(Base):
 class ProcedureTSD(Base):
     """Procédure TSD (Transit Simplifié et Dédouané)"""
     __tablename__ = "procedures_tsd"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_tsd = Column(String(50), unique=True, nullable=False, index=True)
@@ -133,6 +137,7 @@ class ProcedureTSD(Base):
 class FraisCorridor(Base):
     """Frais Corridor CEMAC"""
     __tablename__ = "frais_corridor"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     corridor_id = Column(Integer, ForeignKey('corridors_cemac_transit.id'), nullable=False)
@@ -152,6 +157,7 @@ class FraisCorridor(Base):
 class ScelleRoutierTransit(Base):
     """Scellé Routier pour transit"""
     __tablename__ = "scelles_routiers_transit"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_scelle = Column(String(50), unique=True, nullable=False, index=True)
@@ -174,6 +180,7 @@ class ScelleRoutierTransit(Base):
 class IncidentCorridor(Base):
     """Incident sur corridor"""
     __tablename__ = "incidents_corridor"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     corridor_id = Column(Integer, ForeignKey('corridors_cemac_transit.id'), nullable=False)

@@ -41,6 +41,7 @@ class CritereEvaluation(str, enum.Enum):
 class AppelOffres(Base):
     """Tender/Call for bids"""
     __tablename__ = "appels_offres"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_appel = Column(String(50), unique=True, nullable=False, index=True)
@@ -70,6 +71,7 @@ class AppelOffres(Base):
 class CahierCharges(Base):
     """Cahier des charges - Specifications"""
     __tablename__ = "cahiers_charges"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_cdc = Column(String(50), unique=True, nullable=False, index=True)
@@ -101,6 +103,7 @@ class CahierCharges(Base):
 class LigneCDC(Base):
     """Cahier des charges line item"""
     __tablename__ = "lignes_cdc"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     cdc_id = Column(Integer, ForeignKey('cahiers_charges.id'))
@@ -128,6 +131,7 @@ class LigneCDC(Base):
 class Offre(Base):
     """Supplier bid/proposal"""
     __tablename__ = "offres"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_offre = Column(String(50), unique=True, nullable=False, index=True)
@@ -155,6 +159,7 @@ class Offre(Base):
 class LigneOffre(Base):
     """Bid line item"""
     __tablename__ = "lignes_offre"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     offre_id = Column(Integer, ForeignKey('offres.id'))
@@ -178,6 +183,7 @@ class LigneOffre(Base):
 class EvaluationOffre(Base):
     """Bid evaluation"""
     __tablename__ = "evaluations_offre"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     offre_id = Column(Integer, ForeignKey('offres.id'))
@@ -197,6 +203,7 @@ class EvaluationOffre(Base):
 class Comparatif(Base):
     """Supplier comparison matrix"""
     __tablename__ = "comparatifs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_comparatif = Column(String(50), unique=True, nullable=False, index=True)
@@ -220,6 +227,7 @@ class Comparatif(Base):
 class LigneComparatif(Base):
     """Comparison line item"""
     __tablename__ = "lignes_comparatif"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     comparatif_id = Column(Integer, ForeignKey('comparatifs.id'))
@@ -245,6 +253,7 @@ class LigneComparatif(Base):
 class ContratCadre(Base):
     """Framework contract"""
     __tablename__ = "contrats_cadre"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_contrat = Column(String(50), unique=True, nullable=False, index=True)
@@ -303,6 +312,7 @@ class BonCommande(Base):
 class LigneBC(Base):
     """Purchase order line"""
     __tablename__ = "lignes_bc"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     bc_id = Column(Integer, ForeignKey('bons_commande.id'))
@@ -327,6 +337,7 @@ class LigneBC(Base):
 class Reception(Base):
     """Goods receipt"""
     __tablename__ = "receptions"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_reception = Column(String(50), unique=True, nullable=False, index=True)
@@ -361,6 +372,7 @@ class Reception(Base):
 class LigneReception(Base):
     """Receipt line item"""
     __tablename__ = "lignes_reception"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     reception_id = Column(Integer, ForeignKey('receptions.id'))
@@ -392,6 +404,7 @@ class LigneReception(Base):
 class LitigeFournisseur(Base):
     """Supplier dispute"""
     __tablename__ = "litiges_fournisseur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_litige = Column(String(50), unique=True, nullable=False, index=True)
@@ -419,6 +432,7 @@ class LitigeFournisseur(Base):
 class HistoriqueLitige(Base):
     """Dispute history"""
     __tablename__ = "historique_litige"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     litige_id = Column(Integer, ForeignKey('litiges_fournisseur.id'))
@@ -436,6 +450,7 @@ class HistoriqueLitige(Base):
 class EvaluationFournisseur(Base):
     """Supplier evaluation"""
     __tablename__ = "evaluations_fournisseur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     fournisseur_id = Column(Integer, ForeignKey('tiers.id'))

@@ -30,6 +30,7 @@ class TypeDocument(str, enum.Enum):
 class Reglementation(Base):
     """Réglementation Cameroun/CEMAC"""
     __tablename__ = "reglementations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -55,6 +56,7 @@ class Reglementation(Base):
 class AlerteReglementaire(Base):
     """Alerte réglementaire - Changements de lois"""
     __tablename__ = "alertes_reglementaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     reglementation_id = Column(Integer, ForeignKey('reglementations.id'))
@@ -75,6 +77,7 @@ class AlerteReglementaire(Base):
 class DocumentUtilisateur(Base):
     """Document utilisateur - Manuels, guides, tutoriels"""
     __tablename__ = "documents_utilisateur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     titre = Column(String(200), nullable=False)
@@ -102,6 +105,7 @@ class DocumentUtilisateur(Base):
 class ProcedureOperationnelle(Base):
     """Procédure opérationnelle - Guide étape par étape"""
     __tablename__ = "procedures_operationnelles"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False)
@@ -126,6 +130,7 @@ class ProcedureOperationnelle(Base):
 class FAQ(Base):
     """FAQ - Questions Fréquentes"""
     __tablename__ = "faqs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     question = Column(String(500), nullable=False)

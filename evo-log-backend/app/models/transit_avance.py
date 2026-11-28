@@ -29,6 +29,7 @@ class RegimeDouanier(str, enum.Enum):
 class BureauDouane(Base):
     """Customs office entry/exit point"""
     __tablename__ = "bureaux_douane"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(20), unique=True, nullable=False)
@@ -48,6 +49,7 @@ class BureauDouane(Base):
 class DossierTransitAvance(Base):
     """Enhanced transit dossier with Cameroon/CEMAC compliance"""
     __tablename__ = "dossiers_transit_avance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_dossier = Column(String(50), unique=True, nullable=False, index=True)
@@ -99,6 +101,7 @@ class DossierTransitAvance(Base):
 class VisitePhysique(Base):
     """Physical inspection of goods"""
     __tablename__ = "visites_physiques"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
@@ -121,6 +124,7 @@ class VisitePhysique(Base):
 class ValorisationDouaniere(Base):
     """Customs valuation method"""
     __tablename__ = "valorisations_douanieres"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
@@ -144,6 +148,7 @@ class ValorisationDouaniere(Base):
 class NomenclatureCEMAC(Base):
     """CEMAC TARIC nomenclature"""
     __tablename__ = "nomenclature_cemac"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code_hs = Column(String(10), unique=True, nullable=False, index=True)
@@ -170,6 +175,7 @@ class NomenclatureCEMAC(Base):
 class DeclarationDouaniereAvance(Base):
     """Enhanced customs declaration with SYDONIA+ integration"""
     __tablename__ = "declarations_douaniere_avance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_declaration = Column(String(50), unique=True, nullable=False, index=True)
@@ -217,6 +223,7 @@ class DeclarationDouaniereAvance(Base):
 class LigneDeclaration(Base):
     """Declaration line item"""
     __tablename__ = "lignes_declaration"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     declaration_id = Column(Integer, ForeignKey('declarations_douaniere_avance.id'))
@@ -243,6 +250,7 @@ class LigneDeclaration(Base):
 class BonAD(Base):
     """Bon à dédouaner - Customs debit note"""
     __tablename__ = "bons_ad"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_bad = Column(String(50), unique=True, nullable=False, index=True)
@@ -267,6 +275,7 @@ class BonAD(Base):
 class AvisMiseConsommation(Base):
     """AMC - Release for consumption"""
     __tablename__ = "amc"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_amc = Column(String(50), unique=True, nullable=False, index=True)
@@ -294,6 +303,7 @@ class AvisMiseConsommation(Base):
 class CreditEnlevement(Base):
     """Credit d'enlèvement - Release before clearance"""
     __tablename__ = "credits_enlevement"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_credit = Column(String(50), unique=True, nullable=False, index=True)
@@ -317,6 +327,7 @@ class CreditEnlevement(Base):
 class DroitPort(Base):
     """Port dues and charges"""
     __tablename__ = "droits_port"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
@@ -337,6 +348,7 @@ class DroitPort(Base):
 class TimbreUsage(Base):
     """Stamp duty - Timbre d'usage"""
     __tablename__ = "timbres_usage"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
@@ -352,6 +364,7 @@ class TimbreUsage(Base):
 class LitigeDouanier(Base):
     """Customs dispute"""
     __tablename__ = "litiges_douaniers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
@@ -375,6 +388,7 @@ class LitigeDouanier(Base):
 class ArchivageDossier(Base):
     """Dossier archiving - 10-year retention"""
     __tablename__ = "archivage_dossiers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
@@ -394,6 +408,7 @@ class ArchivageDossier(Base):
 class ProcedureUrgente(Base):
     """Urgent customs procedure"""
     __tablename__ = "procedures_urgent"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))

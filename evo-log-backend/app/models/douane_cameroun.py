@@ -9,6 +9,7 @@ from app.core.database import Base
 class ArticleCodeDouanes(Base):
     """Article du Code des Douanes Cameroun (Loi n°98/012 du 14 juillet 1998)"""
     __tablename__ = "articles_code_douanes"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     article = Column(String(20), unique=True, nullable=False, index=True)  # Article 150, 151, etc.
@@ -27,6 +28,7 @@ class ArticleCodeDouanes(Base):
 class TauxReferenceBEAC(Base):
     """Taux de référence BEAC (Banque des États de l'Afrique Centrale)"""
     __tablename__ = "taux_reference_beac"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     devise = Column(String(3), nullable=False, index=True)  # USD, EUR, GBP, CNY
@@ -43,6 +45,7 @@ class TauxReferenceBEAC(Base):
 class BSC(Base):
     """Bulletin de Soumission Connaissement (Obligatoire pour import)"""
     __tablename__ = "bsc"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_bsc = Column(String(50), unique=True, nullable=False, index=True)
@@ -74,6 +77,7 @@ class BSC(Base):
 class CSC(Base):
     """Certificat de Sécurité Connaissement (INS - Inspection Nationale)"""
     __tablename__ = "csc"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_csc = Column(String(50), unique=True, nullable=False, index=True)
@@ -103,6 +107,7 @@ class CSC(Base):
 class APE(Base):
     """Arrêté de Paiement des Étrangers (BEAC - Contrôle devises)"""
     __tablename__ = "ape"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_ape = Column(String(50), unique=True, nullable=False, index=True)
@@ -131,6 +136,7 @@ class APE(Base):
 class DUM(Base):
     """Déclaration Unique de Marchandises (Système douanier moderne)"""
     __tablename__ = "dum"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_dum = Column(String(50), unique=True, nullable=False, index=True)
@@ -171,6 +177,7 @@ class DUM(Base):
 class BV(Base):
     """Bureau de Validation (Contrôle qualité déclarations)"""
     __tablename__ = "bv"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_bv = Column(String(50), unique=True, nullable=False, index=True)

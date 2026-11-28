@@ -90,6 +90,7 @@ class Document(Base):
 class Dossier(Base):
     """Folder/Directory"""
     __tablename__ = "dossiers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     nom = Column(String(200), nullable=False)
@@ -111,6 +112,7 @@ class Dossier(Base):
 class VersionDocument(Base):
     """Document version"""
     __tablename__ = "versions_document"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -133,6 +135,7 @@ class VersionDocument(Base):
 class SignatureDocument(Base):
     """Electronic signature"""
     __tablename__ = "signatures_document"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -155,6 +158,7 @@ class SignatureDocument(Base):
 class WorkflowDocument(Base):
     """Document workflow"""
     __tablename__ = "workflows_document"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -177,6 +181,7 @@ class WorkflowDocument(Base):
 class SceauNumerique(Base):
     """Digital seal"""
     __tablename__ = "sceaux_numeriques"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -196,6 +201,7 @@ class SceauNumerique(Base):
 class AnalyseOCR(Base):
     """OCR analysis"""
     __tablename__ = "analyses_ocr"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -214,6 +220,7 @@ class AnalyseOCR(Base):
 class ArchivageLegal(Base):
     """Legal archiving"""
     __tablename__ = "archivages_legal"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -238,6 +245,7 @@ class ArchivageLegal(Base):
 class TemplateDocument(Base):
     """Document template"""
     __tablename__ = "templates_document"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     nom = Column(String(200), nullable=False)
@@ -257,6 +265,7 @@ class TemplateDocument(Base):
 class PartageDocument(Base):
     """Document sharing"""
     __tablename__ = "partages_document"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))
@@ -274,6 +283,7 @@ class PartageDocument(Base):
 class HistoriqueDocument(Base):
     """Document history"""
     __tablename__ = "historique_document"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     document_id = Column(Integer, ForeignKey('documents.id'))

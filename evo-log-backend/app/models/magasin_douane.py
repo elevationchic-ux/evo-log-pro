@@ -25,6 +25,7 @@ class RegimeEntrepot(str, enum.Enum):
 class EntrepotDouane(Base):
     """Customs warehouse"""
     __tablename__ = "entrepots_douane"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False)
@@ -57,6 +58,7 @@ class EntrepotDouane(Base):
 class DeclarationEntrepot(Base):
     """Warehouse declaration - Mise en entrepôt"""
     __tablename__ = "declarations_entrepot"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_declaration = Column(String(50), unique=True, nullable=False, index=True)
@@ -88,6 +90,7 @@ class DeclarationEntrepot(Base):
 class LigneEntrepot(Base):
     """Warehouse declaration line"""
     __tablename__ = "lignes_entrepot"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     declaration_id = Column(Integer, ForeignKey('declarations_entrepot.id'))
@@ -118,6 +121,7 @@ class LigneEntrepot(Base):
 class FicheMagasin(Base):
     """Warehouse stock card - Movement tracking"""
     __tablename__ = "fiches_magasin"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_fiche = Column(String(50), unique=True, nullable=False, index=True)
@@ -145,6 +149,7 @@ class FicheMagasin(Base):
 class MouvementFiche(Base):
     """Stock card movement entry"""
     __tablename__ = "mouvements_fiche"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     fiche_id = Column(Integer, ForeignKey('fiches_magasin.id'))
@@ -167,6 +172,7 @@ class MouvementFiche(Base):
 class InventaireDouanier(Base):
     """Customs inventory - Mandatory periodic control"""
     __tablename__ = "inventaires_douaniers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_inventaire = Column(String(50), unique=True, nullable=False, index=True)
@@ -195,6 +201,7 @@ class InventaireDouanier(Base):
 class LigneInventaireDouanier(Base):
     """Customs inventory line"""
     __tablename__ = "lignes_inventaire_douanier"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     inventaire_id = Column(Integer, ForeignKey('inventaires_douaniers.id'))
@@ -220,6 +227,7 @@ class LigneInventaireDouanier(Base):
 class SurveillanceMagazin(Base):
     """Warehouse surveillance records"""
     __tablename__ = "surveillance_magazin"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     entrepot_id = Column(Integer, ForeignKey('entrepots_douane.id'))
@@ -242,6 +250,7 @@ class SurveillanceMagazin(Base):
 class MiseConsommation(Base):
     """Release to consumption - Passage du régime suspensif"""
     __tablename__ = "mises_consommation"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_mise = Column(String(50), unique=True, nullable=False, index=True)
@@ -263,6 +272,7 @@ class MiseConsommation(Base):
 class Reexportation(Base):
     """Re-export from warehouse"""
     __tablename__ = "reexportations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_reexport = Column(String(50), unique=True, nullable=False, index=True)
@@ -282,6 +292,7 @@ class Reexportation(Base):
 class Destruction(Base):
     """Destruction of goods under customs supervision"""
     __tablename__ = "destructions"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_destruction = Column(String(50), unique=True, nullable=False, index=True)
@@ -308,6 +319,7 @@ class Destruction(Base):
 class EntretienStock(Base):
     """Stock maintenance (repackaging, labeling)"""
     __tablename__ = "entretiens_stock"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_entretien = Column(String(50), unique=True, nullable=False, index=True)
@@ -329,6 +341,7 @@ class EntretienStock(Base):
 class AssuranceStock(Base):
     """Stock insurance coverage"""
     __tablename__ = "assurances_stock"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     entrepot_id = Column(Integer, ForeignKey('entrepots_douane.id'))
@@ -353,6 +366,7 @@ class AssuranceStock(Base):
 class CompteRenduManutention(Base):
     """Handling operations report"""
     __tablename__ = "comptes_rendus_manutention"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_cr = Column(String(50), unique=True, nullable=False, index=True)

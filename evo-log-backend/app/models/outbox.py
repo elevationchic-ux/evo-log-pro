@@ -1,5 +1,5 @@
 """Durable outbox records for asynchronous external side effects."""
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Column, DateTime, Integer, String, Text, ForeignKey
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -7,6 +7,7 @@ from app.core.database import Base
 
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     event_type = Column(String(100), nullable=False, index=True)

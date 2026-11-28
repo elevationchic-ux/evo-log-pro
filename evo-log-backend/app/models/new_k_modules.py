@@ -26,6 +26,7 @@ class CotationDevis(Base):
 
 class ElectronicPOD(Base):
     __tablename__ = "electronic_pods"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     reference_mission = Column(String(50), index=True, nullable=False)
@@ -39,6 +40,7 @@ class ElectronicPOD(Base):
 
 class FuelTankSensor(Base):
     __tablename__ = "fuel_tank_sensors"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     immatriculation_camion = Column(String(50), index=True, nullable=False)
@@ -50,6 +52,7 @@ class FuelTankSensor(Base):
 
 class PurchaseOrder(Base):
     __tablename__ = "procurement_purchase_orders"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     numero_po = Column(String(50), unique=True, index=True, nullable=False)
@@ -62,6 +65,7 @@ class PurchaseOrder(Base):
 
 class ComplianceAudit(Base):
     __tablename__ = "compliance_audits"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     dossier_reference = Column(String(50), index=True, nullable=False)

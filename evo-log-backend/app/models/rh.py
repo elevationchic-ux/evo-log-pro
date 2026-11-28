@@ -414,6 +414,7 @@ class Organigramme(Base):
 class Competence(Base):
     """Skills/Competencies model"""
     __tablename__ = "competences"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     nom = Column(String(100), nullable=False)
@@ -446,6 +447,7 @@ class OffreEmploi(Base):
     simple catalogue de libelles.
     """
     __tablename__ = "offres_emploi"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     titre = Column(String(200), nullable=False)
@@ -465,6 +467,7 @@ class OffreEmploi(Base):
 class Candidature(Base):
     """Candidature recue sur une offre d'emploi"""
     __tablename__ = "candidatures"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     offre_id = Column(Integer, ForeignKey('offres_emploi.id'), nullable=False)

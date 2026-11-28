@@ -63,6 +63,7 @@ class NormeISO(str, enum.Enum):
 class AnalyseRisque(Base):
     """Risk analysis"""
     __tablename__ = "analyses_risques"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_analyse = Column(String(50), unique=True, nullable=False, index=True)
@@ -94,6 +95,7 @@ class AnalyseRisque(Base):
 class ActionPrevention(Base):
     """Prevention action"""
     __tablename__ = "actions_prevention"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_action = Column(String(50), unique=True, nullable=False, index=True)
@@ -119,6 +121,7 @@ class ActionPrevention(Base):
 class PlanPrevention(Base):
     """Prevention plan"""
     __tablename__ = "plans_prevention"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_plan = Column(String(50), unique=True, nullable=False, index=True)
@@ -146,6 +149,7 @@ class PlanPrevention(Base):
 class EPIRequis(Base):
     """Required PPE"""
     __tablename__ = "epi_requis"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     plan_prevention_id = Column(Integer, ForeignKey('plans_prevention.id'))
@@ -167,6 +171,7 @@ class EPIRequis(Base):
 class AccidentTravail(Base):
     """Work accident"""
     __tablename__ = "accidents_travail"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_accident = Column(String(50), unique=True, nullable=False, index=True)
@@ -198,6 +203,7 @@ class AccidentTravail(Base):
 class InvestigationAccident(Base):
     """Accident investigation"""
     __tablename__ = "investigations_accidents"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     accident_id = Column(Integer, ForeignKey('accidents_travail.id'))
@@ -224,6 +230,7 @@ class InvestigationAccident(Base):
 class NormeCertification(Base):
     """ISO certification"""
     __tablename__ = "normes_certifications"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_certificat = Column(String(50), unique=True, nullable=False, index=True)
@@ -247,6 +254,7 @@ class NormeCertification(Base):
 class AuditQualite(Base):
     """Quality audit"""
     __tablename__ = "audits_qualite"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_audit = Column(String(50), unique=True, nullable=False, index=True)
@@ -274,6 +282,7 @@ class AuditQualite(Base):
 class HACCPPlan(Base):
     """HACCP plan"""
     __tablename__ = "haccp_plans"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_plan = Column(String(50), unique=True, nullable=False, index=True)
@@ -295,6 +304,7 @@ class HACCPPlan(Base):
 class PointCritiqueCCP(Base):
     """Critical Control Point"""
     __tablename__ = "points_critiques_ccp"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     haccp_plan_id = Column(Integer, ForeignKey('haccp_plans.id'))
@@ -320,6 +330,7 @@ class PointCritiqueCCP(Base):
 class EnregistrementHACCP(Base):
     """HACCP record"""
     __tablename__ = "enregistrements_haccp"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     point_critique_id = Column(Integer, ForeignKey('points_critiques_ccp.id'))
@@ -339,6 +350,7 @@ class EnregistrementHACCP(Base):
 class FormationQHSE(Base):
     """QHSE training"""
     __tablename__ = "formations_qhse"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_formation = Column(String(50), unique=True, nullable=False, index=True)
@@ -364,6 +376,7 @@ class FormationQHSE(Base):
 class IndicateurQHSE(Base):
     """QHSE indicator"""
     __tablename__ = "indicateurs_qhse"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(20), unique=True, nullable=False, index=True)
@@ -423,6 +436,7 @@ class SignaturePermis(Base):
     """Signature reelle d'un utilisateur authentifie sur un permis de travail.
     L'horodatage est celui de l'apposition, jamais antedate."""
     __tablename__ = "signatures_permis_travail"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     permis_id = Column(Integer, ForeignKey("permis_travail.id", ondelete="CASCADE"), nullable=False, index=True)

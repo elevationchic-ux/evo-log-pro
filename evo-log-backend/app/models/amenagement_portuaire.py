@@ -257,6 +257,7 @@ class SchemaDirecteur(Base):
     de la place, puis approuve par le gouvernement.
     """
     __tablename__ = "schemas_directeurs_amgt"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(40), unique=True, nullable=False, index=True)
@@ -304,6 +305,7 @@ class ProjetAmenagement(Base):
     dates sont donc des champs saisis depuis les actes réels, jamais déduits.
     """
     __tablename__ = "projets_amenagement"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code_projet = Column(String(40), unique=True, nullable=False, index=True)
@@ -396,6 +398,7 @@ class DocumentProgrammation(Base):
     ne valide rien à la place des commissions.
     """
     __tablename__ = "documents_programmation_amgt"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     reference_fiche_technique = Column(String(80), unique=True, nullable=False, index=True)
@@ -445,6 +448,7 @@ class MarcheAmenagement(Base):
     depuis les pièces réelles ; le module ne produit aucun numéro de marché.
     """
     __tablename__ = "marches_amenagement"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     reference = Column(String(80), unique=True, nullable=False, index=True)
@@ -525,6 +529,7 @@ class AutorisationDomaniale(Base):
     à la question « qui est censé occuper cette parcelle, et à quel titre ? ».
     """
     __tablename__ = "autorisations_domaniales_amgt"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     numero_piece = Column(String(80), unique=True, nullable=False, index=True)
@@ -573,6 +578,7 @@ class ConcessionPortuaire(Base):
     exactement ce qui détermine si un terminal peut être étendu ou repris.
     """
     __tablename__ = "concessions_amenagement"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code_contrat = Column(String(60), unique=True, nullable=False, index=True)
@@ -626,6 +632,7 @@ class InfrastructurePortuaire(Base):
     issues de rapports réels ; aucune valeur n'est estimée par le logiciel.
     """
     __tablename__ = "infrastructures_amenagees"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(60), unique=True, nullable=False, index=True)
@@ -683,6 +690,7 @@ class Dragage(Base):
     et de l'administration  ils sont saisis, jamais devinés.
     """
     __tablename__ = "campagnes_dragage"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code_campagne = Column(String(60), unique=True, nullable=False, index=True)
@@ -737,6 +745,7 @@ class AutorisationTravaux(Base):
     de piloter un chantier sans simuler une réponse du MINEPPT ou du MINMIVT.
     """
     __tablename__ = "autorisations_travaux_amgt"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     reference = Column(String(80), unique=True, nullable=False, index=True)

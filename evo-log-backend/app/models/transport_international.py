@@ -70,6 +70,7 @@ class OrdreTransport(Base):
 class CarnetTIR(Base):
     """TIR Carnet - International road transit"""
     __tablename__ = "carnets_tir"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_carnet = Column(String(50), unique=True, nullable=False, index=True)
@@ -96,6 +97,7 @@ class CarnetTIR(Base):
 class CMR(Base):
     """CMR - Lettre de voiture internationale"""
     __tablename__ = "cmrs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_cmr = Column(String(50), unique=True, nullable=False, index=True)
@@ -131,6 +133,7 @@ class CMR(Base):
 class ScelleRoutier(Base):
     """Road seal - Scellé routier"""
     __tablename__ = "scelles_routiers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_scelle = Column(String(50), unique=True, nullable=False, index=True)
@@ -155,6 +158,7 @@ class ScelleRoutier(Base):
 class PositionTransport(Base):
     """Transport position tracking"""
     __tablename__ = "positions_transport"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -178,6 +182,7 @@ class PositionTransport(Base):
 class CETSuivi(Base):
     """CET - Control of Exchanges of Information"""
     __tablename__ = "cet_suivi"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -198,6 +203,7 @@ class CETSuivi(Base):
 class AssuranceFAP(Base):
     """FAP - Insurance for freight"""
     __tablename__ = "assurances_fap"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_police = Column(String(50), unique=True, nullable=False, index=True)
@@ -222,6 +228,7 @@ class AssuranceFAP(Base):
 class PlanningLivraison(Base):
     """Delivery planning"""
     __tablename__ = "planning_livraison"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -247,6 +254,7 @@ class PlanningLivraison(Base):
 class PreuveLivraison(Base):
     """Proof of delivery - POD"""
     __tablename__ = "preuves_livraison"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -275,6 +283,7 @@ class PreuveLivraison(Base):
 class IncidentTransport(Base):
     """Transport incident"""
     __tablename__ = "incidents_transport"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -303,6 +312,7 @@ class IncidentTransport(Base):
 class ControleRoutier(Base):
     """Road control - Gendarmerie/Police/Customs"""
     __tablename__ = "controles_routiers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -325,6 +335,7 @@ class ControleRoutier(Base):
 class TaxeRoutiere(Base):
     """Road tax - Péages et taxes routières"""
     __tablename__ = "taxes_routieres"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ordre_transport_id = Column(Integer, ForeignKey('ordres_transport.id'))
@@ -344,6 +355,7 @@ class TaxeRoutiere(Base):
 class CorridorCEMAC(Base):
     """CEMAC Corridor routes"""
     __tablename__ = "corridors_cemac"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     nom = Column(String(100), nullable=False)

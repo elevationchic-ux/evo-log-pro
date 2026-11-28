@@ -146,6 +146,7 @@ class Mission(Base):
 class Trajet(Base):
     """Route/Journey model for tracking mission progress"""
     __tablename__ = "trajets"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     mission_id = Column(Integer, ForeignKey('missions.id'))

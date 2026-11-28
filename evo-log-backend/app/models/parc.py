@@ -51,6 +51,7 @@ class Vehicule(Base):
 class Equipement(Base):
     """Equipment model for managing port equipment"""
     __tablename__ = "equipements"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)

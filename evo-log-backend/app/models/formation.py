@@ -36,6 +36,7 @@ class StatutCertification(str, enum.Enum):
 class ModuleFormation(Base):
     """Module de formation"""
     __tablename__ = "modules_formation"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     titre = Column(String(200), nullable=False)
@@ -67,6 +68,7 @@ class ModuleFormation(Base):
 class QuizFormation(Base):
     """Quiz de formation"""
     __tablename__ = "quizzes_formation"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     module_id = Column(Integer, ForeignKey('modules_formation.id'), nullable=False)
@@ -90,6 +92,7 @@ class QuizFormation(Base):
 class QuestionQuiz(Base):
     """Question de quiz"""
     __tablename__ = "questions_quiz"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     quiz_id = Column(Integer, ForeignKey('quizzes_formation.id'), nullable=False)
@@ -109,6 +112,7 @@ class QuestionQuiz(Base):
 class TentativeQuiz(Base):
     """Tentative de quiz"""
     __tablename__ = "tentatives_quiz"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     quiz_id = Column(Integer, ForeignKey('quizzes_formation.id'), nullable=False)
@@ -130,6 +134,7 @@ class TentativeQuiz(Base):
 class CertificationUtilisateur(Base):
     """Certification utilisateur"""
     __tablename__ = "certifications_utilisateurs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     utilisateur_id = Column(Integer, ForeignKey('users.id'), nullable=False)
@@ -150,6 +155,7 @@ class CertificationUtilisateur(Base):
 class SupportUtilisateur(Base):
     """Support utilisateur - Tickets, Chat, Email"""
     __tablename__ = "support_utilisateurs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     utilisateur_id = Column(Integer, ForeignKey('users.id'), nullable=False)

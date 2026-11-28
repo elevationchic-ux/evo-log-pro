@@ -82,6 +82,7 @@ class Notification(Base):
 class TemplateNotification(Base):
     """Notification template"""
     __tablename__ = "templates_notification"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -105,6 +106,7 @@ class TemplateNotification(Base):
 class PreferenceNotification(Base):
     """User notification preferences"""
     __tablename__ = "preferences_notification"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     utilisateur_id = Column(Integer, ForeignKey('users.id'))
@@ -121,6 +123,7 @@ class PreferenceNotification(Base):
 class LectureNotification(Base):
     """Notification read status"""
     __tablename__ = "lectures_notification"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     notification_id = Column(Integer, ForeignKey('notifications.id'))
@@ -137,6 +140,7 @@ class LectureNotification(Base):
 class CampagneNotification(Base):
     """Notification campaign"""
     __tablename__ = "campagnes_notification"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_campagne = Column(String(50), unique=True, nullable=False, index=True)
@@ -162,6 +166,7 @@ class CampagneNotification(Base):
 class HistoriqueEnvoi(Base):
     """Send history"""
     __tablename__ = "historique_envoi"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     notification_id = Column(Integer, ForeignKey('notifications.id'))
@@ -181,6 +186,7 @@ class HistoriqueEnvoi(Base):
 class EmailNotification(Base):
     """Email notification specific"""
     __tablename__ = "email_notifications"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     notification_id = Column(Integer, ForeignKey('notifications.id'))
@@ -202,6 +208,7 @@ class EmailNotification(Base):
 class SMSNotification(Base):
     """SMS notification specific"""
     __tablename__ = "sms_notifications"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     notification_id = Column(Integer, ForeignKey('notifications.id'))
@@ -221,6 +228,7 @@ class SMSNotification(Base):
 class WhatsAppNotification(Base):
     """WhatsApp notification specific"""
     __tablename__ = "whatsapp_notifications"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     notification_id = Column(Integer, ForeignKey('notifications.id'))
@@ -239,6 +247,7 @@ class WhatsAppNotification(Base):
 class PushNotification(Base):
     """Push notification specific"""
     __tablename__ = "push_notifications"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     notification_id = Column(Integer, ForeignKey('notifications.id'))

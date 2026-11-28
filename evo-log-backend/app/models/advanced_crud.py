@@ -19,6 +19,7 @@ from app.core.database import Base
 class CRMOpportunity(Base):
     """Opportunite du pipeline commercial, portee par un tenant."""
     __tablename__ = "crm_opportunities"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -39,6 +40,7 @@ class CRMOpportunity(Base):
 class Project(Base):
     """Projet d'infrastructure / logistique porte par un tenant."""
     __tablename__ = "logistics_projects"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -57,6 +59,7 @@ class Project(Base):
 class FixedAsset(Base):
     """Immobilisation et son plan d'amortissement (calcul reel, SYSCOHADA)."""
     __tablename__ = "fixed_assets"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -121,6 +124,7 @@ class FixedAsset(Base):
 class FreightOffer(Base):
     """Offre de fret publiee sur la bourse fret CEMAC, portee par un tenant."""
     __tablename__ = "freight_offers"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -139,6 +143,7 @@ class TenantAPIKey(Base):
     """Cle d'API tierce generee cryptographiquement. Seul le HASH est stocke ;
     la cle complete n'est retournée qu'une seule fois a la generation."""
     __tablename__ = "tenant_api_keys"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -159,6 +164,7 @@ class ScheduledReport(Base):
     effective du fichier depend du moteur d'exports (PDF/Excel) branche au
     moment de l'execution ; ici on persiste la planification reelle."""
     __tablename__ = "scheduled_reports"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -181,6 +187,7 @@ class EInvoiceSignature(Base):
     contenu normalise de la facture ; la valeur fiscale opposable (DGI) depend
     d'un connecteur externe configure, sinon le sceau est d'integrite local."""
     __tablename__ = "e_invoice_signatures"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -203,6 +210,7 @@ class AIChatMessage(Base):
     reponse quand un LLM a repondu) est enregistre. Aucune reponse n'est inventee
     — quand aucun LLM n'est configure, reponse_generee reste NULL."""
     __tablename__ = "ai_chat_messages"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -218,6 +226,7 @@ class AIChatMessage(Base):
 class AIFeedback(Base):
     """Note utilisateur enregistree sur une reponse IA (audit reel)."""
     __tablename__ = "ai_feedback"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -237,6 +246,7 @@ class LotSerial(Base):
     pieces). Aucune valeur inventee : les champs sont saisis, la date de peremption
     est celle fournie."""
     __tablename__ = "lot_serial_tracks"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -254,6 +264,7 @@ class TemperatureReading(Base):
     importee. Les alertes sont DERIVEES de ces valeurs vs seuils, rien n'est
     genere sans mesure enregistree."""
     __tablename__ = "temperature_readings"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -270,6 +281,7 @@ class TemperatureReading(Base):
 class Consignation(Base):
     """Palette / conteneur consigne reellement suivi (mouvement entree/sortie)."""
     __tablename__ = "consignations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -290,6 +302,7 @@ class Block(Base):
     Ce n'est pas une chaine distributee : c'est un registre d'audit infalsifiable
     local (aucune minage externe inventee)."""
     __tablename__ = "blockchain_ledger"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -309,6 +322,7 @@ class PrivacyBreach(Base):
     2024/017 APDP). La declaration a l'autorite (ANT) est un acte distinct,
     pilote par le connecteur GOV ; ici on persiste l'incident constatement."""
     __tablename__ = "privacy_breaches"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)
@@ -325,6 +339,7 @@ class SecurityEscalationSetting(Base):
     """Regles d'escalade de securite reellement persistees par tenant (au lieu
     d'un dictionnaire volatile perdu au redemarrage)."""
     __tablename__ = "security_escalation_settings"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)

@@ -107,6 +107,7 @@ class FraisKilometrique(Base):
 class TempsConduite(Base):
     """Driving time tracking model - Cameroon labor law compliant"""
     __tablename__ = "temps_conduite"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     conducteur_id = Column(Integer, ForeignKey('conducteurs.id'), nullable=False)
@@ -132,6 +133,7 @@ class TempsConduite(Base):
 class SousTraitant(Base):
     """Subcontractor model"""
     __tablename__ = "sous_traitants"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False)
@@ -162,6 +164,7 @@ class SousTraitant(Base):
 class ContratSousTraitant(Base):
     """Subcontractor contract model"""
     __tablename__ = "contrats_sous_traitants"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     sous_traitant_id = Column(Integer, ForeignKey('sous_traitants.id'), nullable=False)
@@ -187,6 +190,7 @@ class ContratSousTraitant(Base):
 class MissionSousTraitant(Base):
     """Subcontractor mission model"""
     __tablename__ = "missions_sous_traitant"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_mission = Column(String(50), unique=True, nullable=False)
@@ -216,6 +220,7 @@ class MissionSousTraitant(Base):
 class AccidentTransport(Base):
     """Transport accident model"""
     __tablename__ = "accidents_transport"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_accident = Column(String(50), unique=True, nullable=False)
@@ -338,6 +343,7 @@ class Arret(Base):
 class ContrainteDispatch(Base):
     """Dispatch constraint model"""
     __tablename__ = "contraintes_dispatch"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     dispatch_id = Column(Integer, ForeignKey('dispatches.id'), nullable=False)
@@ -398,6 +404,7 @@ class POD(Base):
 class DocumentPOD(Base):
     """POD document model"""
     __tablename__ = "documents_pod"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     pod_id = Column(Integer, ForeignKey('pods.id'), nullable=False)
@@ -420,6 +427,7 @@ class DocumentPOD(Base):
 class KPIPerformance(Base):
     """KPI Performance model"""
     __tablename__ = "kpi_performance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     periode = Column(String(50), nullable=False)  # "2026-01", "2026-Q1"
@@ -450,6 +458,7 @@ class KPIPerformance(Base):
 class TableauBordTransport(Base):
     """Transport dashboard model"""
     __tablename__ = "tableaux_bord_transport"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     date_dashboard = Column(Date, nullable=False)
@@ -472,6 +481,7 @@ class TableauBordTransport(Base):
 class AlertPerformance(Base):
     """Performance alert model"""
     __tablename__ = "alertes_performance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     type_alerte = Column(String(50))  # retard, incident, consommation, satisfaction
@@ -551,6 +561,7 @@ class PositionGPS(Base):
 class ZoneGeofencing(Base):
     """Geofencing zone model"""
     __tablename__ = "zones_geofencing"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     nom_zone = Column(String(100), nullable=False)

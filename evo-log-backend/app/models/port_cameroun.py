@@ -27,6 +27,7 @@ class TypeTerminal(str, enum.Enum):
 class PortCameroun(Base):
     """Port spécifique Cameroun"""
     __tablename__ = "ports_cameroun"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(10), unique=True, nullable=False, index=True)  # DOU, KRI, LIM, TIK
@@ -66,6 +67,7 @@ class PortCameroun(Base):
 class TerminalPortuaire(Base):
     """Terminal portuaire"""
     __tablename__ = "terminaux_portuaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     port_id = Column(Integer, ForeignKey('ports_cameroun.id'), nullable=False)
@@ -93,6 +95,7 @@ class TerminalPortuaire(Base):
 class TarifPortuaire(Base):
     """Tarif portuaire Cameroun (TPC - Tarif Portuaire Cameroun)"""
     __tablename__ = "tarifs_portuaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code_tarif = Column(String(20), unique=True, nullable=False)
@@ -119,6 +122,7 @@ class TarifPortuaire(Base):
 class EquipementPortuaire(Base):
     """Équipement portuaire"""
     __tablename__ = "equipements_portuaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     terminal_id = Column(Integer, ForeignKey('terminaux_portuaires.id'))
@@ -141,6 +145,7 @@ class EquipementPortuaire(Base):
 class ZonePortuaire(Base):
     """Zone portuaire"""
     __tablename__ = "zones_portuaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     terminal_id = Column(Integer, ForeignKey('terminaux_portuaires.id'))

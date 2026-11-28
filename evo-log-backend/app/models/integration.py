@@ -50,6 +50,7 @@ class StatutRequete(str, enum.Enum):
 class Integration(Base):
     """External integration configuration"""
     __tablename__ = "integrations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code_integration = Column(String(50), unique=True, nullable=False, index=True)
@@ -82,6 +83,7 @@ class Integration(Base):
 class RequeteIntegration(Base):
     """Integration request log"""
     __tablename__ = "requetes_integration"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     integration_id = Column(Integer, ForeignKey('integrations.id'))
@@ -108,6 +110,7 @@ class RequeteIntegration(Base):
 class WebhookIntegration(Base):
     """Webhook configuration"""
     __tablename__ = "webhooks_integration"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     integration_id = Column(Integer, ForeignKey('integrations.id'))
@@ -129,6 +132,7 @@ class WebhookIntegration(Base):
 class SYDONIAPlus(Base):
     """SYDONIA+ integration"""
     __tablename__ = "sydonia_plus"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_dossier = Column(String(50), unique=True, nullable=False, index=True)
@@ -154,6 +158,7 @@ class SYDONIAPlus(Base):
 class GuichetUnique(Base):
     """GUICHET UNIQUE integration"""
     __tablename__ = "guichet_unique"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_transaction = Column(String(50), unique=True, nullable=False, index=True)
@@ -174,6 +179,7 @@ class GuichetUnique(Base):
 class PCS(Base):
     """PCS (Port Community System) integration"""
     __tablename__ = "pcs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     reference_pcs = Column(String(50), unique=True, nullable=False, index=True)
@@ -197,6 +203,7 @@ class PCS(Base):
 class IntegrationBanque(Base):
     """Bank integration"""
     __tablename__ = "integrations_banque"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     banque_id = Column(Integer, ForeignKey('tiers.id'))
@@ -219,6 +226,7 @@ class IntegrationBanque(Base):
 class IntegrationAssureur(Base):
     """Insurer integration"""
     __tablename__ = "integrations_assureur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     assureur_id = Column(Integer, ForeignKey('tiers.id'))
@@ -242,6 +250,7 @@ class IntegrationAssureur(Base):
 class IntegrationTransitaire(Base):
     """Forwarder integration"""
     __tablename__ = "integrations_transitaire"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     transitaire_id = Column(Integer, ForeignKey('tiers.id'))
@@ -263,6 +272,7 @@ class IntegrationTransitaire(Base):
 class Synchronisation(Base):
     """Synchronization record"""
     __tablename__ = "synchronisations"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     integration_id = Column(Integer, ForeignKey('integrations.id'))

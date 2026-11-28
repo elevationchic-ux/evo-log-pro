@@ -92,6 +92,7 @@ class Escale(Base):
 class StowagePlan(Base):
     """Stowage plan - Container positioning on ship"""
     __tablename__ = "stowage_plans"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     navire_id = Column(Integer, ForeignKey('navires.id'))
@@ -110,6 +111,7 @@ class StowagePlan(Base):
 class PositionConteneur(Base):
     """Container position in stowage plan"""
     __tablename__ = "positions_conteneur"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     stowage_plan_id = Column(Integer, ForeignKey('stowage_plans.id'))
@@ -134,6 +136,7 @@ class PositionConteneur(Base):
 class Grue(Base):
     """Crane/Handling equipment"""
     __tablename__ = "grues"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False)
@@ -156,6 +159,7 @@ class Grue(Base):
 class ReservationGrue(Base):
     """Crane reservation for operations"""
     __tablename__ = "reservations_grue"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     grue_id = Column(Integer, ForeignKey('grues.id'))
@@ -172,6 +176,7 @@ class ReservationGrue(Base):
 class Remorqueur(Base):
     """Tugboat for berthing operations"""
     __tablename__ = "remorqueurs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     nom = Column(String(100), nullable=False)
@@ -190,6 +195,7 @@ class Remorqueur(Base):
 class Amarage(Base):
     """Berthing operations - tugboat assistance"""
     __tablename__ = "amarages"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     escale_id = Column(Integer, ForeignKey('escales.id'))
@@ -210,6 +216,7 @@ class Amarage(Base):
 class Conteneur(Base):
     """Container model"""
     __tablename__ = "conteneurs"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
@@ -239,6 +246,7 @@ class Conteneur(Base):
 class Connaissement(Base):
     """Bill of Lading (B/L)"""
     __tablename__ = "connaissements"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_bl = Column(String(50), unique=True, nullable=False, index=True)
@@ -265,6 +273,7 @@ class Connaissement(Base):
 class PackingList(Base):
     """Packing List - Detailed cargo description"""
     __tablename__ = "packing_lists"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_pl = Column(String(50), unique=True, nullable=False)
@@ -290,6 +299,7 @@ class PackingList(Base):
 class Manifeste(Base):
     """Cargo Manifest - Declaration of all cargo on ship"""
     __tablename__ = "manifestes"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_manifeste = Column(String(50), unique=True, nullable=False)
@@ -321,6 +331,7 @@ class Manifeste(Base):
 class MarchandiseDangereuse(Base):
     """Dangerous goods declaration (IMDG)"""
     __tablename__ = "marchandises_dangereuses"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     manifeste_id = Column(Integer, ForeignKey('manifestes.id'))
@@ -343,6 +354,7 @@ class MarchandiseDangereuse(Base):
 class Surestarie(Base):
     """Demurrage charges - Penalties for port stay"""
     __tablename__ = "surestaries"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     escale_id = Column(Integer, ForeignKey('escales.id'))
@@ -367,6 +379,7 @@ class Surestarie(Base):
 class TerminalHandlingCharge(Base):
     """Terminal Handling Charges (THC)"""
     __tablename__ = "thc"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     conteneur_id = Column(Integer, ForeignKey('conteneurs.id'))
@@ -384,6 +397,7 @@ class TerminalHandlingCharge(Base):
 class NettoyageCale(Base):
     """Hold cleaning after discharge"""
     __tablename__ = "nettoyage_cales"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     navire_id = Column(Integer, ForeignKey('navires.id'))
@@ -404,6 +418,7 @@ class NettoyageCale(Base):
 class OperationAcconage(Base):
     """Stevedoring operation model"""
     __tablename__ = "operations_acconage"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     reference = Column(String(50), unique=True, nullable=False, index=True)
@@ -434,6 +449,7 @@ class DockerTemporaire(Base):
     Visible across: QHSE (EPI & briefings), RH/Chef du Personnel (vacation pointage),
     Sécurité (badge port). Access strictly limited to the escale's active duration."""
     __tablename__ = "dockers_temporaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     escale_id = Column(Integer, ForeignKey('escales.id'), nullable=False, index=True)

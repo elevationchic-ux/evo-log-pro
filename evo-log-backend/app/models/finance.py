@@ -66,6 +66,7 @@ class Facture(Base):
 class LigneFactureSimple(Base):
     """Invoice line item (simple version)"""
     __tablename__ = "lignes_facture_simple"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     facture_id = Column(Integer, ForeignKey("factures.id"), nullable=False)

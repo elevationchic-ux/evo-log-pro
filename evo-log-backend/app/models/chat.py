@@ -42,6 +42,7 @@ class ChatRoomMember(Base):
     Membership in a meeting room with role (admin, member, invited).
     """
     __tablename__ = "chat_room_members"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     room_id = Column(Integer, ForeignKey("chat_meeting_rooms.id", ondelete="CASCADE"), nullable=False, index=True)

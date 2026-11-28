@@ -45,6 +45,7 @@ class StatutTaxe(str, enum.Enum):
 class PlanComptableOHADA(Base):
     """OHADA Accounting Plan"""
     __tablename__ = "plan_comptable_ohada"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_compte = Column(String(20), unique=True, nullable=False, index=True)
@@ -70,6 +71,7 @@ class PlanComptableOHADA(Base):
 class EcritureComptableNew(Base):
     """Accounting entry"""
     __tablename__ = "ecritures_comptables_ohada"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_ecriture = Column(String(50), unique=True, nullable=False, index=True)
@@ -112,6 +114,7 @@ class EcritureComptableNew(Base):
 class ExerciceComptable(Base):
     """Fiscal year/Accounting period"""
     __tablename__ = "exercices_comptables"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_exercice = Column(String(50), unique=True, nullable=False, index=True)
@@ -138,6 +141,7 @@ class ExerciceComptable(Base):
 class FactureNew(Base):
     """Invoice"""
     __tablename__ = "factures_ohada"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_facture = Column(String(50), unique=True, nullable=False, index=True)
@@ -172,6 +176,7 @@ class FactureNew(Base):
 class LigneFactureOHADA(Base):
     """Invoice line item (OHADA version)"""
     __tablename__ = "lignes_facture_ohada"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     __table_args__ = {'extend_existing': True}
     
     id = Column(Integer, primary_key=True, index=True)
@@ -222,6 +227,7 @@ class Reglement(Base):
 class TVADeclarable(Base):
     """VAT declaration"""
     __tablename__ = "tva_declarables"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_declaration = Column(String(50), unique=True, nullable=False, index=True)
@@ -279,6 +285,7 @@ class RetenueSource(Base):
 class ISDeclarable(Base):
     """Corporate tax declaration"""
     __tablename__ = "is_declarables"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_declaration = Column(String(50), unique=True, nullable=False, index=True)
@@ -308,6 +315,7 @@ class ISDeclarable(Base):
 class CentimesAdditionnels(Base):
     """Additional local taxes"""
     __tablename__ = "centimes_additionnels"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_taxe = Column(String(50), unique=True, nullable=False, index=True)
@@ -332,6 +340,7 @@ class CentimesAdditionnels(Base):
 class Patente(Base):
     """Business license tax"""
     __tablename__ = "patentes"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     numero_patente = Column(String(50), unique=True, nullable=False, index=True)
@@ -356,6 +365,7 @@ class Patente(Base):
 class Bilan(Base):
     """Balance sheet"""
     __tablename__ = "bilans"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'))
@@ -382,6 +392,7 @@ class Bilan(Base):
 class CompteResultat(Base):
     """Income statement"""
     __tablename__ = "comptes_resultat"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'))
@@ -410,6 +421,7 @@ class CompteResultat(Base):
 class SignatureElectronique(Base):
     """Electronic signature for invoices"""
     __tablename__ = "signatures_electroniques"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     facture_id = Column(Integer, ForeignKey('factures.id'))
@@ -443,6 +455,7 @@ class TypeJournal(str, enum.Enum):
 class JournalAuxiliaire(Base):
     """Auxiliary journal model - Complete journal management"""
     __tablename__ = "journaux_auxiliaires"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code_journal = Column(String(10), unique=True, nullable=False, index=True)
@@ -463,6 +476,7 @@ class JournalAuxiliaire(Base):
 class LigneJournal(Base):
     """Journal line item - Detailed entry breakdown"""
     __tablename__ = "lignes_journal"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     ecriture_id = Column(Integer, ForeignKey('ecritures_comptables_ohada.id'), nullable=False)
@@ -504,6 +518,7 @@ class StatutLettrage(str, enum.Enum):
 class Lettrage(Base):
     """Lettering model - Account reconciliation"""
     __tablename__ = "lettrages"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     compte_id = Column(Integer, ForeignKey('plan_comptable_ohada.id'), nullable=False)
@@ -528,6 +543,7 @@ class Lettrage(Base):
 class EcritureLettree(Base):
     """Lettered entry relationship"""
     __tablename__ = "ecritures_lettrees"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     lettrage_id = Column(Integer, ForeignKey('lettrages.id'), nullable=False)
@@ -546,6 +562,7 @@ class EcritureLettree(Base):
 class GrandLivreLigne(Base):
     """General ledger line - Account history"""
     __tablename__ = "grand_livre_lignes"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     compte_id = Column(Integer, ForeignKey('plan_comptable_ohada.id'), nullable=False)
@@ -574,6 +591,7 @@ class GrandLivreLigne(Base):
 class BalanceVerification(Base):
     """Trial balance model"""
     __tablename__ = "balances_verification"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)
@@ -597,6 +615,7 @@ class BalanceVerification(Base):
 class LigneBalance(Base):
     """Trial balance line item"""
     __tablename__ = "lignes_balance"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     balance_id = Column(Integer, ForeignKey('balances_verification.id'), nullable=False)
@@ -620,6 +639,7 @@ class LigneBalance(Base):
 class BilanOHADADetaille(Base):
     """Bilan OHADA détaillé - Balance sheet complete"""
     __tablename__ = "bilans_ohada_detailles"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)
@@ -663,6 +683,7 @@ class BilanOHADADetaille(Base):
 class CompteResultatOHADADetaille(Base):
     """Compte de résultat OHADA détaillé - Income statement complete"""
     __tablename__ = "comptes_resultat_ohada_detailles"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)
@@ -720,6 +741,7 @@ class CompteResultatOHADADetaille(Base):
 class TAFIRE(Base):
     """Tableau Financier des Ressources et Emplois - TAFIRE OHADA"""
     __tablename__ = "tafire"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)
@@ -763,6 +785,7 @@ class TFT(Base):
     tresorerie par les flux d'exploitation, d'investissement et de
     financement."""
     __tablename__ = "tft"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)
@@ -808,6 +831,7 @@ class SIG(Base):
     de l'entreprise (effectifs, masse salariale, chiffre d'affaires, EBE,
     CAF, investissements, BFR, tresorerie, resultat)."""
     __tablename__ = "sig"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)
@@ -867,6 +891,7 @@ class LiasseFiscale(Base):
     au guichet fiscal unique. Les montants sont recalcules depuis les
     declarations reelles, jamais inventes."""
     __tablename__ = "liasses_fiscales"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     annee = Column(Integer, nullable=False, index=True)
@@ -896,6 +921,7 @@ class NoteAnnexe(Base):
     contenu calcule depuis le grand livre : le document d'annexes devient
     ainsi une liasse exploitable, pas un formulaire vide."""
     __tablename__ = "notes_annexes"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     annexes_id = Column(Integer, ForeignKey('annexes_ohada.id'), nullable=False)
@@ -912,6 +938,7 @@ class NoteAnnexe(Base):
 class AnnexesOHADA(Base):
     """Annexes OHADA - Notes et informations complémentaires"""
     __tablename__ = "annexes_ohada"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     exercice_id = Column(Integer, ForeignKey('exercices_comptables.id'), nullable=False)

@@ -27,6 +27,7 @@ class Periodicite(str, enum.Enum):
 class ImpotCameroun(Base):
     """Impôt Cameroun"""
     __tablename__ = "impots_cameroun"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(20), unique=True, nullable=False, index=True)  # IRPP, IS, TCF, TDR
@@ -75,6 +76,7 @@ class DeclarationFiscale(Base):
 class PaiementLocal(Base):
     """Paiement local Cameroun"""
     __tablename__ = "paiements_locaux"
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     type_paiement = Column(String(20), nullable=False)  # CHEQUE, VIREMENT, MOBILE_MONEY, ESPECE
