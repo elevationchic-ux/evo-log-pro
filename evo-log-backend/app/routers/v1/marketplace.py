@@ -3,6 +3,8 @@ import secrets
 
 from fastapi import APIRouter, Depends, status
 from app.core.security import get_current_user
+from app.core.permissions import require_perm
+from app.models.user import User
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import List, Optional
@@ -43,7 +45,8 @@ def _scope(context: TenantContext, query):
 @router.get("/api-keys", response_model=List[APIKeyMeta])
 def list_tenant_api_keys(
     context: TenantContext = Depends(get_current_tenant_context),
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("admin.api_key.read"))):
     """Cles API du tenant : on expose prefixe + etat, jamais le hash ni la cle claire."""
     return _scope(context, db.query(TenantAPIKey)).order_by(TenantAPIKey.created_at.desc()).all()
 
@@ -52,7 +55,8 @@ def list_tenant_api_keys(
 def create_tenant_api_key(
     payload: APIKeyCreateSchema,
     context: TenantContext = Depends(get_current_tenant_context),
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("admin.api_key.create"))):
     """Generation cryptographique reelle (secrets) ; seul le SHA-256 est persiste.
 
     La cle complete n'est retournee qu'ici, a la creation. Toute verification

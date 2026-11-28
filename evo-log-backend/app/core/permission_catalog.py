@@ -132,7 +132,7 @@ DOMAINS: Dict[str, Dict] = {
  # (navires, arrimage, moyens, reservations, connaissements, frais
  # portuaires, dockers) les plaquer sur « escale » aurait ete du
  # bricolage et un wildcard acconage.*.* sans nuance.
-            "acconage": {"label": "Acconage", "sub_modules": {"escale": ACTIONS, "manifeste": ["read", "create", "modify"], "stevedoring": ACTIONS, "navire": ["read", "create", "modify"], "stowage": ["create", "modify", "approve"], "moyen": ["read", "create", "modify"], "reservation": ["create", "modify"], "conteneur": ["create", "modify"], "connaissement": ["create", "modify"], "packing_list": ["create"], "frais": ["read", "create", "modify"], "nettoyage": ["create", "modify"], "dockers": ["read", "create", "modify", "delete", "approve"]}},
+            "acconage": {"label": "Acconage", "sub_modules": {"escale": ACTIONS, "manifeste": ["read", "create", "modify"], "stevedoring": ACTIONS, "navire": ["read", "create", "modify"], "stowage": ["read", "create", "modify", "approve"], "moyen": ["read", "create", "modify"], "reservation": ["create", "modify"], "conteneur": ["create", "modify"], "connaissement": ["create", "modify"], "packing_list": ["create"], "frais": ["read", "create", "modify"], "nettoyage": ["create", "modify"], "dockers": ["read", "create", "modify", "delete", "approve"]}},
             "transit": {"label": "Transit & Douane", "sub_modules": {"dossier": ACTIONS, "declaration": ACTIONS, "tarification": ["read", "modify", "approve"],
  # transit-douane approfondi (routeur transit_deep). Sous-modules
  # alignes sur les objets reels du circuit (regime, valeur, droits,
@@ -146,13 +146,13 @@ DOMAINS: Dict[str, Dict] = {
                 "hs_classification": ["read", "create", "modify"], "origin_certificate": ["read", "create", "modify"],
                 "prohibited_good": ["read", "create", "modify"], "trader_registration": ["read", "create", "modify"],
                 "tariff_reference": ["read", "create", "modify"]}},
-            "magasin": {"label": "Magasin (WMS)", "sub_modules": {"stock": ["read", "modify"], "mouvement": ACTIONS, "inventaire": ["read", "create", "modify", "approve"], "picking": ["read", "create", "modify"],
+            "magasin": {"label": "Magasin (WMS)", "sub_modules": {"stock": ["read", "create", "modify", "delete", "approve"], "mouvement": ACTIONS, "inventaire": ["read", "create", "modify", "approve"], "picking": ["read", "create", "modify"],
  # WMS approfondi (routeur magasin_deep). Registres reels du
  # depot (catalogue article/fournisseur, peremption FEFO, serial/lot,
  # controle qualite, retours, consignation, valorisation, alertes,
  # analytic). CHEF_MAGASIN (« magasin.*.* ») pilote, MAGASINIER garde sa
  # liste explicite sans validation, AUDITEUR (« magasin.*.read ») lit.
-                "nomenclature": ["read"], "article_catalog": ["read", "create", "modify"],
+                "nomenclature": ["read"], "article_catalog": ["read", "create", "modify", "delete"],
                 "supplier_catalog": ["read", "create", "modify"], "packing_unit": ["read", "create", "modify"],
                 "expiry_tracking": ["read", "create", "modify"], "serial_tracking": ["read", "create", "modify"],
                 "consignment_stock": ["read", "create", "modify"], "quality_control": ["read", "create", "modify"],
@@ -498,7 +498,8 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # approuver (valider reception, traiter retour, approuver inventaire,
  # resoudre litige, exporter les KPI restent la competence du chef).
     ("MAGASINIER", 3, "Magasinier : execution complete des circuits magasin, sans validation", [
-        "magasin.stock.read", "magasin.stock.modify",
+        "magasin.stock.read", "magasin.stock.create", "magasin.stock.modify",
+        "magasin.article_catalog.read", "magasin.article_catalog.create", "magasin.article_catalog.modify",
         "magasin.mouvement.read", "magasin.mouvement.create", "magasin.mouvement.modify",
         "magasin.picking.read", "magasin.picking.create", "magasin.picking.modify",
         "magasin.inventaire.read", "magasin.inventaire.create", "magasin.inventaire.modify",

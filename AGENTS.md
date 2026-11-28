@@ -48,6 +48,16 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   Ne jamais ajouter d'endpoint sans dépendance auth — l'audit 2025 a
   fermé ~150 endpoints exposés (tiers, transit, parc, magasin_store,
   fiscalite_cameroun, acconage, rh_avance, audit, marketplace, fleet…).
+- **RBAC granulaire** : `require_perm("domaine.sous_module.action")` — le
+  code DOIT exister dans `app/core/permission_catalog.py`
+  (`iter_permission_rows()`), sinon 403 pour tout tenant seedé.
+  **Dette connue** : des centaines de codes des routeurs `*_deep`
+  (admin_c_deep, aerien_b_deep, qhse_*, technicien_d_deep, etc.) sont
+  absents du catalogue → ces modules ne sont accessibles qu'aux
+  bypass level 0/1 en tenant seedé. Chantier : aligner catalogue et
+  codes (ou assouplir `can()` fallback). Routeurs déjà granularisés :
+  acquisition, agences, audit, fiscalite_cameroun, rh_avance, maintenance(+_gmao_avance),
+  acconage, frais_missions, marketplace, magasin_wms_avance, magasin_store.
 - **Tenant** : modèles avec `company_id` ; l'isolation est appliquée par
   `tenant_enforcement` (fail-open hors contexte tenant — les services
   doivent filtrer explicitement quand nécessaire).

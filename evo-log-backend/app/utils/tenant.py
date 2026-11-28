@@ -23,7 +23,7 @@ async def get_current_tenant_context(
     """
     header_tenant_id = request.headers.get("X-Organization-ID")
     
-    if current_user.is_superadmin and header_tenant_id:
+    if (getattr(current_user, "is_superuser", False) or getattr(current_user, "role_level", 99) == 0) and header_tenant_id:
         try:
             tenant_id = int(header_tenant_id)
             org = db.query(Organization).filter(Organization.id == tenant_id).first()
@@ -38,7 +38,7 @@ async def get_current_tenant_context(
 
  # Standard user: use user's assigned organization
     if not current_user.organization_id:
-        if current_user.is_superadmin:
+        if (getattr(current_user, "is_superuser", False) or getattr(current_user, "role_level", 99) == 0):
  # Superadmin without explicit organization header context
             return TenantContext(organization=None, user=current_user)
         
@@ -73,7 +73,7 @@ def require_module_access(module_name: str):
         user = context.user
         org = context.organization
 
-        if user.is_superadmin:
+        if (getattr(user, "is_superuser", False) or getattr(user, "role_level", 99) == 0):
             return context
 
  # Layer 1 Check (Organization Level)

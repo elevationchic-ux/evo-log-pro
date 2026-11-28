@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from datetime import datetime
 
 from app.core.database import get_db
+from app.core.permissions import require_perm
+from app.models.user import User
 from app.core.security import get_current_user
 from app.models.frais_mission import FraisMission, AvanceMission
 
@@ -52,7 +54,8 @@ def list_frais(
     user_id: Optional[int] = None,
     type_frais: Optional[str] = None,
     limit: int = 100,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("tresorerie.expense_report.read"))
 ):
     """Récupère la liste des notes de frais avec filtres"""
     query = db.query(FraisMission)
@@ -68,7 +71,8 @@ def list_frais(
 
 
 @router.post("", status_code=201)
-def create_frais(payload: FraisCreate, db: Session = Depends(get_db)):
+def create_frais(payload: FraisCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("tresorerie.expense_report.create"))):
     """Soumet une nouvelle note de frais"""
     frais = FraisMission(
         user_id=payload.user_id,
@@ -91,7 +95,8 @@ def create_frais(payload: FraisCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/{frais_id}/validate")
-def validate_frais(frais_id: int, payload: ValidationRequest, db: Session = Depends(get_db)):
+def validate_frais(frais_id: int, payload: ValidationRequest, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("tresorerie.expense_report.modify"))):
     """Valide ou rejette une note de frais par le manager ou la comptabilité"""
     frais = db.query(FraisMission).filter(FraisMission.id == frais_id).first()
     if not frais:
@@ -119,7 +124,8 @@ def list_avances(
     statut: Optional[str] = None,
     user_id: Optional[int] = None,
     limit: int = 50,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("tresorerie.expense_report.read"))
 ):
     """Récupère les demandes d'avances de mission"""
     query = db.query(AvanceMission)
@@ -132,7 +138,8 @@ def list_avances(
 
 
 @router.post("/avances", status_code=201)
-def create_avance(payload: AvanceCreate, db: Session = Depends(get_db)):
+def create_avance(payload: AvanceCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("tresorerie.expense_report.create"))):
     """Crée une demande d'avance sur mission"""
     avance = AvanceMission(
         user_id=payload.user_id,
@@ -151,7 +158,8 @@ def create_avance(payload: AvanceCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/stats")
-def get_stats(user_id: Optional[int] = None, db: Session = Depends(get_db)):
+def get_stats(user_id: Optional[int] = None, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("tresorerie.expense_report.read"))):
     """Statistiques financières des frais et avances"""
     query_frais = db.query(FraisMission)
     query_avances = db.query(AvanceMission)

@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.permissions import require_perm
 from app.core.auth import get_current_user
 from app.models.user import User
 from app.services.rh_avance_service import PaieOHADAService, RecrutementService, FormationService
@@ -22,7 +23,8 @@ router = APIRouter(dependencies=[Depends(get_current_user)])
 
 # --- ENDPOINTS PAIE OHADA CAMEROUN ---
 @router.post("/bulletin-paie", response_model=BulletinPaieResponse, summary="Générer un bulletin de paie complet OHADA")
-def generer_bulletin_paie(payload: BulletinPaieRequest, db: Session = Depends(get_db)):
+def generer_bulletin_paie(payload: BulletinPaieRequest, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("paie.bulletin.create"))):
     """Génère le bulletin de paie avec calculs IRGM, CNPS salarial/patronal et net à payer en XAF."""
     try:
         res = PaieOHADAService.bulletin_paie_complet(
@@ -38,7 +40,8 @@ def generer_bulletin_paie(payload: BulletinPaieRequest, db: Session = Depends(ge
 
 
 @router.get("/charges-sociales/{employe_id}", response_model=ChargesSocialesResponse, summary="Calculer les charges sociales OHADA/CNPS")
-def get_charges_sociales(employe_id: int, periode: str = Query(..., description="YYYY-MM"), db: Session = Depends(get_db)):
+def get_charges_sociales(employe_id: int, periode: str = Query(..., description="YYYY-MM"), db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("paie.bulletin.read"))):
     """Calcule le détail des cotisations salariales et patronales CNPS, Crédit Foncier, FNE."""
     try:
         return PaieOHADAService.charges_sociales(db=db, employe_id=employe_id, periode=periode)
@@ -50,7 +53,7 @@ def get_charges_sociales(employe_id: int, periode: str = Query(..., description=
 def recapitulatif_annuel(
     annee: int = Query(..., ge=2000, le=2100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),):
+    current_user: User = Depends(require_perm("paie.bulletin.read")),):
     """Cumule les fiches de paie de l'exercice : brut, net, CNPS salarial
     enregistre et part patronale CNPS recalculee sur le brut cumule."""
     return PaieOHADAService.recapitulatif_annuel(db, annee)
@@ -60,7 +63,7 @@ def recapitulatif_annuel(
 def generer_dipe_mensuel(
     periode: str = Query(..., description="YYYY-MM"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),):
+    current_user: User = Depends(require_perm("paie.declarations_sociales.read")),):
     """Agrège la masse salariale réelle depuis la table salaires pour la période.
 
     Si aucune fiche de paie n'est enregistrée, le compteur retourne 0 honnête.
@@ -103,7 +106,8 @@ def generer_dipe_mensuel(
 
 # --- ENDPOINTS RECRUTEMENT ---
 @router.post("/recrutement/offres", summary="Créer une offre d'emploi portuaire")
-def creer_offre(payload: OffreEmploiCreate, db: Session = Depends(get_db)):
+def creer_offre(payload: OffreEmploiCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("rh.employes.create"))):
     """Enregistre reellement l'offre en base (table offres_emploi)."""
     try:
         offre = RecrutementService.creer_offre_emploi(
@@ -130,7 +134,8 @@ def creer_offre(payload: OffreEmploiCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/recrutement/candidatures", summary="Enregistrer une candidature")
-def enregistrer_candidature(payload: CandidatureCreate, db: Session = Depends(get_db)):
+def enregistrer_candidature(payload: CandidatureCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("rh.employes.create"))):
     """Enregistre reellement la candidature (table candidatures). L'offre ciblee
     doit exister, sinon 404 honnete."""
     try:
@@ -158,7 +163,8 @@ def traiter_candidature(
     candidature_id: int,
     decision: str = Query(..., description="PRESELECTIONNE | ENTREVUE | REFUSEE | EMBAUCHE"),
     notes: Optional[str] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("rh.employes.modify"))):
     """Met a jour reellement le statut de la candidature en base."""
     try:
         cand = RecrutementService.traiter_candidature(db, candidature_id, decision, notes)
@@ -175,7 +181,8 @@ def traiter_candidature(
 
 # --- ENDPOINTS FORMATION ---
 @router.post("/formations/plans", summary="Créer une session de formation")
-def creer_plan_formation(payload: FormationPlanCreate, db: Session = Depends(get_db)):
+def creer_plan_formation(payload: FormationPlanCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("rh.employes.create"))):
     """Enregistre reellement la session (table formations). La categorie est
     integree a la description, faute de colonne dedicatee en schema."""
     from app.models.rh import Formation
@@ -209,13 +216,15 @@ def creer_plan_formation(payload: FormationPlanCreate, db: Session = Depends(get
 
 
 @router.get("/formations/plan-annuel", summary="Bilan réel du plan de formation annuel")
-def plan_formation_annuel(exercice_id: int = Query(...), db: Session = Depends(get_db)):
+def plan_formation_annuel(exercice_id: int = Query(...), db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("rh.employes.read"))):
     """Agregation reelle depuis la table formations (0 honnete sans donnees)."""
     return FormationService.plan_formation_annuel(db=db, exercice_id=exercice_id)
 
 
 @router.post("/formations/inscrire", summary="Inscrire des collaborateurs à une formation")
-def inscrire_collaborateurs(payload: InscriptionFormationRequest, db: Session = Depends(get_db)):
+def inscrire_collaborateurs(payload: InscriptionFormationRequest, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("rh.employes.modify"))):
     """Inscriptions REELLES en table participations_formation. La formation et
     chaque employe doivent exister ; doublons et identifiants invalides sont
     signales honnetement, sans compteurs gonfles."""

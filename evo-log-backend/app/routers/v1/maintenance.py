@@ -11,6 +11,8 @@ from typing import List, Optional
 from datetime import datetime, timezone
 
 from app.core.database import get_db
+from app.core.permissions import require_perm
+from app.models.user import User
 from app.core.security import get_current_user
 from app.models.parc import Maintenance, Vehicule
 from app.schemas.parc import MaintenanceCreate
@@ -65,7 +67,8 @@ async def get_maintenances(
     limit: int = 100,
     vehicule_id: Optional[int] = None,
     statut: Optional[str] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
     """Ordres de maintenance reellement enregistres en base."""
     q = (
         db.query(Maintenance)
@@ -81,7 +84,8 @@ async def get_maintenances(
 
 
 @router.get("/stats")
-async def get_maintenance_stats(db: Session = Depends(get_db)):
+async def get_maintenance_stats(db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
     """Compteurs d'atelier calcules depuis la base (aucune valeur inventee)."""
     rows = db.query(Maintenance).all()
     par_statut: dict = {}
@@ -99,7 +103,8 @@ async def get_maintenance_stats(db: Session = Depends(get_db)):
 
 
 @router.post("/ordres", status_code=status.HTTP_201_CREATED)
-async def creer_ordre_travail(payload: MaintenanceCreate, db: Session = Depends(get_db)):
+async def creer_ordre_travail(payload: MaintenanceCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.create"))):
     """Cree un ordre de maintenance persiste en base."""
     data = payload.model_dump(exclude_unset=True)
     vid = data.get("vehicule_id")
@@ -118,7 +123,8 @@ async def creer_ordre_travail(payload: MaintenanceCreate, db: Session = Depends(
 async def mettre_a_jour_ordre(
     ordre_id: int,
     payload: dict,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.modify"))):
     """Met a jour statut, dates, cout ou affectation d'un ordre existant."""
     row = db.get(Maintenance, ordre_id)
     if not row:
@@ -138,7 +144,8 @@ async def mettre_a_jour_ordre(
 
 # ============ GESTION PIECES DE RECHANGE & DESTOCKAGE WMS ============
 @router.post("/destockage-pieces")
-async def destocker_pieces_intervention(payload: dict):
+async def destocker_pieces_intervention(payload: dict,
+    current_user: User = Depends(require_perm("maintindustrielle.spare_parts.modify"))):
     """Consume spare parts directly onto work order from WMS warehouse"""
     ordre_id = payload.get("ordre_id")
     pieces = payload.get("pieces")
@@ -149,7 +156,8 @@ async def destocker_pieces_intervention(payload: dict):
 
 # ============ CARNET D'ENTRETIEN NUMERIQUE PASSEPORT ============
 @router.get("/carnet-entretien/{vin_chassis}")
-async def obtenir_carnet_entretien(vin_chassis: str, db: Session = Depends(get_db)):
+async def obtenir_carnet_entretien(vin_chassis: str, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
     """Digital maintenance passport and component life history"""
     historique = (
         db.query(Maintenance)
@@ -167,7 +175,8 @@ async def obtenir_carnet_entretien(vin_chassis: str, db: Session = Depends(get_d
 
 # ============ TÉLÉMATIQUE IOT & CODES DÉFAUTS CAN-BUS OBD2 ============
 @router.get("/telematics/obd2/{immatriculation}")
-async def diagnostiquer_telematics_obd2(immatriculation: str):
+async def diagnostiquer_telematics_obd2(immatriculation: str,
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
     """Real-time CAN-Bus / OBD2 engine diagnostics and DTC codes"""
     return TelematicsOBD2IoTService.diagnostiquer_defauts_canbus(immatriculation)
 
@@ -176,7 +185,8 @@ async def diagnostiquer_telematics_obd2(immatriculation: str):
 @router.get("/analytics/kpis")
 async def obtenir_kpis_maintenance(
     vehicule_id: Optional[int] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
     """KPIs GMAO calcules depuis les ordres reellement enregistres."""
     from app.services.maintenance_gmao_avance_service import AnalyticsMaintenanceService
 
@@ -321,7 +331,8 @@ def _appliquer_champs(row: Maintenance, payload: dict) -> None:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def creer_maintenance(payload: dict, db: Session = Depends(get_db)):
+async def creer_maintenance(payload: dict, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.create"))):
     """Cree un ordre de travail reellement persiste (ecran atelier /maintenance)."""
     _valider_champs(payload)
     vehicule = _resoudre_vehicule(db, payload)
@@ -341,7 +352,8 @@ async def creer_maintenance(payload: dict, db: Session = Depends(get_db)):
 
 
 @router.get("/{maintenance_id}")
-async def obtenir_maintenance(maintenance_id: int, db: Session = Depends(get_db)):
+async def obtenir_maintenance(maintenance_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
     """Fiche detaillee d'un ordre de maintenance (ecran /maintenance/view)."""
     row = db.get(Maintenance, maintenance_id)
     if not row:
@@ -355,7 +367,8 @@ async def obtenir_maintenance(maintenance_id: int, db: Session = Depends(get_db)
 async def modifier_maintenance(
     maintenance_id: int,
     payload: dict,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("maintindustrielle.work_orders.modify"))):
     """Met a jour un ordre existant, y compris son rattachement vehicule."""
     row = db.get(Maintenance, maintenance_id)
     if not row:

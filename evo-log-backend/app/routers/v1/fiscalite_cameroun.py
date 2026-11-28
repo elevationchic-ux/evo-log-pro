@@ -5,6 +5,8 @@ from typing import List, Optional
 from datetime import datetime, date
 
 from app.core.database import get_db
+from app.core.permissions import require_perm
+from app.models.user import User
 from app.core.security import get_current_user
 from app.services.fiscalite_cameroun_service import (
     FiscaliteCamerounService,
@@ -22,7 +24,8 @@ def creer_declaration_fiscale(
     periode_fin: date,
     chiffre_affaires: float,
     benefice: float,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.create"))
 ):
     """Créer déclaration fiscale"""
     try:
@@ -41,7 +44,8 @@ def creer_declaration_fiscale(
 
 
 @router.post("/declarations/{declaration_id}/soumettre")
-def soumettre_declaration(declaration_id: int, db: Session = Depends(get_db)):
+def soumettre_declaration(declaration_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.modify"))):
     """Soumettre déclaration à l'administration fiscale"""
     try:
         declaration = FiscaliteCamerounService.soumettre_declaration(db, declaration_id)
@@ -54,7 +58,8 @@ def soumettre_declaration(declaration_id: int, db: Session = Depends(get_db)):
 def valider_declaration(
     declaration_id: int,
     agent_fiscal: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.approve"))
 ):
     """Valider déclaration par l'administration fiscale"""
     try:
@@ -72,7 +77,8 @@ def valider_declaration(
 def payer_declaration(
     declaration_id: int,
     montant: float,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.approve"))
 ):
     """Payer déclaration fiscale"""
     try:
@@ -93,7 +99,8 @@ def creer_retenue_source(
     montant_brut: float,
     beneficiaire: str,
     numero_contribuable: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.create"))
 ):
     """Créer retenue à la source"""
     try:
@@ -111,7 +118,8 @@ def creer_retenue_source(
 
 
 @router.post("/retenues-source/{retenue_id}/verser")
-def verser_retenue(retenue_id: int, db: Session = Depends(get_db)):
+def verser_retenue(retenue_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.approve"))):
     """Verser retenue à l'administration fiscale"""
     try:
         retenue = FiscaliteCamerounService.verser_retenue(db, retenue_id)
@@ -121,7 +129,8 @@ def verser_retenue(retenue_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/ohada/tva")
-def calculer_tva_ohada(montant_ht: float, taux_tva: float = 19.25):
+def calculer_tva_ohada(montant_ht: float, taux_tva: float = 19.25,
+    current_user: User = Depends(require_perm("fiscalite.tva.read"))):
     """Calculer TVA OHADA (19.25% standard)"""
     try:
         tva = OHADAService.calculer_tva_ohada(montant_ht, taux_tva)
@@ -131,7 +140,8 @@ def calculer_tva_ohada(montant_ht: float, taux_tva: float = 19.25):
 
 
 @router.post("/ohada/centimes")
-def calculer_centimes_additionnels(montant: float, taux: float = 10):
+def calculer_centimes_additionnels(montant: float, taux: float = 10,
+    current_user: User = Depends(require_perm("fiscalite.tva.read"))):
     """Calculer centimes additionnels (10% standard)"""
     try:
         centimes = OHADAService.calculer_centimes_additionnels(montant, taux)
@@ -141,7 +151,8 @@ def calculer_centimes_additionnels(montant: float, taux: float = 10):
 
 
 @router.post("/ohada/is-minimum")
-def calculer_is_minimum(chiffre_affaires: float, db: Session = Depends(get_db)):
+def calculer_is_minimum(chiffre_affaires: float, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.tva.read"))):
     """Calculer IS minimum (Cameroon)"""
     try:
         is_min = OHADAService.calculer_is_minimum(db, chiffre_affaires)
@@ -151,7 +162,8 @@ def calculer_is_minimum(chiffre_affaires: float, db: Session = Depends(get_db)):
 
 
 @router.get("/ohada/bilan/{company_id}/{exercice}")
-def generer_bilan(company_id: int, exercice: int, db: Session = Depends(get_db)):
+def generer_bilan(company_id: int, exercice: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.tva.read"))):
     """Générer bilan OHADA"""
     try:
         bilan = OHADAService.generer_bilan(db, company_id, exercice)
@@ -161,7 +173,8 @@ def generer_bilan(company_id: int, exercice: int, db: Session = Depends(get_db))
 
 
 @router.get("/ohada/compte-resultat/{company_id}/{exercice}")
-def generer_compte_resultat(company_id: int, exercice: int, db: Session = Depends(get_db)):
+def generer_compte_resultat(company_id: int, exercice: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.tva.read"))):
     """Générer compte de résultat OHADA"""
     try:
         compte_resultat = OHADAService.generer_compte_resultat(db, company_id, exercice)

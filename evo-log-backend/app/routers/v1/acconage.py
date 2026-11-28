@@ -12,6 +12,8 @@ from typing import List, Optional
 from datetime import datetime
 
 from app.core.database import get_db
+from app.core.permissions import require_perm
+from app.models.user import User
 from app.core.security import get_current_user
 from app.schemas.acconage import NavireCreate, NavireResponse, EscaleCreate, EscaleUpdate, EscaleResponse
 from app.models.acconage import Navire, Escale, OperationAcconage, Conteneur
@@ -20,14 +22,16 @@ router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 @router.get("/navires", response_model=List[NavireResponse])
-async def get_all_navires(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+async def get_all_navires(skip: int = 0, limit: int = 100, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.navire.read"))):
     """Get all ships"""
     navires = db.query(Navire).offset(skip).limit(limit).all()
     return navires
 
 
 @router.post("/navires", response_model=NavireResponse, status_code=status.HTTP_201_CREATED)
-async def create_navire(navire_data: NavireCreate, db: Session = Depends(get_db)):
+async def create_navire(navire_data: NavireCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.navire.create"))):
     """Create a new ship"""
     db_navire = Navire(**navire_data.model_dump())
     db.add(db_navire)
@@ -37,14 +41,16 @@ async def create_navire(navire_data: NavireCreate, db: Session = Depends(get_db)
 
 
 @router.get("/escales", response_model=List[EscaleResponse])
-async def get_all_escales(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+async def get_all_escales(skip: int = 0, limit: int = 100, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.read"))):
     """Get all port calls"""
     escales = db.query(Escale).offset(skip).limit(limit).all()
     return escales
 
 
 @router.post("/escales", response_model=EscaleResponse, status_code=status.HTTP_201_CREATED)
-async def create_escale(escale_data: EscaleCreate, db: Session = Depends(get_db)):
+async def create_escale(escale_data: EscaleCreate, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.create"))):
     """Create a new port call"""
     import random
     import string
@@ -216,7 +222,8 @@ async def list_operations(
     limit: int = 100,
     statut: Optional[str] = None,
     escale_id: Optional[int] = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.read"))):
     """Operations d'acconage reellement enregistrees (table operations_acconage)."""
     q = db.query(OperationAcconage).order_by(OperationAcconage.id.desc())
     if escale_id:
@@ -229,18 +236,21 @@ async def list_operations(
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_operation_root(payload: dict, db: Session = Depends(get_db)):
+async def create_operation_root(payload: dict, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.create"))):
     """Cree une operation d'acconage rattachee a une escale existante."""
     return await creer_operation(payload, db)
 
 
 @router.post("/operations", status_code=status.HTTP_201_CREATED)
-async def create_operation_acconage(payload: dict, db: Session = Depends(get_db)):
+async def create_operation_acconage(payload: dict, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.create"))):
     """Cree une operation d'acconage rattachee a une escale existante."""
     return await creer_operation(payload, db)
 
 
-async def creer_operation(payload: dict, db: Session = Depends(get_db)):
+async def creer_operation(payload: dict, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.create"))):
     escale = _resoudre_escale(db, payload)
     type_operation = str(payload.get("type_operation") or "").strip().lower()
     if not type_operation:
@@ -279,7 +289,8 @@ async def creer_operation(payload: dict, db: Session = Depends(get_db)):
 async def dossier_marchandise(
     numero_conteneur: str = None,
     numero_bl: str = None,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.manifeste.read"))):
     """Fiche consolidee d'une marchandise le long de la chaine portuaire.
 
     Cle d'entree : un numero de conteneur OU un numero de connaissement (B/L).
@@ -296,7 +307,8 @@ async def dossier_marchandise(
 
 # ============ BAPLIE EDI & TOS STOWAGE 3D ============
 @router.post("/baplie/import")
-async def importer_plan_baplie(payload: dict, db: Session = Depends(get_db)):
+async def importer_plan_baplie(payload: dict, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.manifeste.create"))):
     """Import and validate BAPLIE EDIFACT message with IMDG segregation check"""
     from app.services.acconage_service import PortAdvancedTOSService
     edi_text = payload.get("edi_content", "")
@@ -305,7 +317,8 @@ async def importer_plan_baplie(payload: dict, db: Session = Depends(get_db)):
 
 
 @router.get("/baplie/export/{escale_id}")
-async def exporter_plan_baplie(escale_id: int, db: Session = Depends(get_db)):
+async def exporter_plan_baplie(escale_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.manifeste.read"))):
     """Export vessel stowage plan into SMDG BAPLIE 2.2 EDIFACT format"""
     from app.services.acconage_service import PortAdvancedTOSService
     edi_content = PortAdvancedTOSService.generate_baplie_edi(escale_id, db)
@@ -315,14 +328,15 @@ async def exporter_plan_baplie(escale_id: int, db: Session = Depends(get_db)):
 # ============ YARD MANAGEMENT TERRE-PLEIN ============
 @router.get("/yard/positions")
 @router.get("/yard/state")
-async def obtenir_etat_terre_plein():
+async def obtenir_etat_terre_plein(current_user: User = Depends(require_perm("acconage.stowage.read"))):
     """Get container yard state and blocks occupancy (PAD / PAK)"""
     from app.services.acconage_service import PortAdvancedTOSService
     return PortAdvancedTOSService.get_yard_state()
 
 
 @router.post("/yard/assign")
-async def assigner_emplacement_terre_plein(payload: dict):
+async def assigner_emplacement_terre_plein(payload: dict,
+    current_user: User = Depends(require_perm("acconage.stowage.modify"))):
     """Dynamically assign container slot minimizing re-handling"""
     from app.services.acconage_service import PortAdvancedTOSService
     return PortAdvancedTOSService.assign_yard_slot(payload)
@@ -331,7 +345,8 @@ async def assigner_emplacement_terre_plein(payload: dict):
 # ============ FACTURATION DROITS DE QUAI PAD / PAK ============
 @router.get("/facturation-quai/{escale_id}")
 async def calculer_redevances_quai(
-    escale_id: int, port_code: str = "PAD", db: Session = Depends(get_db)
+    escale_id: int, port_code: str = "PAD", db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.frais.read"))
 ):
     """Estimation des redevances portuaires PAD/PAK d'une escale relle.
 
@@ -344,7 +359,8 @@ async def calculer_redevances_quai(
 
 
 @router.post("/facturation-quai/{escale_id}/generer-facture")
-async def generer_facture_quai(escale_id: int, payload: dict = None, db: Session = Depends(get_db)):
+async def generer_facture_quai(escale_id: int, payload: dict = None, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.frais.create"))):
     """Prepare a DRAFT port-dues invoice for an armateur (no fake certification).
 
     Honesty fix: the previous version stamped statut_facturation='GENEREE_VALIDEE'
@@ -373,7 +389,8 @@ COLONNES_OPERATION = (
 
 
 @router.get("/{operation_id}")
-async def obtenir_operation(operation_id: int, db: Session = Depends(get_db)):
+async def obtenir_operation(operation_id: int, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.read"))):
     """Fiche detaillee d'une operation d'acconage (ecran /acconage/view)."""
     operation = db.get(OperationAcconage, operation_id)
     if not operation:
@@ -387,7 +404,8 @@ async def obtenir_operation(operation_id: int, db: Session = Depends(get_db)):
 async def modifier_operation(
     operation_id: int,
     payload: dict,
-    db: Session = Depends(get_db),):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.escale.modify"))):
     """Met a jour une operation existante, y compris son rattachement d'escale."""
     operation = db.get(OperationAcconage, operation_id)
     if not operation:
