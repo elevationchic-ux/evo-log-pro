@@ -26,7 +26,6 @@ class SubscriptionStatus(str, enum.Enum):
 class Company(Base):
     """Company/Tenant model for multi-tenant SAAS"""
     __tablename__ = "companies"
-    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)
@@ -97,7 +96,6 @@ class Company(Base):
 class SubscriptionPlan(Base):
     """Subscription plan model"""
     __tablename__ = "subscription_plans"
-    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, nullable=False, index=True)

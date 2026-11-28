@@ -5,7 +5,6 @@ from app.models.base import Base
 
 class Organization(Base):
     __tablename__ = "organizations"
-    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(50), unique=True, index=True, nullable=False)

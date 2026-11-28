@@ -131,7 +131,6 @@ class Permission(Base):
     ``resource`` est conserve par compatibilite historique (= ``sub_module``).
     """
     __tablename__ = "permissions"
-    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     code = Column(String(150), unique=True, index=True, nullable=False)
