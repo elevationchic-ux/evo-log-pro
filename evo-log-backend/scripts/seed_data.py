@@ -1496,6 +1496,20 @@ def seed_domain_data(db: Session):
     db.commit()
     print("✓ Donnees metier transverse seeded (factures, missions, RH, docs, GMAO, accorage, transit, achats, tickets, GPS)")
 
+
+def seed_generic_fill(db: Session):
+    """Remplit les tables metier vides via le generateur generique
+    (scripts/seed_generic_data.py, N lignes par table scopee tenant)."""
+    import subprocess, sys as _sys
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "seed_generic_data.py")
+    db.close()  # liberer le handle SQLite pour le script externe
+    r = subprocess.run([_sys.executable, script, "--rows", "3"],
+                       capture_output=True, text=True)
+    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "")
+    if r.returncode != 0:
+        print("  ! seed_generic_data avertissement:", (r.stderr or "")[-300:])
+
 def main():
     print("🌱 Starting EVO-LOG SAAS Database Seeding...")
     import app.main  # noqa: F401 — enregistre TOUS les modeles (create_all complet)
@@ -1519,6 +1533,7 @@ def main():
         seed_prestataires_data(db)
         seed_chef_personnel_data(db)
         seed_domain_data(db)
+        seed_generic_fill(db)
 
         print("\n" + "=" * 60)
         print("✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!")
