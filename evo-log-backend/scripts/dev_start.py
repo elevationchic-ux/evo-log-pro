@@ -38,7 +38,14 @@ def main() -> int:
     if seed:
         run_seed()
     else:
-        print("-> Demarrage sans reseed des donnees de test.")
+        print("-> Demarrage SANS donnees de test : base remise a zero (schema vide).")
+        for suffix in ("", "-wal", "-shm"):
+            f = os.path.join(BACKEND_DIR, "evo_log_erp.db" + suffix)
+            try:
+                if os.path.exists(f):
+                    os.remove(f)
+            except OSError as e:
+                print(f"   ! impossible de supprimer {f}: {e} (fermer le backend)")
 
     procs = []
     if "--frontend-only" not in sys.argv:

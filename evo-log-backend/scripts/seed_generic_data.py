@@ -126,6 +126,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", type=int, default=3)
     ap.add_argument("--db", default="evo_log_erp.db")
+    ap.add_argument("--until-stable", action="store_true", help="boucle jusqu'a plus de progression")
     ap.add_argument("--company", type=int, default=None,
                     help="company_id cible (defaut: toutes les companies)")
     args = ap.parse_args()
@@ -141,18 +142,23 @@ def main():
     targets = [args.company] if args.company else companies
 
     filled, skipped, errors = [], 0, []
+    reasons = {}
     for table in tables:
         cols_info = list(cur.execute(f'PRAGMA table_info("{table}")'))
         colnames = {c[1] for c in cols_info}
         if "company_id" not in colnames:
+            skipped += 1
+            reasons["SANS_COMPANY_ID"] = reasons.get("SANS_COMPANY_ID",0)+1
             continue  # referentiels partages : jamais touches
         # deja des lignes -> skip (idempotent)
         try:
             if cur.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] > 0:
                 skipped += 1
+                reasons["DEJA_PEUPLE"] = reasons.get("DEJA_PEUPLE",0)+1
                 continue
         except Exception:
             skipped += 1
+            reasons["ERREUR_SQL"] = reasons.get("ERREUR_SQL",0)+1
             continue
 
         # FK map: col -> (parent_table, parent_pk)
@@ -211,6 +217,7 @@ def main():
                         break
                     row[col] = v
                 if not ok:
+                    reasons["NOT_NULL_NON_RENSEIGNE"] = reasons.get("NOT_NULL_NON_RENSEIGNE",0)+1
                     continue
                 try:
                     ph = ",".join("?" for _ in row)
@@ -220,6 +227,7 @@ def main():
                     inserted += 1
                 except Exception as e:
                     errors.append(f"{table}: {e}")
+                    reasons["INSERT_ECHOUE"] = reasons.get("INSERT_ECHOUE",0)+1
                     break
         if inserted:
             filled.append((table, inserted))
@@ -230,7 +238,11 @@ def main():
         print(f"  {n:3d} {t}")
     if len(filled) > 40:
         print(f"  ... +{len(filled)-40} autres")
-    print(f"Tables sautees (non vides ou sans company_id) : {skipped}")
+    print(f"Tables sautees : {skipped}")
+    if reasons:
+        print("Reasons de skip :")
+        for k,v in sorted(reasons.items(),key=lambda x:-x[1]):
+            print(f"  {v:5d} {k}")
     print(f"Erreurs : {len(errors)}")
     for e in errors[:10]:
         print("  !", e)

@@ -1504,11 +1504,16 @@ def seed_generic_fill(db: Session):
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "seed_generic_data.py")
     db.close()  # liberer le handle SQLite pour le script externe
-    r = subprocess.run([_sys.executable, script, "--rows", "3"],
-                       capture_output=True, text=True)
-    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "")
-    if r.returncode != 0:
-        print("  ! seed_generic_data avertissement:", (r.stderr or "")[-300:])
+    for passe in range(1, 9):
+        r = subprocess.run([_sys.executable, script, "--rows", "3"],
+                           capture_output=True, text=True)
+        out = r.stdout or ""
+        print(f"  [passe {passe}] " + (out.strip().splitlines()[0] if out.strip() else ""))
+        if "Tables remplies : 0" in out or r.returncode != 0:
+            break
+    if reasons := [l for l in (r.stdout or "").splitlines() if "Reasons" in l or l.strip().startswith(("NOT_NULL","SANS_","DEJA_","INSERT_","ERREUR"))]:
+        for l in reasons[:8]:
+            print("   ", l)
 
 def main():
     print("🌱 Starting EVO-LOG SAAS Database Seeding...")
