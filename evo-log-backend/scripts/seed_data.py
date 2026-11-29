@@ -1175,8 +1175,111 @@ def seed_chef_personnel_data(db: Session):
     print("✓ Chef du Personnel data seeded (Guard shifts, time pointages, PPE dotations, live leaves)")
 
 
+
+def seed_rbac_users(db: Session):
+    """Seed one test user per RBAC role (ROLE_GRANTS) so every granular
+    permission profile is login-able in both companies.
+
+    LPC (ENTERPRISE, max_users=100) : couverture complete des roles.
+    TCL (PRO, max_users=25) : sous-ensemble transport/flotte — la limite
+    du plan reste effective (peu d'utilisateurs malgre les roles
+    disponibles).
+    Mot de passe commun : rbac123
+    """
+    import json
+    from app.core.permission_catalog import ROLE_GRANTS, iter_permission_rows
+    from app.models.user import Permission
+
+    # Materialise catalogue + grants (meme mecanisme que migrations
+    # 115/120) pour que le seed soit autonome sur une base vierge.
+    existing = {p.code for p in db.query(Permission.code).all() if p.code}
+    for code, domaine, module, sub, action in iter_permission_rows():
+        if code not in existing:
+            db.add(Permission(code=code, name=code, description=None,
+                              domaine=domaine, module=module,
+                              sub_module=sub, action=action, resource=sub))
+            existing.add(code)
+    for _nom, _lvl, _d, codes in ROLE_GRANTS:
+        for code in codes:
+            if code not in existing:
+                parts = code.split(".")
+                db.add(Permission(code=code, name=code, description=None,
+                                  domaine=None,
+                                  module=parts[0] if parts else None,
+                                  sub_module=parts[1] if len(parts) > 1 else "*",
+                                  action=parts[2] if len(parts) > 2 else "*",
+                                  resource=parts[1] if len(parts) > 1 else None))
+                existing.add(code)
+    db.flush()
+
+    # Roles metier systeme (crees si absents) + liens de grants.
+    for nom, niveau, description, codes in ROLE_GRANTS:
+        role = db.query(Role).filter(Role.name == nom).first()
+        if not role:
+            mods = sorted({c.split(".")[0] for c in codes})
+            role = Role(name=nom, description=description, level=niveau,
+                        modules_allowed=json.dumps(mods), is_active=True,
+                        is_system=True, company_id=None)
+            db.add(role)
+            db.flush()
+        have = {p.code for p in (role.permissions or [])}
+        for code in codes:
+            perm = db.query(Permission).filter(Permission.code == code).first()
+            if perm and perm.code not in have:
+                role.permissions.append(perm)
+                have.add(perm.code)
+    db.commit()
+
+    pw = get_password_hash("rbac123")
+    lpc = db.query(Company).filter(Company.code == "LPC").first()
+    tcl = db.query(Company).filter(Company.code == "TCL").first()
+    if not lpc or not tcl:
+        print("  ! companies LPC/TCL absentes — seed_rbac_users ignore")
+        return
+
+    # Sous-ensemble TCL : roles operationnels transport (limite PRO)
+    TCL_ROLES = {
+        "DISPATCHER", "CHAUFFEUR", "CHEF_PARC", "TECHNICIEN_MAINTENANCE",
+        "OPERATEUR_ACCONAGE", "TRANSIT_PRINCIPAL", "DECLARANT",
+        "COMPTABLE", "CAISSIER", "MAGASINIER", "CHEF_MAGASIN",
+        "ADMIN_RH", "QHSE", "JURISTE", "SECRETAIRE", "AUDITEUR",
+        "RESPONSABLE_COMMERCIAL", "CHEF_EXPLOITATION",
+    }
+
+    created = 0
+    for name, level, _desc, _codes in ROLE_GRANTS:
+        if name in ("SUPER_ADMIN",):
+            continue
+        role = db.query(Role).filter(Role.name == name).first()
+        targets = [("LPC", lpc)]
+        if name in TCL_ROLES:
+            targets.append(("TCL", tcl))
+        uname = f"rbac_{name.lower()}"
+        for comp_code, comp in targets:
+            email = f"{name.lower()}@evo-log.cm"
+            user = db.query(User).filter(User.username == uname + "_" + comp_code.lower()).first()
+            if not user:
+                user = User(
+                    username=uname + "_" + comp_code.lower(),
+                    email=email if comp_code == "LPC" else email.replace("@", f"_{comp_code.lower()}@"),
+                    full_name=f"{name.replace('_',' ').title()} ({comp_code})",
+                    hashed_password=pw,
+                    must_change_password=False,
+                    role_level=level,
+                    company_id=comp.id,
+                    is_active=True,
+                )
+                db.add(user)
+                db.flush()
+                created += 1
+            if role not in user.roles:
+                user.roles.append(role)
+    db.commit()
+    print(f"✓ RBAC test users seeded: {created} comptes (rbac_<role>_<company>, mdp rbac123)")
+
 def main():
     print("🌱 Starting EVO-LOG SAAS Database Seeding...")
+    import app.main  # noqa: F401 — enregistre TOUS les modeles (create_all complet)
     Base.metadata.create_all(bind=engine)
     print("✓ Database tables verified")
 
@@ -1188,6 +1291,7 @@ def main():
         seed_agencies(db)
         seed_roles(db)
         seed_users(db)
+        seed_rbac_users(db)
         seed_comptes_ohada(db)
         seed_transport_data(db)
         seed_magasin_data(db)
