@@ -1277,6 +1277,225 @@ def seed_rbac_users(db: Session):
     db.commit()
     print(f"✓ RBAC test users seeded: {created} comptes (rbac_<role>_<company>, mdp rbac123)")
 
+
+def seed_domain_data(db: Session):
+    """Seed metier transverse : factures, missions, RH, notifications,
+    documents, maintenance, acconage, transit/douane, achats, tickets.
+    SQL brut + company_id explicite (contexte tenant inactf en seed).
+    Idempotent : chaque bloc saute si la table contient deja des lignes.
+    """
+    from sqlalchemy import text
+
+    comps = {c["code"]: c["id"] for c in db.execute(
+        text("SELECT id, code FROM companies")).mappings()}
+    lpc, tcl = comps.get("LPC"), comps.get("TCL")
+    if not lpc:
+        print("  ! companies absentes — seed_domain_data ignore")
+        return
+
+    def rows(sql, params=None):
+        return db.execute(text(sql), params or {}).mappings().all()
+
+    def has_rows(table):
+        try:
+            return db.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar() > 0
+        except Exception:
+            return True  # table absente -> skip
+
+    def ins(table, cols, vals):
+        ph = ",".join(f":{c}" for c in cols)
+        db.execute(text(f"INSERT INTO {table} ({','.join(cols)}) VALUES ({ph})"), vals)
+
+    # References reelles par entreprise
+    def pick(table, comp_id, col="id", limit=3):
+        try:
+            res = [r[col] for r in rows(
+                f"SELECT {col} FROM {table} WHERE company_id=:c LIMIT :n",
+                {"c": comp_id, "n": limit})]
+            if res:
+                return res
+        except Exception:
+            pass
+        try:
+            return [r[col] for r in rows(
+                f"SELECT {col} FROM {table} LIMIT :n", {"n": limit})]
+        except Exception:
+            return []
+
+    users_lpc = pick("users", lpc, limit=8)
+    users_tcl = pick("users", tcl, limit=5)
+    tiers_lpc = pick("tiers", lpc, limit=4)
+    tiers_tcl = pick("tiers", tcl, limit=3)
+    camions_lpc = pick("camions", lpc, limit=3)
+    camions_tcl = pick("camions", tcl, limit=2)
+    conducteurs = pick("conducteurs", lpc, limit=3)
+    vehicules = pick("vehicules", lpc, limit=2)
+    clients_lpc = pick("clients", lpc, limit=3)
+
+    # ---- FACTURES (ventes/achats) ----
+    if not has_rows("factures") and tiers_lpc:
+        for i, tid in enumerate(tiers_lpc[:3]):
+            ht = 500000 * (i + 1)
+            tva = round(ht * 0.1925)
+            ins("factures", ["numero_facture", "client_id", "date_emission", "date_echeance",
+                             "statut", "montant_ht", "montant_tva", "montant_ttc",
+                             "devise", "notes", "company_id"],
+                {"numero_facture": f"FAC-2025-{100+i}", "client_id": tid,
+                 "date_emission": "2025-09-15", "date_echeance": "2025-10-15",
+                 "statut": "envoyee", "montant_ht": ht, "montant_tva": tva,
+                 "montant_ttc": ht + tva, "devise": "XAF",
+                 "notes": "Facture seed", "company_id": lpc})
+        print("  + factures (LPC)")
+
+    # ---- MISSIONS transport ----
+    if not has_rows("missions") and camions_lpc and conducteurs and clients_lpc:
+        for i in range(3):
+            ins("missions", ["reference", "camion_id", "conducteur_id", "client_id",
+                             "type_mission", "statut", "date_debut_prevue",
+                             "date_fin_prevue", "company_id"],
+                {"reference": f"MIS-2025-{100+i}",
+                 "camion_id": camions_lpc[i % len(camions_lpc)],
+                 "conducteur_id": conducteurs[i % len(conducteurs)],
+                 "client_id": clients_lpc[i % len(clients_lpc)],
+                 "type_mission": "livraison", "statut": "en_cours" if i == 0 else "planifiee",
+                 "date_debut_prevue": "2025-10-20", "date_fin_prevue": "2025-10-22",
+                 "company_id": lpc})
+        print("  + missions (LPC)")
+
+    # ---- RH : conges, absences, contrats, salaires, primes, evaluations ----
+    if not has_rows("conges") and users_lpc:
+        emp = users_lpc[0]
+        ins("conges", ["employe_id", "type_conge", "date_debut", "date_fin",
+                       "nombre_jours", "statut", "date_demande", "company_id"],
+            {"employe_id": emp, "type_conge": "annuel", "date_debut": "2025-12-22",
+             "date_fin": "2026-01-05", "nombre_jours": 10, "statut": "approuve",
+             "date_demande": "2025-10-01", "company_id": lpc})
+        ins("absences", ["employe_id", "type_absence", "date_debut", "date_fin",
+                         "nombre_jours", "justifie", "date_enregistrement", "company_id"],
+            {"employe_id": users_lpc[1] if len(users_lpc) > 1 else emp,
+             "type_absence": "maladie", "date_debut": "2025-09-10", "date_fin": "2025-09-11",
+             "nombre_jours": 2, "justifie": 1, "date_enregistrement": "2025-09-10",
+             "company_id": lpc})
+        print("  + conges/absences (LPC)")
+
+    if not has_rows("contrats_travail") and users_lpc:
+        ins("contrats_travail", ["employe_id", "type_contrat", "date_debut", "poste",
+                                 "salaire_base", "periode_essai_jours", "statut", "company_id"],
+            {"employe_id": users_lpc[2] if len(users_lpc) > 2 else users_lpc[0],
+             "type_contrat": "CDI", "date_debut": "2024-01-15", "poste": "Comptable senior",
+             "salaire_base": 450000, "periode_essai_jours": 90, "statut": "actif",
+             "company_id": lpc})
+        ins("salaires", ["employe_id", "mois", "annee", "periode_debut", "periode_fin",
+                         "salaire_base", "salaire_brut", "salaire_net", "heures_sup", "primes",
+                         "deductions", "company_id"],
+            {"employe_id": users_lpc[2] if len(users_lpc) > 2 else users_lpc[0],
+             "mois": 9, "annee": 2025, "periode_debut": "2025-09-01",
+             "periode_fin": "2025-09-30", "salaire_brut": 450000,
+             "salaire_base": 450000, "salaire_net": 385000, "heures_sup": 0,
+             "primes": 0, "deductions": 65000, "company_id": lpc})
+        ins("primes", ["employe_id", "type_prime", "montant", "date_prime", "company_id"],
+            {"employe_id": users_lpc[0], "type_prime": "performance", "montant": 50000,
+             "date_prime": "2025-09-30", "company_id": lpc})
+        ins("evaluations_performance", ["employe_id", "evaluateur_id", "periode_debut",
+                                        "periode_fin", "note_globale", "objectifs_atteints",
+                                        "objectifs_total", "date_evaluation", "company_id"],
+            {"employe_id": users_lpc[2] if len(users_lpc) > 2 else users_lpc[0],
+             "evaluateur_id": users_lpc[0], "periode_debut": "2025-01-01",
+             "periode_fin": "2025-06-30", "note_globale": 16, "objectifs_atteints": 8,
+             "objectifs_total": 10, "date_evaluation": "2025-07-05", "company_id": lpc})
+        print("  + contrats/salaires/primes/evaluations (LPC)")
+
+    # ---- Notifications & documents ----
+    if not has_rows("notifications") and users_lpc:
+        ins("notifications", ["numero_notification", "destinataire_id", "titre", "corps",
+                              "statut", "company_id"],
+            {"numero_notification": "NOTIF-2025-001", "destinataire_id": users_lpc[0],
+             "titre": "Bienvenue sur EVO-LOG", "corps": "Votre espace est pret.",
+             "statut": "envoyee", "company_id": lpc})
+        print("  + notifications (LPC)")
+
+    if not has_rows("documents") and users_lpc:
+        ins("documents", ["numero_document", "titre", "proprietaire_id", "statut",
+                          "date_creation", "company_id"],
+            {"numero_document": "DOC-2025-001", "titre": "Procedure douaniere SYDONIA+",
+             "proprietaire_id": users_lpc[0], "statut": "actif",
+             "date_creation": "2025-09-01", "company_id": lpc})
+        print("  + documents (LPC)")
+
+    # ---- Maintenance GMAO ----
+    if not has_rows("equipements_gmao"):
+        ins("equipements_gmao", ["numero_serie", "designation", "statut", "company_id"],
+            {"numero_serie": "GMAO-001", "designation": "Chariot elevateur STILL RX20",
+             "statut": "operationnel", "company_id": lpc})
+        eq = rows("SELECT id FROM equipements_gmao LIMIT 1")
+        if eq and users_lpc:
+            ins("ordres_maintenance", ["numero_ordre", "equipement_id", "technicien_id",
+                                       "description", "statut", "date_planifiee", "company_id"],
+                {"numero_ordre": "OT-2025-001", "equipement_id": eq[0]["id"],
+                 "technicien_id": users_lpc[0], "description": "Revision preventive 500h",
+                 "statut": "planifie", "date_planifiee": "2025-11-01", "company_id": lpc})
+        print("  + equipements/ordres maintenance (LPC)")
+
+    # ---- Accorage : navires + escales ----
+    if not has_rows("navires"):
+        ins("navires", ["nom", "type_navire", "company_id"],
+            {"nom": "MT KAMINA", "type_navire": "porte_conteneurs", "company_id": lpc})
+        nv = rows("SELECT id FROM navires LIMIT 1")
+        if nv:
+            ins("escales", ["numero_escale", "navire_id", "date_arrivee_prevue", "statut",
+                            "company_id"],
+                {"numero_escale": "ESC-2025-001", "navire_id": nv[0]["id"],
+                 "date_arrivee_prevue": "2025-10-25", "statut": "annoncee", "company_id": lpc})
+        print("  + navires/escales (LPC)")
+
+    # ---- Transit & douane ----
+    if not has_rows("dossiers_transit_avance") and tiers_lpc:
+        ins("dossiers_transit_avance", ["numero_dossier", "client_id", "statut",
+                                        "date_ouverture", "montant_total", "company_id"],
+            {"numero_dossier": "TRN-2025-001", "client_id": tiers_lpc[0],
+             "statut": "en_cours", "date_ouverture": "2025-10-01",
+             "montant_total": 2500000, "company_id": lpc})
+        print("  + dossiers transit (LPC)")
+
+    if not has_rows("dum"):
+        ins("dum", ["numero_dum", "type_operation", "regime_douanier", "bureau_douane",
+                    "date_depot", "declarant", "importateur", "marchandise", "statut",
+                    "montant_total", "company_id"],
+            {"numero_dum": "DUM-2025-001", "type_operation": "importation",
+             "regime_douanier": "mise_a_la_consommation", "bureau_douane": "DLA",
+             "date_depot": "2025-10-05", "declarant": "DECL-001",
+             "importateur": "IMPT-001", "marchandise": "Pieces detachees industrielles",
+             "statut": "validee", "montant_total": 8500000, "company_id": lpc})
+        print("  + DUM (LPC)")
+
+    # ---- Achats : bons de commande ----
+    if not has_rows("bons_commande") and tiers_lpc:
+        ins("bons_commande", ["numero_bc", "fournisseur_id", "date_creation", "statut",
+                              "montant_total", "company_id"],
+            {"numero_bc": "BC-2025-001", "fournisseur_id": tiers_lpc[-1],
+             "date_creation": "2025-09-20", "statut": "valide", "montant_total": 1200000,
+             "company_id": lpc})
+        print("  + bons de commande (LPC)")
+
+    # ---- Support tickets ----
+    if not has_rows("support_tickets") and users_lpc:
+        ins("support_tickets", ["reference", "sujet", "statut", "company_id"],
+            {"reference": "TIC-2025-001", "sujet": "Incident synchro stock WMS",
+             "statut": "ouvert", "company_id": lpc})
+        print("  + tickets support (LPC)")
+
+    # ---- Positions GPS ----
+    if not has_rows("positions_gps") and vehicules and users_lpc:
+        ins("positions_gps", ["vehicule_id", "conducteur_id", "latitude", "longitude",
+                              "horodatage", "statut_moteur", "statut_vehicule", "company_id"],
+            {"vehicule_id": vehicules[0], "conducteur_id": users_lpc[0],
+             "latitude": 4.0511, "longitude": 9.7679, "horodatage": "2025-10-20 08:30:00",
+             "statut_moteur": "allume", "statut_vehicule": "en_mission", "company_id": lpc})
+        print("  + positions GPS (LPC)")
+
+    db.commit()
+    print("✓ Donnees metier transverse seeded (factures, missions, RH, docs, GMAO, accorage, transit, achats, tickets, GPS)")
+
 def main():
     print("🌱 Starting EVO-LOG SAAS Database Seeding...")
     import app.main  # noqa: F401 — enregistre TOUS les modeles (create_all complet)
@@ -1299,6 +1518,7 @@ def main():
         seed_chat_data(db)
         seed_prestataires_data(db)
         seed_chef_personnel_data(db)
+        seed_domain_data(db)
 
         print("\n" + "=" * 60)
         print("✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!")
