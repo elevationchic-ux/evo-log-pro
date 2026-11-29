@@ -1515,6 +1515,21 @@ def seed_generic_fill(db: Session):
         for l in reasons[:8]:
             print("   ", l)
 
+
+def normalize_generated(db: Session):
+    """Repare les enums/dates invalides injectes par le generateur
+    generique (scripts/normalize_seed_data.py via metadata ORM)."""
+    import subprocess, sys as _sys
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "normalize_seed_data.py")
+    try:
+        db.close()
+    except Exception:
+        pass
+    r = subprocess.run([_sys.executable, script], capture_output=True, text=True)
+    last = (r.stdout or "").strip().splitlines()
+    print("  [normalize] " + (last[-1] if last else "ok"))
+
 def main():
     print("🌱 Starting EVO-LOG SAAS Database Seeding...")
     import app.main  # noqa: F401 — enregistre TOUS les modeles (create_all complet)
@@ -1539,6 +1554,7 @@ def main():
         seed_chef_personnel_data(db)
         seed_domain_data(db)
         seed_generic_fill(db)
+        normalize_generated(db)
 
         print("\n" + "=" * 60)
         print("✅ DATABASE SEEDING COMPLETED SUCCESSFULLY!")
