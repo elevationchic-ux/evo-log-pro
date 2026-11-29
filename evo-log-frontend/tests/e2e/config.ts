@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Configuration des tests E2E pour KAMLOG ERP
+// Configuration des tests E2E pour EVO-LOG ERP
 export default defineConfig({
   testDir: './tests',
   

@@ -266,7 +266,7 @@ def rejouer_chaine() -> str:
     en production create_all() est desactive (app/main.py), le schema vient
     EXCLUSIVEMENT des migrations.
     """
-    chemin = Path(tempfile.gettempdir()) / "kamlog_replay.db"
+    chemin = Path(tempfile.gettempdir()) / "evo_log_replay.db"
     if chemin.exists():
         chemin.unlink()
     environ = dict(os.environ, DATABASE_URL=f"sqlite:///{chemin}")
@@ -282,6 +282,6 @@ if __name__ == "__main__":
     elif len(sys.argv) > 1:
         cible = sys.argv[1]
     else:
-        cible = str(ROOT / "kamlog_erp.db")
+        cible = str(ROOT / "evo_log_erp.db")
  # Code de sortie non nul sur divergence bloquante: la CI peut caler ici.
     sys.exit(1 if afficher(analyser(cible)) else 0)

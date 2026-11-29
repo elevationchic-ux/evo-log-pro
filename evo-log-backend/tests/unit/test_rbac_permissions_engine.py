@@ -206,7 +206,7 @@ def test_rbac_router_requires_superadmin(client, db):
 
  # Zero-isolation: ne JAMAIS dependency_overrides.clear() en cours de test,
  # cela emporterait l'override get_db de la fixture client et les requetes
- # suivantes liraient/écriraient la base réelle (kamlog_erp.db par défaut).
+ # suivantes liraient/écriraient la base réelle (evo_log_erp.db par défaut).
  # On ne manipule que la clé get_current_user.
     def _anonyme():
         app.dependency_overrides.pop(get_current_user, None)

@@ -114,7 +114,7 @@ class TestDatabaseConnection:
 
         Meme correction qu'a dans test_real_backend.py : sans la
         fixture `client`, ce test dependait de l'etat laisse par les autres
-        tests sur l'engine global (jadis le fichier de dev kamlog_erp.db).
+        tests sur l'engine global (jadis le fichier de dev evo_log_erp.db).
         Le startup du TestClient (lifespan -> create_all) rend l'assertion
         hermetique et reellement executee.
         """

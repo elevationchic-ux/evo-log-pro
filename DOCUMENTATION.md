@@ -22,7 +22,7 @@
 
 ## 🎯 Vue d'Ensemble
 
-### Projet EVO-LOG SaaS - KAMLOG EM-ERP
+### Projet EVO-LOG SaaS - EVO-LOG EM-ERP
 
 Solution ERP logistique professionnelle adaptée au contexte camerounais et CEMAC, offrant une gestion complète des opérations portuaires, du transport, de la maintenance et de la gestion des ressources.
 

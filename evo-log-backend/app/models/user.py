@@ -161,6 +161,6 @@ class Permission(Base):
         return module, sub_module, action
 
 
-# Backward compatibility aliases for Kamlog modules
+# Backward compatibility aliases for legacy modules
 RoleModel = Role
 PermissionModel = Permission

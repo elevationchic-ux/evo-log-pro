@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     
  # Database
-    DATABASE_URL: str = "sqlite:///./kamlog_erp.db"
+    DATABASE_URL: str = "sqlite:///./evo_log_erp.db"
     DATABASE_POOL_SIZE: int = 5
     DATABASE_MAX_OVERFLOW: int = 10
     

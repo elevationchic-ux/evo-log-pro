@@ -10,7 +10,7 @@
 | Contrôle | Résultat |
 |---|---|
 | `python -m compileall app tests` | ✅ EXIT=0 |
-| `python -m pytest tests` (commande exacte de la CI, suite complete batches 2 a 24) | ✅ **733 passed, 1 xfailed, 0 failed** (547 s) au run definitif du batch 24, `PYTEST_EXIT=0`. Le batch 24 ajoute 18 tests (RBAC qhse + honnetete des 3 ex-endpoints publics) ; la derive au-dela de ce delta (baseline 705/2/0 au batch 23) est imputable a la session concurrente active (tests ajoutes, un xfail passe), sans echec qui soit du lot 16 a 24. Historique : le run du batch 18 etait **rouge de cause externe** (commits WIP concurrents, attribution prouvee par worktree temoin), re-vert des le batch 19 (§20/§21). Les 2 « failures » annoncees a tort en batch 12 ne se reproduisaient pas (§15, retraction) ; la vraie cause des fluctuations d'ordre etait un trou d'isolation du harnais pytest qui **ecrivait dans la base de dev `kamlog_erp.db`**  corrige, verrouille par meta-tests et `DB_CHANGED=False` sur chaque run definitif (§16, confirme aux §17 a §26 ; au run du batch 21 le hash etait **illisible**  base verrouillee par un process de dev concurrent  declare comme tel plutot que pretendu ; aux runs des batches 22, 23 et 24 il etait **lisible et vierge**  horodatage de la base anterieur aux runs, voir §24/§25/§26). |
+| `python -m pytest tests` (commande exacte de la CI, suite complete batches 2 a 24) | ✅ **733 passed, 1 xfailed, 0 failed** (547 s) au run definitif du batch 24, `PYTEST_EXIT=0`. Le batch 24 ajoute 18 tests (RBAC qhse + honnetete des 3 ex-endpoints publics) ; la derive au-dela de ce delta (baseline 705/2/0 au batch 23) est imputable a la session concurrente active (tests ajoutes, un xfail passe), sans echec qui soit du lot 16 a 24. Historique : le run du batch 18 etait **rouge de cause externe** (commits WIP concurrents, attribution prouvee par worktree temoin), re-vert des le batch 19 (§20/§21). Les 2 « failures » annoncees a tort en batch 12 ne se reproduisaient pas (§15, retraction) ; la vraie cause des fluctuations d'ordre etait un trou d'isolation du harnais pytest qui **ecrivait dans la base de dev `evo_log_erp.db`**  corrige, verrouille par meta-tests et `DB_CHANGED=False` sur chaque run definitif (§16, confirme aux §17 a §26 ; au run du batch 21 le hash etait **illisible**  base verrouillee par un process de dev concurrent  declare comme tel plutot que pretendu ; aux runs des batches 22, 23 et 24 il etait **lisible et vierge**  horodatage de la base anterieur aux runs, voir §24/§25/§26). |
 | `import app.main` (tous routers chargés, plus aucun ImportError avalé) | ✅ OK  endpoint `/api/v1/finance/factures/{id}/pdf` déclaré (**1145** routes OpenAPI au batch 24 ; +3 d'origine concurrente depuis 1142 au batch 23  les conversions RBAC du lot n'ajoutent aucune route) |
 | `npx tsc --noEmit` (frontend) | ✅ **EXIT=0 au run du batch 24**  la rougeur `TS1005` de `portail-commercial/page.tsx` constate au batch 23 (§25) a ete reparee par son auteur (session concurrente). Historique : ❌ au batch 23 (fichier non committe `M`, cause concurrente prouvee, volontairement non corrigee ici) ; ✅ EXIT=0 au batch 22. |
 
@@ -461,7 +461,7 @@ Il n'y a donc **aucun trou d'auth** sur ces routes. L'affirmation du batch 12 et
 « contention arriere-plan » etait une hypothese fausse : la cause reelle etait un
 trou d'isolation dans le harnais pytest (`dependency_overrides.clear()` en milieu
 de test supprimait l'override `get_db`, et les requetes suivantes touchaient la
-VRAIE base de dev `kamlog_erp.db`). Trace material : le fichier a ete mute a
+VRAIE base de dev `evo_log_erp.db`). Trace material : le fichier a ete mute a
 02:37 pendant un run.]*
 
 **Mesures prises** :
@@ -514,7 +514,7 @@ pour lequel le flag `--strict-honesty` a ete ecrit.
 
 **Declencheur** : la tache « isolation des fixtures pytest » heritee du batch 13.
 Reponse a la question la plus importante du lot : la « fragilite » signalee etait le
-symptome visible d'un bien pire  **les runs de tests mutaient `kamlog_erp.db`, la
+symptome visible d'un bien pire  **les runs de tests mutaient `evo_log_erp.db`, la
 base SQLite reelle de developpement**.
 
 **Preuve materielle** : `LastWriteTime` du fichier = **28/09 02:37:47**, soit EN PLEIN
@@ -529,7 +529,7 @@ run pytest (avant ce batch, le fichier ne devait plus bouger que par l'app en lo
    d'execution** pour simuler un anonyme. `clear()` est atomique : il emporte
    AUSSI l'override `get_db`.
 3. La requete suivante resolution alors l'engine REEL de l'app, dont le defaut
-   `Settings.DATABASE_URL` est `sqlite:///./kamlog_erp.db`.
+   `Settings.DATABASE_URL` est `sqlite:///./evo_log_erp.db`.
 4. Pire cas : `test_rbac_permissions_engine.py::test_rbac_router_requires_superadmin`
    faisait 3 `clear()` en milieu de test ; son assertion finale
    « SuperAdmin → 200 list tenants » **listait les tenants de la base de dev**.
@@ -548,7 +548,7 @@ run pytest (avant ce batch, le fichier ne devait plus bouger que par l'app en lo
 | `test_cadc_arbitrage_phase3.py`, `test_company_admin_phase2.py`, `test_saas_console_cadc.py`, `test_tenant_console_rbac.py` | Helper `_clear()` = `.clear()` (mine endormie : aucun test ne requetait apres, mais suffisait d'un futur ajout) | Corps de `_clear()` → `pop(get_current_user, None)` + commentaire |
 | `test_transport_international.py` | `test_endpoint_exige_auth` creait un `TestClient(app)` **nu** apres clear : aucun override `get_db` du tout | Fixture `unauthenticated` |
 | `test_parc_purchase_store.py`, `test_pdf_generator.py` | Patterns manuels de pop pour les tests 401 | Migres vers `unauthenticated` |
-| `tests/unit/test_isolation_guards.py` (**nouveau**) | Le contrat n'etait verrouille par rien | 3 meta-tests : `client` porte les 2 overrides ; `unauthenticated` CONSERVE `get_db` (verifie avant ET apres une requete 401) ; l'engine/`settings` applicatifs ne pointent JAMAIS sur `kamlog_erp.db` |
+| `tests/unit/test_isolation_guards.py` (**nouveau**) | Le contrat n'etait verrouille par rien | 3 meta-tests : `client` porte les 2 overrides ; `unauthenticated` CONSERVE `get_db` (verifie avant ET apres une requete 401) ; l'engine/`settings` applicatifs ne pointent JAMAIS sur `evo_log_erp.db` |
 | `test_real_backend.py`, `test_simple_real.py` | `test_database_tables_exist` inspectait l'engine global : vert uniquement parce qu'il lisait le fichier de dev (et dependant de l'ordre apres le garde-fou) | Fixture `client` : le startup du TestClient (lifespan → `create_all`) rend l'assertion hermetique et reellement executee. Variante `skipif` (test toujour saute en local/CI) ecartee : **un test saute n'est pas un test** |
 
 **Verification** :
@@ -560,9 +560,9 @@ run pytest (avant ce batch, le fichier ne devait plus bouger que par l'app en lo
   (corriges ci-dessus, dont 1 deja en cours de reprise par la session parallele).
 - Run complet definitif (commande CI `pytest tests`) : ✅ **485 passed, 2 xfailed,
   0 failed** en 305 s, `PYTEST_EXIT=0` et **`DB_CHANGED=False`** (mtime de
-  `kamlog_erp.db` identique avant/apres le run).
+  `evo_log_erp.db` identique avant/apres le run).
 
-**Laisse-pour-compte honnete** : `kamlog_erp.db` a bien ete ecrit par des runs AVANT
+**Laisse-pour-compte honnete** : `evo_log_erp.db` a bien ete ecrit par des runs AVANT
 la correction (02:37, possiblement avant). La base de dev peut donc contenir des
 **residus de tests** (lignes creees par les requetes parties hors override). Action
 recommandee hors perimetre : purger/ verifier la base de dev locale (regarder du cote
@@ -600,7 +600,7 @@ backup via l'API SQLite `backup()` (jamais le fichier actif), puis scan
 **Le canal que le batch 14 n'avait pas identifie** : `app/middleware/audit.py`
 (AuditMiddleware) n'utilise PAS `get_db`  il ouvre son propre `SessionLocal()` du
 module `app.core.database`. Donc meme avec l'override `get_db` intact, **chaque
-requete de test passait par l'engine reel** et ecrivait dans `kamlog_erp.db`.
+requete de test passait par l'engine reel** et ecrivait dans `evo_log_erp.db`.
 Bonne nouvelle : ce canal est lui aussi ferme par le garde-fou batch 14  le
 middleware est lie au MEME engine singleton construit depuis `DATABASE_URL`,
 desormais `:memory:` pendant les tests. Preuve en §Verification ci-dessous.
@@ -612,13 +612,13 @@ desormais `:memory:` pendant les tests. Preuve en §Verification ci-dessous.
 - Dry-run d'abord (16 237 → 574), puis `--apply` avec backup requis + invariant
   `assert restant == attendu` ; resultat : **16 237 → 574**, `PRAGMA integrity_check=ok`,
   fichier 6,0 MB → 4,0 MB.
-- Filet de securite conserve : `kamlog_erp.db.bak-pre-b15` (a supprimer manuellement
+- Filet de securite conserve : `evo_log_erp.db.bak-pre-b15` (a supprimer manuellement
   une fois la confiance installee).
 
 **Verification** :
 - Post-purge : `testserver restants=0`, users=21 / companies=2 intacts.
 - Smoke boot applicatif (`TestClient`, `/api/health` → **200 OK**) avec le meme
-  garde-fou `DATABASE_URL=:memory:` que le conftest : mtime de `kamlog_erp.db`
+  garde-fou `DATABASE_URL=:memory:` que le conftest : mtime de `evo_log_erp.db`
   **inchange** (`DB_TOUCHED=False`) → le canal AuditMiddleware est bien coupe aussi.
 - Aucun code applicatif ou de test modifie dans ce batch → suite pytest inchangee
   (485 passed, 2 xfailed du batch 14 toujours valable).
@@ -682,7 +682,7 @@ Lignes critiques de la route vivante (avant correction) :
 - `python -m pytest tests/unit/test_removal_slips.py -v` : ✅ **10 passed**, EXIT=0.
 - Suite complete (commande CI `pytest tests`) : ✅ **516 passed, 2 xfailed,
   0 failed** (427 s), `PYTEST_EXIT=0` et **`DB_CHANGED=False`** (mtime/taille de
-  `kamlog_erp.db` identiques avant/apres  le garde-fou du batch 14 tient).
+  `evo_log_erp.db` identiques avant/apres  le garde-fou du batch 14 tient).
 - `python -m compileall app` : ✅ EXIT=0 ; `import app.main` apres suppression du
   trio mort : ✅ OK.
 - `npx tsc --noEmit` : ✅ EXIT=0.
@@ -769,7 +769,7 @@ un nom simplement pas importe.
 
 - `python -m pytest tests/unit/test_magasin_avance_retours_litiges.py -q` : ✅ **9 passed**.
 - Suite complete (commande CI) : ✅ **527 passed, 2 xfailed, 0 failed** (370 s),
-  `PYTEST_EXIT=0`, **`DB_CHANGED=False`** (mtime/taille `kamlog_erp.db` identiques).
+  `PYTEST_EXIT=0`, **`DB_CHANGED=False`** (mtime/taille `evo_log_erp.db` identiques).
 - `python -m compileall app` : ✅ EXIT=0 ; `import app.main` : ✅ OK.
 - Batch **sans aucun changement frontend** (aucun ecran ne consomme ces routes) ;
   `npx tsc --noEmit` ✅ EXIT=0 et `audit_frontend.py --strict-honesty` ✅ OK
@@ -942,7 +942,7 @@ pas par la relecture.
 
 - `python -m pytest tests/unit/test_magasin_avance_receptions_colis.py -q` : ✅ **9 passed**  dont les assertions d'honnetete « le refus ne bouge pas le stock », « la validation cree bien un MouvementStock par ligne » et « le service fantome est purge » (`test_service_fantome_purge`).
 - Tests cibles magasin (5 fichiers joues ensemble, re-verifie a la fin du batch) : ✅ **50 passed**  b19 : 9, b18 : 9, b17 : 9, b16 : 10, `test_magasin_store` : 14.
-- **Suite complete (commande CI `pytest tests`) : ✅ 625 passed, 2 xfailed, 0 failed**, `PYTEST_EXIT=0`  le rouge du batch 18 etait bien externe ; le re-run promis au §20 est fait et **vert**. `DB_CHANGED=False` (mtime/taille `kamlog_erp.db` identiques avant/apres chaque run definitif).
+- **Suite complete (commande CI `pytest tests`) : ✅ 625 passed, 2 xfailed, 0 failed**, `PYTEST_EXIT=0`  le rouge du batch 18 etait bien externe ; le re-run promis au §20 est fait et **vert**. `DB_CHANGED=False` (mtime/taille `evo_log_erp.db` identiques avant/apres chaque run definitif).
 - `python -m compileall -q app` : ✅ EXIT=0 ; `import app.main` : ✅ OK (1137 chemins OpenAPI).
 - `npx tsc --noEmit` : ✅ EXIT=0 ; `python evo-log-frontend/scripts/audit_frontend.py --strict-honesty` : ✅ EXIT=0.
 
@@ -998,12 +998,12 @@ cette migration, plus le circuit qui l'exploite.
 - `python -m pytest tests/unit/test_magasin_avance_retour_stock.py -q` : ✅ **6 passed**  dont « la migration n'invente aucune valeur » (ancien retour reste NULL apres upgrade), « re-execution sure » (no-op), et le 400 tout-ou-rien sur quantite absente.
 - Non-régression : `test_magasin_avance_retours_litiges.py` (batch 17) ✅ **9 passed** sans modification  son verrou « aucun mouvement quand la liaison n'existe pas » reste exact (les retours sans `stock_id` ne produisent toujours rien).
 - `test_migrations_chain.py` ✅ **2 passed** : la chaine complete (029 inclus) monte jusqu'a la tete et redescend a `base` proprement  le test est head-agnostique, aucune edition necessaire.
-- Suite complete (commande CI) : ✅ **645 passed, 2 xfailed, 0 failed** (344 s), `PYTEST_EXIT=0`, **`DB_CHANGED=False`** (mtime/taille `kamlog_erp.db` identiques avant/apres).
+- Suite complete (commande CI) : ✅ **645 passed, 2 xfailed, 0 failed** (344 s), `PYTEST_EXIT=0`, **`DB_CHANGED=False`** (mtime/taille `evo_log_erp.db` identiques avant/apres).
 - `compileall` ✅ EXIT=0 ; `import app.main` ✅ OK (1138 chemins OpenAPI) ; `tsc --noEmit` ✅ EXIT=0 ; `audit_frontend.py --strict-honesty` ✅ EXIT=0 (batch sans changement frontend).
 
 ### Reste (hors perimetre du batch, signale)
 
-- Etat reel verifie par introspection : la base de dev `kamlog_erp.db` porte
+- Etat reel verifie par introspection : la base de dev `evo_log_erp.db` porte
   DEJA la colonne `retours_client.stock_id` (creee par `create_all` a la
   derniere startup, la table ayant ete materialisee apres le changement de
   modele)  assertion controlee, pas supposee. Le chemin de production reste
@@ -1090,7 +1090,7 @@ assertion rouge explicite.
 ### Verification
 
 - Non-régression ciblée : moteur RBAC + batches 17/18/19/20 + chaîne migrations ✅ **45 passed**  dont `test_magasin_avance_inventaires_fournisseurs.py` (batch 19) dont les utilisateurs SuperAdmin passent par le bypass level 0/1 du moteur, aucun test d'identité à réécrire.
-- Suite complete (commande CI) : ✅ **659 passed, 2 xfailed, 0 failed** (538 s), `PYTEST_EXIT=0`. Le delta vs 645 inclut les 7 tests du batch 21 et des tests d'une session concurrente. Control `DB_CHANGED` **impossible ce run** : `kamlog_erp.db` verrouille par un process de dev concurrent (Get-FileHash echoue) ; l'absence de pollution repose sur le contrat conftest (`DATABASE_URL=:memory:` force, exit 0 = aucun fallback vers l'engine reel), et le hash n'a pas ete declare a tort.
+- Suite complete (commande CI) : ✅ **659 passed, 2 xfailed, 0 failed** (538 s), `PYTEST_EXIT=0`. Le delta vs 645 inclut les 7 tests du batch 21 et des tests d'une session concurrente. Control `DB_CHANGED` **impossible ce run** : `evo_log_erp.db` verrouille par un process de dev concurrent (Get-FileHash echoue) ; l'absence de pollution repose sur le contrat conftest (`DATABASE_URL=:memory:` force, exit 0 = aucun fallback vers l'engine reel), et le hash n'a pas ete declare a tort.
 - `compileall` ✅ EXIT=0 ; `import app.main` ✅ OK (**1140** chemins OpenAPI, derive concurrente inclue).
 - Frontend : **aucun changement batch 21** ; `audit_frontend.py --strict-honesty` ✅ EXIT=0. `tsc --noEmit` ❌ **rouge de cause externe** : import `ReceiptText` inexistant dans `lucide-react`, committe par la session concurrente sur `transit-douane/dashboard/page.tsx` (ni mon fichier, ni mon lot)  signale, volontairement **ne corrige pas** pour ne pas ecraser une session active.
 
@@ -1192,7 +1192,7 @@ complets, commentaire a l'appui. Apres reparation : non-regression ciblee ✅
 - Suite complete (commande CI) : ✅ **691 passed, 2 xfailed, 0 failed** (475 s),
   `PYTEST_EXIT=0`. Delta vs 659 (batch 21) = 12 tests du batch 22 + tests ajoutes
   par la session concurrente ; **aucun echec imputable au lot**.
-- Control `DB_CHANGED` **lisible et vierge ce run** : `kamlog_erp.db` date de
+- Control `DB_CHANGED` **lisible et vierge ce run** : `evo_log_erp.db` date de
   9/28/2026 03:35, anterieur au run du jour → la suite n'a pas ecrit dans la base
   de dev (contrat conftest `:memory:` respecte), contrairement au batch 21 ou le
   hash etait illisible.
@@ -1297,7 +1297,7 @@ audit gaps) passe du premier coup : ✅ **54 passed, 0 failed**.
 
 - Suite complete (commande CI) : ✅ **705 passed, 2 xfailed, 0 failed**
   (442 s), `PYTEST_EXIT=0`. Delta vs 691 = exactement les 14 tests du lot.
-- `DB_CHANGED` : `kamlog_erp.db` toujours date du 9/28 03:35, anterieur a
+- `DB_CHANGED` : `evo_log_erp.db` toujours date du 9/28 03:35, anterieur a
   tous les runs → base de dev intacte.
 - `compileall app` ✅ EXIT=0 ; `import app.main` ✅ (**1142** chemins
   OpenAPI, +1 d'origine concurrente  la conversion n'ajoute aucune route).
@@ -1399,7 +1399,7 @@ coup.
 le reste de la derive (+~9 tests collectes, un xfail passe) est imputable a la session
 concurrente active, sans echec. `compileall app` EXIT=0 ; `import app.main` = **1145 routes
 OpenAPI** (1142 au batch 23 ; les conversions RBAC n'ajoutent aucune route, le +3 est
-d'origine concurrente) ; base `kamlog_erp.db` **touchee** (horodatage 28/09 inchange,
+d'origine concurrente) ; base `evo_log_erp.db` **touchee** (horodatage 28/09 inchange,
 antérieur aux runs)  l'isolation tient ; audit frontend `--strict-honnetete` OK ;
 `npx tsc --noEmit` **✅ EXIT=0** (la rougeur `portail-commercial/page.tsx` du batch 23 a
 ete reparee par son auteur entre-temps).

@@ -1,5 +1,5 @@
 # 🚢 Architecture ERP Logistique Portuaire COMPLET
-## KAMLOG ERP - Solution End-to-End Navire → Client
+## EVO-LOG ERP - Solution End-to-End Navire → Client
 ### Spécialisé Cameroun/CEMAC - Comptabilité OHADA
 
 ---
@@ -20,7 +20,7 @@
 
 ## 🎯 Vue d'Ensemble
 
-**KAMLOG ERP** est une solution logistique portuaire **ultra-complète** couvrant l'intégralité du processus métier depuis l'arrivée du navire au port jusqu'à la livraison finale chez le client, avec une comptabilité OHADA complète et des spécificités adaptées au Cameroun et à la zone CEMAC.
+**EVO-LOG ERP** est une solution logistique portuaire **ultra-complète** couvrant l'intégralité du processus métier depuis l'arrivée du navire au port jusqu'à la livraison finale chez le client, avec une comptabilité OHADA complète et des spécificités adaptées au Cameroun et à la zone CEMAC.
 
 ### Caractéristiques Principales
 
@@ -40,7 +40,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         KAMLOG ERP PLATFORM                         │
+│                         EVO-LOG ERP PLATFORM                         │
 │                    Architecture Multi-Tenant SaaS                   │
 └─────────────────────────────────────────────────────────────────────┘
 
@@ -730,7 +730,7 @@ les configure via l'arbre à cocher de `/admin/configuration-des-roles-rbac`.
 - **Africa's Talking** : SMS locaux
 - **SendGrid** : Emails transactionnels
 
-### API Publiques KAMLOG
+### API Publiques EVO-LOG
 
 #### Public API (REST)
 ```
@@ -849,21 +849,21 @@ POST   /api/v1/partner/customs-declaration
 
 ## 📞 Support & Contact
 
-**KAMLOG ERP Support**
-- Email: support@kamlog-erp.com
+**EVO-LOG ERP Support**
+- Email: support@evo-log-erp.com
 - Téléphone: +237 XXX XXX XXX
 - WhatsApp: +237 XXX XXX XXX
 - Horaires: 24/7 (Support premium)
 
 **Documentation**
-- Docs: https://docs.kamlog-erp.com
-- API Ref: https://api.kamlog-erp.com/docs
-- Videos: https://youtube.com/@kamlog-erp
+- Docs: https://docs.evo-log-erp.com
+- API Ref: https://api.evo-log-erp.com/docs
+- Videos: https://youtube.com/@evo-log-erp
 
 ---
 
 **Version**: 1.0.0  
 **Dernière MAJ**: 25 septembre 2026 (aligné code RBAC granulaire au 25/09/2026)  
-**Auteur**: Équipe KAMLOG ERP Development
+**Auteur**: Équipe EVO-LOG ERP Development
 
-© 2024-2026 KAMLOG ERP. Tous droits réservés.
+© 2024-2026 EVO-LOG ERP. Tous droits réservés.

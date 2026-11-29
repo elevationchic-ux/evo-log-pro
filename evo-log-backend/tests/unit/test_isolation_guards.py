@@ -8,7 +8,7 @@ casser silencieusement l'isolation :
 1. `get_db` doit rester surcharge pendant TOUTE la duree d'un test  meme dans
    la fixture `unauthenticated`. Un `app.dependency_overrides.clear()` en cours
    de test reinjecterait l'engine reel de l'application, donc la base de dev
-   `kamlog_erp.db` (vue reelle : le fichier etait mutale par les runs avant le
+   `evo_log_erp.db` (vue reelle : le fichier etait mutale par les runs avant le
    garde-fou DATABASE_URL).
 2. L'engine applicatif ne doit JAMAIS pointer sur le fichier sqlite de dev.
 3. Un test d'auth anonyme doit utiliser `unauthenticated`, pas `clear()`.
@@ -43,7 +43,7 @@ def test_unauthenticated_conserve_override_get_db(unauthenticated):
     )
     assert get_db in app.dependency_overrides, (
         "get_db doit SURVIVRE au retrait de l'identite : sans lui, la route "
-        "utilise l'engine reel de l'app (kamlog_erp.db en dev)"
+        "utilise l'engine reel de l'app (evo_log_erp.db en dev)"
     )
  # Comportement attendu: route protegee -> refus anonyme, pas un 200
  # de super-utilisateur ni un 404 lu dans la base de dev.
@@ -58,19 +58,19 @@ def test_unauthenticated_conserve_override_get_db(unauthenticated):
 # --------------------------------------------------------------------------- #
 
 def test_engine_applicatif_ne_pointe_pas_sur_la_base_de_dev():
-    """L'engine global de l'app ne doit pas etre le sqlite `kamlog_erp.db`.
+    """L'engine global de l'app ne doit pas etre le sqlite `evo_log_erp.db`.
 
-    Le defaut de `Settings.DATABASE_URL` est `sqlite:///./kamlog_erp.db`. Le
+    Le defaut de `Settings.DATABASE_URL` est `sqlite:///./evo_log_erp.db`. Le
     conftest force une valeur memoire via `os.environ.setdefault` avant
     l'import de l'app ; si quelqu'un retire ce garde-fou, ce test rouge.
     """
     from app.core.database import engine as app_engine
 
-    assert "kamlog_erp.db" not in settings.DATABASE_URL, (
+    assert "evo_log_erp.db" not in settings.DATABASE_URL, (
         "DATABASE_URL pointe sur la VRAIE base de dev : le garde-fou du "
         "conftest a disparu (voir tests/conftest.py, 'Guard Zero-Pollution')"
     )
-    assert "kamlog_erp.db" not in str(app_engine.url), (
+    assert "evo_log_erp.db" not in str(app_engine.url), (
         "l'engine applicatif a ete construit sur le fichier de dev : toute "
         "requete perdue hors override get_db corromprait cette base"
     )

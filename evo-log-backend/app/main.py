@@ -557,7 +557,7 @@ except ImportError as e:
     logger.critical(f"Additional routers failed to load: {e}")
     raise
 
-# Fused Kamlog Extended Modules (Superadmin, Onboarding, Subscription, CRM, GED, E-Invoicing, AI, Digital Twin, etc.)
+# Modules metier avances (Superadmin, Onboarding, Subscription, CRM, GED, E-Invoicing, AI, Digital Twin, etc.)
 try:
     from app.routers.v1 import (
         superadmin, subscription, onboarding, privacy, ohada_accounting,

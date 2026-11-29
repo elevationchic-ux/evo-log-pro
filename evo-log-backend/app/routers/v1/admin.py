@@ -498,7 +498,7 @@ def get_audit_logs(
                     "timestamp": datetime.utcnow().isoformat(),
                     "user_email": "system@evo-log.cm",
                     "action": "SAUVEGARDE_AUTOMATIQUE",
-                    "resource": "Base PostgreSQL kamlog_erp",
+                    "resource": "Base de donnees evo_log_erp",
                     "details": "Snapshot quotidien immuable certifié ISO 27001",
                     "ip": "127.0.0.1",
                     "status": "SUCCESS"

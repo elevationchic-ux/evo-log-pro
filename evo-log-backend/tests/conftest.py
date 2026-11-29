@@ -17,7 +17,7 @@ PERFORMANCE NOTES :
 """
 import os
 
-# Guard Zero-Pollution: le defaut de Settings est sqlite:///./kamlog_erp.db,
+# Guard Zero-Pollution: le defaut de Settings est sqlite:///./evo_log_erp.db,
 # la VRAIE base de developpement. Sans ce setdefault, toute requise emise hors
 # override get_db (ex. dependency_overrides.clear() en milieu de test) lit et
 # ECrit dans ce fichier reel. On force une base memoire ephemeraite pour la

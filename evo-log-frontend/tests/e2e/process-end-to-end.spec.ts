@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 // Honnêteté : les écrans métier profonds n'exposent pas tous des formulaires
 // stables pour un parcours de saisie de bout en bout. Cette spec vérifie que
 // chaque étape du processus logistique est accessible et rendue avec des
-// données réelles (backend SQLite local, tenant admin@kamlog.cm), puis
+// données réelles (backend SQLite local, tenant admin@evo-log.cm), puis
 // exerce un vrai calculateur /metier/calculs.
 // ============================================================================
 
@@ -17,7 +17,7 @@ const PASS = 'input[type="password"]';
 
 async function loginAdmin(page: any) {
   await page.goto('/login');
-  await page.fill(IDENT, 'admin@kamlog.cm');
+  await page.fill(IDENT, 'admin@evo-log.cm');
   await page.fill(PASS, 'password123');
   // Enter dans le champ mot de passe : contourne les overlays d'intro qui
   // interceptent le clic (fixed inset-0 z-[100]) sans dépendre du DOM

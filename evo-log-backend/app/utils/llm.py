@@ -26,7 +26,7 @@ def ask_llm(prompt: str, system: Optional[str] = None, timeout: float = 30.0) ->
     if not llm_available():
         raise RuntimeError("Aucun fournisseur LLM configure")
     provider = settings.AI_PROVIDER.lower()
-    sys_text = system or "Tu es l'assistant de l'ERP logistique KAMLOG."
+    sys_text = system or "Tu es l'assistant de l'ERP logistique EVO-LOG."
 
     if provider == "anthropic":
         resp = httpx.post(

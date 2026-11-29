@@ -1,4 +1,4 @@
-# Guide Complet d'Utilisation KAMLOG ERP
+# Guide Complet d'Utilisation EVO-LOG ERP
 
 ## 📖 Table des Matières
 
@@ -16,9 +16,9 @@
 
 ## 1. Introduction
 
-### 1.1 Qu'est-ce que KAMLOG ERP ?
+### 1.1 Qu'est-ce que EVO-LOG ERP ?
 
-**KAMLOG ERP** (Knowledge and Advanced Management for Logistics) est une solution logicielle de gestion d'entreprise complète, adaptée aux opérations logistiques portuaires et de transport au Cameroun et dans la zone CEMAC.
+**EVO-LOG ERP** (Knowledge and Advanced Management for Logistics) est une solution logicielle de gestion d'entreprise complète, adaptée aux opérations logistiques portuaires et de transport au Cameroun et dans la zone CEMAC.
 
 ### 1.2 Objectifs du Système
 
@@ -172,7 +172,7 @@ Le système gère l'intégralité du cycle logistique :
 ### 3.2 Détail des Rôles et Permissions
 
 #### 🔴 SUPER_ADMIN
-**Profil** : Équipe technique KAMLOG
+**Profil** : Équipe technique EVO-LOG
 
 | Permission | Accès |
 |------------|-------|
@@ -406,7 +406,7 @@ Le système gère l'intégralité du cycle logistique :
 
 ### 6.1 Connexion au Système
 
-1. **Ouvrir** l'URL : `https://erp.kamlog.cm`
+1. **Ouvrir** l'URL : `https://erp.evo-log.cm`
 2. **Saisir** email et mot de passe
 3. **Cliquer** sur "Se connecter"
 4. **Vérifier** l'accès au dashboard
@@ -530,7 +530,7 @@ Le système gère l'intégralité du cycle logistique :
 
 | Canal | Disponibilité |
 |-------|---------------|
-| Email | support@kamlog.cm |
+| Email | support@evo-log.cm |
 | Téléphone | +237 XXX XXX XXX |
 | WhatsApp | +237 XXX XXX XXX |
 | Ticket | Portail → Support |
@@ -539,15 +539,15 @@ Le système gère l'intégralité du cycle logistique :
 
 | Niveau | Délai Réponse | Contact |
 |--------|---------------|---------|
-| **Standard** | 24h | support@kamlog.cm |
-| **Business** | 4h | support@kamlog.cm |
+| **Standard** | 24h | support@evo-log.cm |
+| **Business** | 4h | support@evo-log.cm |
 | **Premium** | 1h | +237 XXX XXX XXX |
 
 ### 9.3 Ressources
 
-- **Documentation** : docs.kamlog-erp.com
-- **API Reference** : api.kamlog-erp.com/docs
-- **Vidéos formation** : youtube.com/@kamlog-erp
+- **Documentation** : docs.evo-log.app
+- **API Reference** : api.evo-log.app/docs
+- **Vidéos formation** : youtube.com/@evo-log
 - **Base connaissances** : Portail → Support → FAQ
 
 ---
@@ -571,6 +571,6 @@ Le système gère l'intégralité du cycle logistique :
 
 **Version** : 1.0.0  
 **Date** : 24 Août 2026  
-**Auteur** : Équipe KAMLOG ERP Development
+**Auteur** : Équipe EVO-LOG ERP Development
 
-© 2024-2026 KAMLOG ERP. Tous droits réservés.
+© 2024-2026 EVO-LOG ERP. Tous droits réservés.
