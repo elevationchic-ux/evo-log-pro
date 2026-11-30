@@ -169,7 +169,7 @@ def _serialize_operation(db, op: OperationAcconage) -> dict:
         "notes": op.notes,
         "remarques": op.notes,
         "created_at": op.created_at,
-        "updated_at": op.updated_at,
+        "updated_at": getattr(op, "updated_at", None) or getattr(op, "created_at", None),
  # Renseigne uniquement si l'escale porte ces donnees reellement saisies.
         "nombre_conteneurs": escale.nombre_conteneurs if escale else None,
         "tonnage": float(escale.tonnage) if (escale and escale.tonnage is not None) else None,
