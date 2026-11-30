@@ -325,7 +325,7 @@ def seed_users(db: Session):
  # 2. Company 1 (LPC SA) - Corporate Organigramme
         {
             "username": "admin",
-            "email": "admin@evolog.cm",
+            "email": "admin@evo-log.cm",
             "full_name": "Directeur Général (LPC SA)",
             "password": default_pw,
             "is_superuser": False,
@@ -337,7 +337,7 @@ def seed_users(db: Session):
         },
         {
             "username": "chefmagasin",
-            "email": "chef.magasin@evolog.cm",
+            "email": "chef.magasin@evo-log.cm",
             "full_name": "Chef Département Magasin & Stocks",
             "password": default_pw,
             "role_level": 2,
@@ -348,7 +348,7 @@ def seed_users(db: Session):
         },
         {
             "username": "magasinier",
-            "email": "magasinier@evolog.cm",
+            "email": "magasinier@evo-log.cm",
             "full_name": "Jean Dupont (Magasinier)",
             "password": default_pw,
             "role_level": 3,
@@ -359,7 +359,7 @@ def seed_users(db: Session):
         },
         {
             "username": "chefcomptable",
-            "email": "chef.comptable@evolog.cm",
+            "email": "chef.comptable@evo-log.cm",
             "full_name": "Directeur Administratif & Financier OHADA",
             "password": default_pw,
             "role_level": 2,
@@ -370,7 +370,7 @@ def seed_users(db: Session):
         },
         {
             "username": "financier",
-            "email": "financier@evolog.cm",
+            "email": "financier@evo-log.cm",
             "full_name": "Sophie Mensah (Comptable)",
             "password": default_pw,
             "role_level": 3,
@@ -381,7 +381,7 @@ def seed_users(db: Session):
         },
         {
             "username": "dirtransport",
-            "email": "directeur.transport@evolog.cm",
+            "email": "directeur.transport@evo-log.cm",
             "full_name": "Directeur des Opérations Transport",
             "password": default_pw,
             "role_level": 2,
@@ -392,7 +392,7 @@ def seed_users(db: Session):
         },
         {
             "username": "dispatcher",
-            "email": "dispatcher@evolog.cm",
+            "email": "dispatcher@evo-log.cm",
             "full_name": "Marie Koulibaly (Dispatch Flotte)",
             "password": default_pw,
             "role_level": 3,
@@ -403,7 +403,7 @@ def seed_users(db: Session):
         },
         {
             "username": "chauffeur",
-            "email": "chauffeur@evolog.cm",
+            "email": "chauffeur@evo-log.cm",
             "full_name": "Pierre Martin (Chauffeur Lourd)",
             "password": default_pw,
             "role_level": 3,
@@ -414,7 +414,7 @@ def seed_users(db: Session):
         },
         {
             "username": "douane",
-            "email": "douane@evolog.cm",
+            "email": "douane@evo-log.cm",
             "full_name": "Kofi Annan (Déclarant Douane Agréé)",
             "password": default_pw,
             "role_level": 2,
@@ -425,7 +425,7 @@ def seed_users(db: Session):
         },
         {
             "username": "parc",
-            "email": "parc@evolog.cm",
+            "email": "parc@evo-log.cm",
             "full_name": "Amadou Diallo (Chef de Parc GMAO)",
             "password": default_pw,
             "role_level": 2,
@@ -436,7 +436,7 @@ def seed_users(db: Session):
         },
         {
             "username": "qhse",
-            "email": "qhse@evolog.cm",
+            "email": "qhse@evo-log.cm",
             "full_name": "Paul Nguessan (Responsable Sécurité QHSE)",
             "password": default_pw,
             "role_level": 2,
@@ -447,7 +447,7 @@ def seed_users(db: Session):
         },
         {
             "username": "auditor",
-            "email": "auditor@evolog.cm",
+            "email": "auditor@evo-log.cm",
             "full_name": "Fatou Bensouda (Auditeur Interne)",
             "password": default_pw,
             "role_level": 2,
@@ -459,7 +459,7 @@ def seed_users(db: Session):
  # 3. Personnel de Support & Rôles Passifs (LPC SA)
         {
             "username": "secretaire",
-            "email": "secretaire@evolog.cm",
+            "email": "secretaire@evo-log.cm",
             "full_name": "Amina Ngo Bell (Secrétaire de Direction)",
             "password": default_pw,
             "role_level": 3,
@@ -470,7 +470,7 @@ def seed_users(db: Session):
         },
         {
             "username": "gardien",
-            "email": "gardien@evolog.cm",
+            "email": "gardien@evo-log.cm",
             "full_name": "Moussa Bello (Agent de Sécurité & Gardiennage)",
             "password": default_pw,
             "role_level": 3,
@@ -481,7 +481,7 @@ def seed_users(db: Session):
         },
         {
             "username": "entretien",
-            "email": "entretien@evolog.cm",
+            "email": "entretien@evo-log.cm",
             "full_name": "Mama Jeanne Manga (Technicienne de Surface)",
             "password": default_pw,
             "role_level": 3,
@@ -492,7 +492,7 @@ def seed_users(db: Session):
         },
         {
             "username": "supportit",
-            "email": "supportit@evolog.cm",
+            "email": "supportit@evo-log.cm",
             "full_name": "Alain Mbida (Technicien Support IT)",
             "password": default_pw,
             "role_level": 3,
@@ -503,7 +503,7 @@ def seed_users(db: Session):
         },
         {
             "username": "chefpersonnel",
-            "email": "chef.personnel@evolog.cm",
+            "email": "chef.personnel@evo-log.cm",
             "full_name": "Marcelle Mbarga (Chef du Personnel)",
             "password": default_pw,
             "role_level": 2,
@@ -514,7 +514,7 @@ def seed_users(db: Session):
         },
         {
             "username": "respachats",
-            "email": "achats@evolog.cm",
+            "email": "achats@evo-log.cm",
             "full_name": "Alain Fouda (Responsable Achats & Sous-traitance)",
             "password": default_pw,
             "role_level": 2,
@@ -1256,12 +1256,13 @@ def seed_rbac_users(db: Session):
             targets.append(("TCL", tcl))
         uname = f"rbac_{name.lower()}"
         for comp_code, comp in targets:
-            email = f"{name.lower()}@evo-log.cm"
             user = db.query(User).filter(User.username == uname + "_" + comp_code.lower()).first()
             if not user:
+                rbac_email = (f"rbac_{name.lower()}@evo-log.cm" if comp_code == "LPC"
+                              else f"rbac_{name.lower()}_tcl@evo-log.cm")
                 user = User(
                     username=uname + "_" + comp_code.lower(),
-                    email=email if comp_code == "LPC" else email.replace("@", f"_{comp_code.lower()}@"),
+                    email=rbac_email,
                     full_name=f"{name.replace('_',' ').title()} ({comp_code})",
                     hashed_password=pw,
                     must_change_password=False,
@@ -1564,7 +1565,7 @@ def main():
         print("      Username : supadmin")
         print("      Password : supadmin123")
         print("\n   🏢 COMPANY ADMIN (LPC SA - Douala):")
-        print("      Username : admin (ou admin@evolog.cm)")
+        print("      Username : admin (ou admin@evo-log.cm)")
         print("      Password : admin123")
         print("\n   🏢 COMPANY ADMIN (TCL SARL - Kribi - Tenant 2):")
         print("      Username : admin_tcl")
