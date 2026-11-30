@@ -23,9 +23,11 @@ AUTHORIZED_PURCHASE_ROLES = {
 
 
 def resolve_current_user(
-    identity: str = Depends(get_current_user),
+    identity: object = Depends(get_current_user),
     db: Session = Depends(get_db)
 ) -> User:
+    if isinstance(identity, User):
+        return identity
     user = None
     if isinstance(identity, str) and identity.isdigit():
         user = db.query(User).filter(User.id == int(identity)).first()
