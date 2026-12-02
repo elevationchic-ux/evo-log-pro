@@ -63,18 +63,21 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   doivent filtrer explicitement quand nécessaire). Filtre strict
   `company_id = :cid` : une ligne NULL devient invisible pour les tenants
   → tout ajout de `company_id` exige un backfill (migrations 123/124 =
-  pattern : jointure FK + fallback mono-entreprise). **Dette** : ~180
-  entités métier sans `company_id` (rh conges/contrats, douane DUM/BV,
-  dossiers, reporting, notifications canaux, maintenance_gmao,
-  transit_avance, magasin_douane, tiers/clients…) — fuite inter-tenant
-  tant qu'elles ne sont pas dotées. Déjà couvertes : audit_logs,
-  frais_missions, avances_missions, notifications, tours (mig 123) ;
-  livraisons, pods, dispatches, arrets, frais_kilometriques,
-  positions_gps, evenements_vehicule, maintenances_preventives,
-  documents (mig 124). **Note** : `tiers`/`clients`/`fournisseurs`/
-  `partenaires` sont déjà scopés — `company_id` vit sur `tiers` et
-  l'héritage jointé l'expose aux classes filles (vérifié via
-  `mapper.columns`).
+  pattern : jointure FK + fallback mono-entreprise). **État vérifié
+  (2026-12)** : au niveau ORM (`Base.metadata`), seules 10 tables
+  n'ont pas `company_id` — toutes légitimement globales :
+  `companies`, `organizations`, `permissions`, `role_permissions`,
+  `user_roles`, `subscription_plans` (cœur plateforme/RBAC) et
+  `retenues_source_ohada` (barème OHADA). La dette historique des
+  ~180 entités est résorbée (migrations 123/124 + suivantes).
+  **Note** : `tiers`/`clients`/`fournisseurs`/`partenaires` sont scopés —
+  `company_id` vit sur `tiers` et l'héritage jointé l'expose aux classes
+  filles (vérifié via `mapper.columns`). La base SQLite contient
+  ~21 tables orphelines non mappées ORM (legacy : `tournees`,
+  `lignes_factures`, `maintenance_preventive`, `incidents`,
+  `reglementations`…) — aucune ne contient de `company_id` et aucun
+  router ne les lit ; elles sont candidates au nettoyage mais sans
+  impact runtime.
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;
