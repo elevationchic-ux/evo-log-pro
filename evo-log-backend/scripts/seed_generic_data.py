@@ -174,6 +174,21 @@ def main():
                    if c[3] == 1 and c[4] is None and c[1] not in SKIP_COLS}
         allcols = [c[1] for c in cols_info if c[1] not in SKIP_COLS]
 
+        # colonnes couvertes par un index UNIQUE : suffixer pour eviter
+        # les collisions entre lignes/companies
+        unique_cols = set()
+        company_only_unique = False
+        try:
+            for idx in cur.execute(f'PRAGMA index_list("{table}")'):
+                if idx[2]:  # index unique
+                    ucols = [r[2] for r in cur.execute(
+                        f'PRAGMA index_info("{idx[1]}")')]
+                    if ucols == ["company_id"]:
+                        company_only_unique = True
+                    unique_cols.update(c for c in ucols if c not in SKIP_COLS)
+        except Exception:
+            pass
+
         # cache des ids parents par company
         parent_cache = {}
 
@@ -187,8 +202,8 @@ def main():
                 if comp is not None:
                     pcols = {c[1] for c in cur.execute(f'PRAGMA table_info("{parent}")')}
                     if "company_id" in pcols:
-                        q += " WHERE company_id=?"
-                        ids = [r[0] for r in cur.execute(q + " LIMIT 10", (comp,))]
+                        ids = [r[0] for r in cur.execute(
+                            q + " WHERE company_id=? LIMIT 10", (comp,))]
                 if not ids:
                     ids = [r[0] for r in cur.execute(q + " LIMIT 10")]
             except Exception:
@@ -197,8 +212,9 @@ def main():
             return ids
 
         inserted = 0
+        nrows = 1 if company_only_unique else args.rows
         for comp in targets:
-            for n in range(args.rows):
+            for n in range(nrows):
                 row = {}
                 ok = True
                 ctx = {"fks": fks, "company_id": comp,
@@ -212,6 +228,8 @@ def main():
                     info = next(c for c in cols_info if c[1] == col)
                     ctype = col_type(info[2])
                     v = gen_value(info, ctype, ctx, n)
+                    if col in unique_cols and isinstance(v, str):
+                        v = f"{v}#{comp}-{n}"
                     if col in notnull and v is None:
                         ok = False
                         break
