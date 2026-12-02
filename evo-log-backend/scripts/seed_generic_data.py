@@ -129,6 +129,8 @@ def main():
     ap.add_argument("--until-stable", action="store_true", help="boucle jusqu'a plus de progression")
     ap.add_argument("--company", type=int, default=None,
                     help="company_id cible (defaut: toutes les companies)")
+    ap.add_argument("--shared", action="store_true",
+                    help="inclure les tables sans company_id (referentiels/metier partage)")
     args = ap.parse_args()
 
     con = sqlite3.connect(args.db)
@@ -146,7 +148,8 @@ def main():
     for table in tables:
         cols_info = list(cur.execute(f'PRAGMA table_info("{table}")'))
         colnames = {c[1] for c in cols_info}
-        if "company_id" not in colnames:
+        is_shared = "company_id" not in colnames
+        if is_shared and not args.shared:
             skipped += 1
             reasons["SANS_COMPANY_ID"] = reasons.get("SANS_COMPANY_ID",0)+1
             continue  # referentiels partages : jamais touches
@@ -213,7 +216,8 @@ def main():
 
         inserted = 0
         nrows = 1 if company_only_unique else args.rows
-        for comp in targets:
+        table_targets = [None] if is_shared else targets
+        for comp in table_targets:
             for n in range(nrows):
                 row = {}
                 ok = True
