@@ -1058,7 +1058,7 @@ export const DOMAIN_LOADING_CONFIGS: Record<string, DomainLoadingConfig> = {
     glowClass: 'shadow-fuchsia-500/50 border-fuchsia-500/60 text-fuchsia-400',
     animationType: 'rbac-matrix',
     steps: [
-      '▶ Vérification de l\'intégrité des bases PostgreSQL et brokers...',
+      '▶ Vérification de l\'intégrité des bases de données et brokers...',
       '▶ Contrôle de charge des API FastAPI et nœuds de calcul...',
       '▶ Supervision de l\'ensemble des entreprises hébergées...',
       '✓ Console SaaS CADC active.',

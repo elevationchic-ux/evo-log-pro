@@ -419,7 +419,7 @@ export default function LoginPage() {
 
               {/* Status Message */}
               <div className="mt-2.5 px-1 text-[11px] text-amber-200/80 font-mono text-center">
-                {splashProgress < 25 && '▶ Connexion API FastAPI & PostgreSQL OHADA...'}
+                {splashProgress < 25 && '▶ Connexion aux services EVO-LOG...'}
                 {splashProgress >= 25 && splashProgress < 50 && '▶ Synchronisation Transit, Douane & Connaissements...'}
                 {splashProgress >= 50 && splashProgress < 75 && '▶ Vérification Sécurité RBAC & Permissions...'}
                 {splashProgress >= 75 && splashProgress < 98 && '▶ Chargement des Tableaux de Bord Portuaires...'}
@@ -531,7 +531,7 @@ export default function LoginPage() {
                 Rester connecté
               </label>
               <span className="text-[11px] text-slate-400 font-mono flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Base PostgreSQL Active
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Services opérationnels
               </span>
             </div>
 
