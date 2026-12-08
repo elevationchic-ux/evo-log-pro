@@ -145,116 +145,123 @@ def main():
 
     filled, skipped, errors = [], 0, []
     reasons = {}
-    for table in tables:
-        cols_info = list(cur.execute(f'PRAGMA table_info("{table}")'))
-        colnames = {c[1] for c in cols_info}
-        is_shared = "company_id" not in colnames
-        if is_shared and not args.shared:
-            skipped += 1
-            reasons["SANS_COMPANY_ID"] = reasons.get("SANS_COMPANY_ID",0)+1
-            continue  # referentiels partages : jamais touches
-        # deja des lignes -> skip (idempotent)
-        try:
-            if cur.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] > 0:
+    max_passes = 10 if args.until_stable else 1
+    for _pass in range(max_passes):
+        pass_filled = 0
+        for table in tables:
+            cols_info = list(cur.execute(f'PRAGMA table_info("{table}")'))
+            colnames = {c[1] for c in cols_info}
+            is_shared = "company_id" not in colnames
+            if is_shared and not args.shared:
                 skipped += 1
-                reasons["DEJA_PEUPLE"] = reasons.get("DEJA_PEUPLE",0)+1
-                continue
-        except Exception:
-            skipped += 1
-            reasons["ERREUR_SQL"] = reasons.get("ERREUR_SQL",0)+1
-            continue
-
-        # FK map: col -> (parent_table, parent_pk)
-        fks = {}
-        try:
-            for fk in cur.execute(f'PRAGMA foreign_key_list("{table}")'):
-                # fk: id, seq, table, from, to, ...
-                fks.setdefault(fk[3], (fk[2], fk[4] or "id"))
-        except Exception:
-            pass
-
-        notnull = {c[1]: c for c in cols_info
-                   if c[3] == 1 and c[4] is None and c[1] not in SKIP_COLS}
-        allcols = [c[1] for c in cols_info if c[1] not in SKIP_COLS]
-
-        # colonnes couvertes par un index UNIQUE : suffixer pour eviter
-        # les collisions entre lignes/companies
-        unique_cols = set()
-        company_only_unique = False
-        try:
-            for idx in cur.execute(f'PRAGMA index_list("{table}")'):
-                if idx[2]:  # index unique
-                    ucols = [r[2] for r in cur.execute(
-                        f'PRAGMA index_info("{idx[1]}")')]
-                    if ucols == ["company_id"]:
-                        company_only_unique = True
-                    unique_cols.update(c for c in ucols if c not in SKIP_COLS)
-        except Exception:
-            pass
-
-        # cache des ids parents par company
-        parent_cache = {}
-
-        def parent_ids(parent, pcol, comp):
-            key = (parent, pcol, comp)
-            if key in parent_cache:
-                return parent_cache[key]
-            ids = []
+                reasons["SANS_COMPANY_ID"] = reasons.get("SANS_COMPANY_ID",0)+1
+                continue  # referentiels partages : jamais touches
+            # deja des lignes -> skip (idempotent)
             try:
-                q = f'SELECT "{pcol}" FROM "{parent}"'
-                if comp is not None:
-                    pcols = {c[1] for c in cur.execute(f'PRAGMA table_info("{parent}")')}
-                    if "company_id" in pcols:
-                        ids = [r[0] for r in cur.execute(
-                            q + " WHERE company_id=? LIMIT 10", (comp,))]
-                if not ids:
-                    ids = [r[0] for r in cur.execute(q + " LIMIT 10")]
+                if cur.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] > 0:
+                    skipped += 1
+                    reasons["DEJA_PEUPLE"] = reasons.get("DEJA_PEUPLE",0)+1
+                    continue
+            except Exception:
+                skipped += 1
+                reasons["ERREUR_SQL"] = reasons.get("ERREUR_SQL",0)+1
+                continue
+
+            # FK map: col -> (parent_table, parent_pk)
+            fks = {}
+            try:
+                for fk in cur.execute(f'PRAGMA foreign_key_list("{table}")'):
+                    # fk: id, seq, table, from, to, ...
+                    fks.setdefault(fk[3], (fk[2], fk[4] or "id"))
             except Exception:
                 pass
-            parent_cache[key] = ids
-            return ids
 
-        inserted = 0
-        nrows = 1 if company_only_unique else args.rows
-        table_targets = [None] if is_shared else targets
-        for comp in table_targets:
-            for n in range(nrows):
-                row = {}
-                ok = True
-                ctx = {"fks": fks, "company_id": comp,
-                       "parent_ids": {}}
-                # pre-charger les parents pour ce comp
-                for col in allcols:
-                    if col in fks:
-                        parent, pcol = fks[col]
-                        ctx["parent_ids"][(parent, pcol)] = parent_ids(parent, pcol, comp)
-                for col in allcols:
-                    info = next(c for c in cols_info if c[1] == col)
-                    ctype = col_type(info[2])
-                    v = gen_value(info, ctype, ctx, n)
-                    if col in unique_cols and isinstance(v, str):
-                        v = f"{v}#{comp}-{n}"
-                    if col in notnull and v is None:
-                        ok = False
-                        break
-                    row[col] = v
-                if not ok:
-                    reasons["NOT_NULL_NON_RENSEIGNE"] = reasons.get("NOT_NULL_NON_RENSEIGNE",0)+1
-                    continue
+            notnull = {c[1]: c for c in cols_info
+                       if c[3] == 1 and c[4] is None and c[1] not in SKIP_COLS}
+            allcols = [c[1] for c in cols_info if c[1] not in SKIP_COLS]
+
+            # colonnes couvertes par un index UNIQUE : suffixer pour eviter
+            # les collisions entre lignes/companies
+            unique_cols = set()
+            company_only_unique = False
+            try:
+                for idx in cur.execute(f'PRAGMA index_list("{table}")'):
+                    if idx[2]:  # index unique
+                        ucols = [r[2] for r in cur.execute(
+                            f'PRAGMA index_info("{idx[1]}")')]
+                        if ucols == ["company_id"]:
+                            company_only_unique = True
+                        unique_cols.update(c for c in ucols if c not in SKIP_COLS)
+            except Exception:
+                pass
+
+            # cache des ids parents par company
+            parent_cache = {}
+
+            def parent_ids(parent, pcol, comp):
+                key = (parent, pcol, comp)
+                if key in parent_cache:
+                    return parent_cache[key]
+                ids = []
                 try:
-                    ph = ",".join("?" for _ in row)
-                    cur.execute(
-                        f'INSERT INTO "{table}" ({",".join(row.keys())}) VALUES ({ph})',
-                        list(row.values()))
-                    inserted += 1
-                except Exception as e:
-                    errors.append(f"{table}: {e}")
-                    reasons["INSERT_ECHOUE"] = reasons.get("INSERT_ECHOUE",0)+1
-                    break
-        if inserted:
-            filled.append((table, inserted))
+                    q = f'SELECT "{pcol}" FROM "{parent}"'
+                    if comp is not None:
+                        pcols = {c[1] for c in cur.execute(f'PRAGMA table_info("{parent}")')}
+                        if "company_id" in pcols:
+                            ids = [r[0] for r in cur.execute(
+                                q + " WHERE company_id=? LIMIT 10", (comp,))]
+                    if not ids:
+                        ids = [r[0] for r in cur.execute(q + " LIMIT 10")]
+                except Exception:
+                    pass
+                parent_cache[key] = ids
+                return ids
 
-    con.commit()
+            inserted = 0
+            nrows = 1 if company_only_unique else args.rows
+            table_targets = [None] if is_shared else targets
+            for comp in table_targets:
+                for n in range(nrows):
+                    row = {}
+                    ok = True
+                    ctx = {"fks": fks, "company_id": comp,
+                           "parent_ids": {}}
+                    # pre-charger les parents pour ce comp
+                    for col in allcols:
+                        if col in fks:
+                            parent, pcol = fks[col]
+                            ctx["parent_ids"][(parent, pcol)] = parent_ids(parent, pcol, comp)
+                    for col in allcols:
+                        info = next(c for c in cols_info if c[1] == col)
+                        ctype = col_type(info[2])
+                        v = gen_value(info, ctype, ctx, n)
+                        if col in unique_cols and isinstance(v, str):
+                            v = f"{v}#{comp}-{n}"
+                        if col in notnull and v is None:
+                            ok = False
+                            break
+                        row[col] = v
+                    if not ok:
+                        reasons["NOT_NULL_NON_RENSEIGNE"] = reasons.get("NOT_NULL_NON_RENSEIGNE",0)+1
+                        continue
+                    try:
+                        ph = ",".join("?" for _ in row)
+                        cur.execute(
+                            f'INSERT INTO "{table}" ({",".join(row.keys())}) VALUES ({ph})',
+                            list(row.values()))
+                        inserted += 1
+                    except Exception as e:
+                        errors.append(f"{table}: {e}")
+                        reasons["INSERT_ECHOUE"] = reasons.get("INSERT_ECHOUE",0)+1
+                        break
+            if inserted:
+                filled.append((table, inserted))
+                pass_filled += 1
+        con.commit()
+        if pass_filled == 0:
+            break
+    if args.until_stable:
+        print(f"(passes jusqu'a stabilite, max {max_passes})")
     print(f"Tables remplies : {len(filled)}")
     for t, n in filled[:40]:
         print(f"  {n:3d} {t}")

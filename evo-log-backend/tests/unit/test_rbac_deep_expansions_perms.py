@@ -111,7 +111,14 @@ def test_routeur_plateforme_aucun_code_fantome(router):
 # Exceptions documentees : le role RSSI audite la console plateforme en
 # lecture seule (journal de la console super admin), cf. permission_catalog.
 # Aucun autre role metier ne peut porter un code superadmin.*.
+# CHEF_PARC porte admin.support_ticket.* : les tickets support fleet
+# (customer_support_fleet.py) reutilisent les codes admin.support_ticket
+# du routeur admin_deep — grant explicite et voulu (commit 0df9f033).
 PLATEFORME_RWSS = {("RSSI", "superadmin.platform_audit.read")}
+PLATEFORME_RWSS.update({
+    ("CHEF_PARC", f"admin.support_ticket.{a}")
+    for a in ("read", "create", "modify")
+})
 
 
 @pytest.mark.parametrize("router", sorted(PLATEFORME))

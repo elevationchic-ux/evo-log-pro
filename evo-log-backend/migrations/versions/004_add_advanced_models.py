@@ -645,6 +645,7 @@ def upgrade():
 
 
 def downgrade():
+    _existing = set(sa.inspect(op.get_bind()).get_table_names())
     # Drop indexes
     op.drop_index('idx_absences_employe', table_name='absences')
     op.drop_index('idx_conges_employe', table_name='conges')
@@ -656,21 +657,25 @@ def downgrade():
     op.drop_table('evenements_vehicule')
     op.drop_table('zones_geofencing')
     op.drop_table('positions_gps')
-    op.drop_table('maintenance_preventive')
+    if 'maintenance_preventive' in _existing:
+        op.drop_table('maintenance_preventive')
     op.drop_table('accidents_transport')
     op.drop_table('missions_sous_traitant')
-    op.drop_table('contrats_sous_traitant')
+    if 'contrats_sous_traitant' in _existing:
+        op.drop_table('contrats_sous_traitant')
     op.drop_table('sous_traitants')
     op.drop_table('temps_conduite')
     op.drop_table('frais_kilometriques')
     op.drop_table('livraisons')
-    op.drop_table('tournees')
+    if 'tournees' in _existing:
+        op.drop_table('tournees')
     
     # Drop magasin avance tables
     op.drop_table('colis')
     op.drop_table('litiges_transporteur')
     op.drop_table('retours_client')
-    op.drop_table('lignes_bon_sortie')
+    if 'lignes_bon_sortie' in _existing:
+        op.drop_table('lignes_bon_sortie')
     op.drop_table('bons_sortie')
     op.drop_table('lignes_bon_reception')
     op.drop_table('bons_reception')
@@ -681,8 +686,9 @@ def downgrade():
     op.drop_table('inventaires_tournants')
     op.drop_table('transferts_stock')
     op.drop_table('emplacements_detail')
-    op.drop_table('composants_kit')
-    op.drop_table('kits_article')
+    for _t in ('composants_kit', 'kits_article'):
+        if _t in _existing:  # dropees par 128 si orphanes
+            op.drop_table(_t)
     op.drop_table('reservations_stock')
     op.drop_table('peremptions')
     

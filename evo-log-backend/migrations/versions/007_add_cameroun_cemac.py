@@ -746,17 +746,22 @@ def downgrade():
     # rollback lineaire robuste ("no such table/index" evite).
     _existing = set(sa.inspect(op.get_bind()).get_table_names())
     # Drop tables in reverse order
-    op.drop_index(op.f('ix_inspections_conteneur_id'), table_name='inspections_conteneur')
-    op.drop_table('inspections_conteneur')
-    
-    op.drop_index(op.f('ix_empotage_depotage_id'), table_name='empotage_depotage')
-    op.drop_table('empotage_depotage')
-    
-    op.drop_index(op.f('ix_dommages_conteneur_id'), table_name='dommages_conteneur')
-    op.drop_table('dommages_conteneur')
-    
-    op.drop_index(op.f('ix_cycle_conteneur_id'), table_name='cycle_conteneur')
-    op.drop_table('cycle_conteneur')
+    # (gardees : 128 a pu les dropper si orphanes)
+    if 'inspections_conteneur' in _existing:
+        op.drop_index(op.f('ix_inspections_conteneur_id'), table_name='inspections_conteneur')
+        op.drop_table('inspections_conteneur')
+
+    if 'empotage_depotage' in _existing:
+        op.drop_index(op.f('ix_empotage_depotage_id'), table_name='empotage_depotage')
+        op.drop_table('empotage_depotage')
+
+    if 'dommages_conteneur' in _existing:
+        op.drop_index(op.f('ix_dommages_conteneur_id'), table_name='dommages_conteneur')
+        op.drop_table('dommages_conteneur')
+
+    if 'cycle_conteneur' in _existing:
+        op.drop_index(op.f('ix_cycle_conteneur_id'), table_name='cycle_conteneur')
+        op.drop_table('cycle_conteneur')
     
     if 'conteneurs' in _existing:
         op.drop_index(op.f('ix_conteneurs_numero'), table_name='conteneurs')

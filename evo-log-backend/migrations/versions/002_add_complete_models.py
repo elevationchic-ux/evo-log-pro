@@ -271,7 +271,8 @@ def downgrade():
     # rollback lineaire robuste.
     _existing = set(sa.inspect(op.get_bind()).get_table_names())
     op.drop_table('audit_logs')
-    op.drop_table('incidents')
+    if 'incidents' in _existing:  # dropee par 128 si orpheline
+        op.drop_table('incidents')
     op.drop_table('dossiers_transit')
     op.drop_table('escales')
     op.drop_table('navires')
