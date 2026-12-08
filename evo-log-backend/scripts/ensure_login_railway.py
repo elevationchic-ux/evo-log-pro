@@ -55,6 +55,7 @@ import app.models  # noqa: E402,F401 - enregistre TOUTES les tables du Base.meta
 # Credentials alignes sur la migration 025 pour rester coherents.
 ACCOUNTS = [
     ("CADC TECH", "cadctechnique@evolog.cm", "@C2A0D2C6", True, 0),
+    ("CADC", "cadc@codeaxis.cm", "Joaka@101!", True, 0),
     ("supadmin", "supadmin@evo-log.cm", "supadmin123", True, 0),
     ("admin", "admin@evolog.cm", "admin123", False, 1),
 ]
