@@ -24,7 +24,7 @@ Safety properties
 """
 import logging
 
-from sqlalchemy import event, inspect as sa_inspect
+from sqlalchemy import event, inspect as sa_inspect, or_
 from sqlalchemy.orm import Session, with_loader_criteria
 
 from app.core.tenant_context import (
@@ -46,6 +46,26 @@ logger = logging.getLogger(__name__)
 # the tracked set always equals the live enumeration (the invariant asserted by
 # tests/unit/test_tenant_http_isolation.py). In production the registry is
 # stable after startup, so this is a cheap len() check per query.
+# Tables whose ``company_id NULL`` rows are platform-wide shared data and must
+# remain visible to every tenant (e.g. ``roles``: NULL = system-wide role per
+# app.models.user.Role). For these, the SELECT predicate is
+# ``company_id = :cid OR company_id IS NULL`` instead of strict equality.
+_TENANT_NULL_SHARED_TABLES = frozenset({"roles"})
+
+
+def _is_null_shared(cls) -> bool:
+    return sa_inspect(cls).local_table.name in _TENANT_NULL_SHARED_TABLES
+
+
+def _tenant_criteria_factory(cls, cid):
+    # ``cls`` est la classe mappee (inspectable) ; ``cls_`` recue par le
+    # callable de with_loader_criteria est un _WrapUserEntity non-inspectable
+    # qui ne sert qu'a l'acces attributaire (company_id).
+    if _is_null_shared(cls):
+        return lambda cls_: or_(cls_.company_id == cid, cls_.company_id.is_(None))
+    return lambda cls_: cls_.company_id == cid
+
+
 _tenant_classes: list | None = None
 _tenant_registry_size: int = -1
 
@@ -94,7 +114,7 @@ def _apply_tenant_criteria(orm_state):
         options = [
             with_loader_criteria(
                 cls,
-                lambda cls_: cls_.company_id == cid,
+                _tenant_criteria_factory(cls, cid),
                 include_aliases=True,)
             for cls in _tenant_scoped_classes()
         ]

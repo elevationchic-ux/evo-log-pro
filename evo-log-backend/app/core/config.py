@@ -39,7 +39,9 @@ class Settings(BaseSettings):
     SETUP_ADMIN_PASSWORD: Optional[str] = None
     
  # CORS
-    BACKEND_CORS_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000", "https://EVO-LOG-erp.cm"]
+    BACKEND_CORS_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000",
+                                  "http://localhost:3001", "http://127.0.0.1:3001",
+                                  "https://EVO-LOG-erp.cm"]
     
  # MinIO
     MINIO_ENABLED: bool = False
