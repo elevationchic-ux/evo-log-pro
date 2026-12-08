@@ -72,12 +72,15 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   ~180 entités est résorbée (migrations 123/124 + suivantes).
   **Note** : `tiers`/`clients`/`fournisseurs`/`partenaires` sont scopés —
   `company_id` vit sur `tiers` et l'héritage jointé l'expose aux classes
-  filles (vérifié via `mapper.columns`). La base SQLite contient
+  filles (vérifié via `mapper.columns`). La base SQLite contenait
   ~21 tables orphelines non mappées ORM (legacy : `tournees`,
-  `lignes_factures`, `maintenance_preventive`, `incidents`,
-  `reglementations`…) — aucune ne contient de `company_id` et aucun
-  router ne les lit ; elles sont candidates au nettoyage mais sans
-  impact runtime.
+  `lignes_factures`, `maintenance_preventive`, `incidents`…) — les 16
+  sans modèle ont été droppées (migration 128) ; les 5 de
+  `app/models/reglementaire.py` (`reglementations`,
+  `alertes_reglementaires`, `documents_utilisateur`,
+  `procedures_operationnelles`, `faqs`) sont conservées : couche
+  service testée, non exposée en HTTP (pas de routeur dédié —
+  import direct par les services).
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;
