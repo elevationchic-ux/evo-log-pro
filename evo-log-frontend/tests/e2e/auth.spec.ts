@@ -39,7 +39,7 @@ test.describe('Authentication', () => {
   });
 
   test('should login successfully with valid credentials', async ({ page }) => {
-    await login(page, 'admin@evo-log.cm', 'password123');
+    await login(page, 'admin@evo-log.cm', 'admin123');
 
     // Landing domain ~2,2 s puis /dashboard/global
     await page.waitForURL('/dashboard/global', { timeout: 60000 });
@@ -54,7 +54,7 @@ test.describe('Authentication', () => {
   });
 
   test('should logout successfully', async ({ page }) => {
-    await login(page, 'admin@evo-log.cm', 'password123');
+    await login(page, 'admin@evo-log.cm', 'admin123');
     await page.waitForURL('/dashboard/global', { timeout: 60000 });
 
     // Menu profil (aria-haspopup="true") → "Se déconnecter" → /logout → /login
@@ -71,19 +71,19 @@ test.describe('Authentication', () => {
 
 test.describe('Role-Based Access Control', () => {
   test('ADMIN should land on global dashboard', async ({ page }) => {
-    await login(page, 'admin@evo-log.cm', 'password123');
+    await login(page, 'admin@evo-log.cm', 'admin123');
     await page.waitForURL('/dashboard/global', { timeout: 60000 });
     await expect(page).toHaveURL('/dashboard/global');
   });
 
   test('MAGASINIER should land on magasin dashboard', async ({ page }) => {
-    await login(page, 'magasinier@evo-log.cm', 'password123');
+    await login(page, 'magasinier@evo-log.cm', 'admin123');
     await page.waitForURL('/magasin/dashboard', { timeout: 60000 });
     await expect(page).toHaveURL('/magasin/dashboard');
   });
 
   test('CLIENT_B2B should land on client portal', async ({ page }) => {
-    await login(page, 'client@evo-log.cm', 'password123');
+    await login(page, 'client@evo-log.cm', 'admin123');
     await page.waitForURL('/client-portal', { timeout: 60000 });
     await expect(page).toHaveURL('/client-portal');
   });

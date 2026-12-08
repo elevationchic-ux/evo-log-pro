@@ -18,7 +18,7 @@ const PASS = 'input[type="password"]';
 async function loginAdmin(page: any) {
   await page.goto('/login');
   await page.fill(IDENT, 'admin@evo-log.cm');
-  await page.fill(PASS, 'password123');
+  await page.fill(PASS, 'admin123');
   // Enter dans le champ mot de passe : contourne les overlays d'intro qui
   // interceptent le clic (fixed inset-0 z-[100]) sans dépendre du DOM
   await page.press(PASS, 'Enter');
