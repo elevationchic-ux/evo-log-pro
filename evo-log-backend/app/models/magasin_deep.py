@@ -194,6 +194,7 @@ class QualityInspection(Base):
 class StockAlert(Base):
     """Seuils et alertes rupture."""
     __tablename__ = "stock_alerts"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'code_alerte', name='uix_stock_alerts_company_code_alerte'),
     )
@@ -277,6 +278,7 @@ class PackingUnit(Base):
 class StockReturn(Base):
     """Retours et avoirs stock."""
     __tablename__ = "stock_returns"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'numero_retour', name='uix_stock_returns_company_numero_retour'),
     )
@@ -299,6 +301,7 @@ class StockReturn(Base):
 class ConsignmentStock(Base):
     """Stock en consignation."""
     __tablename__ = "consignment_stocks"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_consignment_stocks_company_reference'),
     )
@@ -321,6 +324,7 @@ class ConsignmentStock(Base):
 class StockValuation(Base):
     """Valorisation du stock."""
     __tablename__ = "stock_valuations"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_stock_valuations_company_reference'),
     )

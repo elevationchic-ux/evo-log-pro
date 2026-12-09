@@ -147,6 +147,7 @@ class MouvementParc(Base):
     (ou vehicule) dans une emplacement du parc."""
     __tablename__ = "parc_mouvements"
 
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     id = Column(Integer, primary_key=True, index=True)
     company_id = Column(Integer, ForeignKey('companies.id'), nullable=True, index=True)
     sens = Column(String(10), nullable=False)  # entree / sortie

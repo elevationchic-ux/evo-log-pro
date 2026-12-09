@@ -172,6 +172,7 @@ class Panne(Base):
     """
     __tablename__ = "transport_pannes"
 
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     id = Column(Integer, primary_key=True, index=True)
     company_id = Column(Integer, ForeignKey('companies.id'), nullable=True, index=True)
     reference = Column(String(50), nullable=False, index=True)
@@ -205,6 +206,7 @@ class Atelage(Base):
     """
     __tablename__ = "transport_atelages"
 
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     id = Column(Integer, primary_key=True, index=True)
     company_id = Column(Integer, ForeignKey('companies.id'), nullable=True, index=True)
     camion_id = Column(Integer, ForeignKey('camions.id'), nullable=False, index=True)

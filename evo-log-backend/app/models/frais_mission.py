@@ -9,6 +9,7 @@ from app.core.database import Base
 class FraisMission(Base):
     """Note de frais engagée par un collaborateur"""
     __tablename__ = "frais_missions"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
@@ -46,6 +47,7 @@ class FraisMission(Base):
 class AvanceMission(Base):
     """Demande d'avance de trésorerie avant départ en mission"""
     __tablename__ = "avances_missions"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)

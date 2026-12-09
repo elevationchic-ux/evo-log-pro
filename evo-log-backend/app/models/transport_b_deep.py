@@ -40,6 +40,7 @@ class TransportbPod_statut(str, enum.Enum):
 class TransportbDispatch(Base):
     """Bons de mission / affectation."""
     __tablename__ = "transportb_dispatches"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_transportb_dispatche_company_reference'),
     )
@@ -62,6 +63,7 @@ class TransportbDispatch(Base):
 class TransportbPod(Base):
     """Preuves de livraison (POD)."""
     __tablename__ = "transportb_pods"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_transportb_pods_company_reference'),
     )

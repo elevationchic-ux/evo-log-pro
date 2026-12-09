@@ -39,6 +39,7 @@ class MagasinbGoodsReceipt_statut(str, enum.Enum):
 class MagasinbStockCount(Base):
     """Comptages d'inventaire."""
     __tablename__ = "magasinb_stock_counts"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_magasinb_stock_count_company_reference'),
     )
@@ -61,6 +62,7 @@ class MagasinbStockCount(Base):
 class MagasinbGoodsReceipt(Base):
     """Receptions marchandise."""
     __tablename__ = "magasinb_goods_receipts"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_magasinb_goods_recei_company_reference'),
     )

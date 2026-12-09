@@ -20,6 +20,7 @@ class MouvementType(str, enum.Enum):
 class Stock(Base):
     """Stock/Inventory item model"""
     __tablename__ = "stocks"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'code_article', name='uix_stock_company_code'),
     )
@@ -53,6 +54,7 @@ class Stock(Base):
 class MouvementStock(Base):
     """Stock movement model for tracking inventory changes"""
     __tablename__ = "mouvements_stocks"
+    agency_id = Column(Integer, ForeignKey('agencies.id'), nullable=True, index=True)
     __table_args__ = (
         UniqueConstraint('company_id', 'reference', name='uix_mouvement_company_ref'),
     )

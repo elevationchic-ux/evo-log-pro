@@ -220,7 +220,14 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
   compat API mais n'a plus de consommateur frontend (tenant_enforcement
   scope déjà `Agency.company_id`). Seules les tables dotées d'`agency_id`
   sont filtrées — les modules `*_deep` restent globaux (extension
-  incrémentale possible).
+  incrémentale possible). **Extension mig 133** : `agency_id` ajouté sur
+  les tables transactionnelles magasin/transport prioritaires (stocks,
+  mouvements_stocks, stock_alerts/returns/valuations, consignment_stocks,
+  magasinb_goods_receipts/stock_counts, transportb_dispatches/pods,
+  transport_atelages/pannes, parc_mouvements, frais_missions,
+  avances_missions) — 26 classes scopées agence au total. Les lignes
+  existantes restent `NULL` = partagées ; les nouvelles écritures sont
+  estampillées avec l'agence active.
 - Validation PostgreSQL : environnement local sans serveur PG ni Docker ;
   schéma validé par `create_all` SQLite (986 tables, 0 erreur via
   `import app.main`)
