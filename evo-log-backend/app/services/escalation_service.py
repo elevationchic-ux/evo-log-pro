@@ -250,7 +250,10 @@ def flush_pending_alerts() -> dict:
 
 def _hours_left(esc: Escalation) -> str:
     if esc.deadline_at:
-        delta = esc.deadline_at - _utcnow()
+        # deadline_at est DateTime(timezone=True) : en PostgreSQL la valeur
+        # relue est consciente alors que _utcnow() est naïf — _as_dt nivelle.
+        deadline = _as_dt(esc.deadline_at) or esc.deadline_at
+        delta = deadline - _utcnow()
         h = max(0, int(delta.total_seconds() // 3600))
         return f"{h}h" if h else "<1h"
     return "des que possible"
@@ -365,20 +368,27 @@ async def escalation_scan_loop(interval_seconds: int = 900):
 
     # Laisse l'app finir son startup avant la premiere passe.
     await asyncio.sleep(30)
+
+    def _scan_once():
+        db = SessionLocal()
+        try:
+            res = scan_all(db)
+            db.commit()
+            return res
+        finally:
+            db.close()
+
     while True:
         try:
-            db = SessionLocal()
-            try:
-                res = scan_all(db)
-                db.commit()
-                # Alertes externes (webhook SMS/WhatsApp) hors du thread
-                # event-loop : POST HTTP potentiellement lent.
-                await asyncio.to_thread(flush_pending_alerts)
-                total = sum(r["escalades_creees"] for r in res)
-                if total:
-                    logger.info("Escalades: %d creees sur %d tenants", total, len(res))
-            finally:
-                db.close()
+            # Toute la passe (DB + checkers metier) tourne dans un thread :
+            # les requêtes ne doivent jamais bloquer l'event loop.
+            res = await asyncio.to_thread(_scan_once)
+            # Alertes externes (webhook SMS/WhatsApp) : POST HTTP potentiellement
+            # lent, lui aussi hors de l'event loop.
+            await asyncio.to_thread(flush_pending_alerts)
+            total = sum(r["escalades_creees"] for r in res)
+            if total:
+                logger.info("Escalades: %d creees sur %d tenants", total, len(res))
         except asyncio.CancelledError:
             raise
         except Exception as e:
