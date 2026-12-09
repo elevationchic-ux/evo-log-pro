@@ -70,8 +70,13 @@ async def register(request: Request, user_data: UserCreate, db: Session = Depend
     return db_user
 
 
+# Rate-limit /login : 10/min en exploitation, leve en E2E_MODE (suites
+# Playwright qui enchaînent les logins) — voir app.core.config.Settings.
+_login_rate_limit = limiter.exempt if settings.E2E_MODE else limiter.limit("10/minute")
+
+
 @router.post("/login")
-@limiter.limit("10/minute")
+@_login_rate_limit
 async def login(request: Request, db: Session = Depends(get_db)):
     """Authenticate user and return tokens (supports JSON and form-encoded data, username or email)"""
     content_type = request.headers.get("content-type", "")

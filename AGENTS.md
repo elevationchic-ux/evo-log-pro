@@ -234,7 +234,10 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
   `/metier/calculs`, `/referentiels`, `/outils` + vrai appel calculateur
   congés). Login e2e : `page.press(password, 'Enter')` + fallback clic —
   un overlay d'intro (`fixed inset-0 z-[100]`) intercepte parfois le clic
-  submit. Backend `/auth/login` : rate-limit slowapi 10/min — espacer les
-  runs complets.
+  submit. Backend `/auth/login` : rate-limit slowapi 10/min — lancer le
+  backend avec `E2E_MODE=1` (Settings) pour désactiver le limiteur pendant
+  les suites e2e ; jamais en production.
+  `NEXTAUTH_URL=http://localhost:3000` doit être dans `.env.local` (et le
+  frontend sur le port 3000) sinon `signOut` redirige vers une URL morte.
   Commande : `node node_modules/@playwright/test/cli.js test`
   (channel chrome système — téléchargement chromium impossible).

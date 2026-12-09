@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
  # Desactive la boucle periodique du moteur d'escalades (tests, seeds).
     ESCALATION_SCAN_DISABLED: bool = False
+ # Mode e2e : desactive le rate-limit slowapi de /auth/login (10/min)
+ # pour les suites Playwright. Jamais en production.
+    E2E_MODE: bool = False
     
  # Security
     SECRET_KEY: str = ""
