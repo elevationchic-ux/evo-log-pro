@@ -340,7 +340,10 @@ DOMAINS: Dict[str, Dict] = {
                 "workforce_planning": ["read", "create", "modify"], "org_chart": ["read", "create", "modify"],
                 "skills_matrix": ["read", "create", "modify"], "training": ["read", "create", "modify"],
                 "leave_quota": ["read", "create", "modify"], "hr_reports": ["read", "create", "modify"],
-                "attendance_device": ["read", "create", "modify"], "contract_management": ["read", "create", "modify"]}},
+                "attendance_device": ["read", "create", "modify"], "contract_management": ["read", "create", "modify"],
+ # Delegations / suppleance (routeur delegations.py) : le suppleant herite
+ # des droits granulaires du titulaire pendant la periode (require_perm).
+                "delegation": ["read", "create", "modify"]}},
             "paie": {"label": "Paie & declarations", "sub_modules": {"bulletin": ACTIONS, "declarations_sociales": ["read", "create", "approve", "export"]}},
             "conges": {"label": "Conges & presences", "sub_modules": {"demande": ["read", "create", "approve"], "pointage": ["read", "create"]}},
         },

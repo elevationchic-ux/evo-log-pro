@@ -1326,3 +1326,7 @@ except Exception:
 # Moteur d'escalades generique (policies + dossiers par tenant).
 from app.models.escalation import EscalationPolicy, Escalation
 __all__.extend(["EscalationPolicy", "Escalation"])
+
+# Delegations / suppleance (le suppleant herite des droits du titulaire).
+from app.models.delegation import Delegation
+__all__.extend(["Delegation"])

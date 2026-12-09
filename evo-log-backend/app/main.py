@@ -407,6 +407,11 @@ try:
     safe_include_router(escalations.router, prefix="/api/v1/escalations", tags=["Escalades"])
 except ImportError as e:
     logger.warning(f"Router escalations absent : {e}")
+try:
+    from app.routers.v1 import delegations
+    safe_include_router(delegations.router, prefix="/api/v1", tags=["Delegations"])
+except ImportError as e:
+    logger.warning(f"Router delegations absent : {e}")
 safe_include_router(bill_of_loading.router, prefix="/api/v1/bill-of-loading", tags=["Bill of Loading"])
 safe_include_router(purchase.router, prefix="/api/v1/purchase", tags=["Achats"])
 safe_include_router(parc_purchase_store.requisition_router, prefix="/api/v1/purchase", tags=["Achats - Requisitions"])

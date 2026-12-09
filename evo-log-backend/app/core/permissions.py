@@ -157,17 +157,34 @@ def can(user: User, code: str) -> bool:
 
 
 def require_perm(code: str):
-    """Dependency factory FastAPI imposant le droit granulaire ``code``."""
+    """Dependency factory FastAPI imposant le droit granulaire ``code``.
 
-    def dependency(current_user: User = Depends(get_current_user)) -> User:
+    Repli suppleance : si l'utilisateur ne detient pas ``code``, on verifie
+    qu'il n'est pas suppléant actif d'un titulaire qui le detient
+    (:mod:`app.services.delegation_service`).
+    """
+
+    def dependency(
+        current_user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> User:
         ensure_company_scope(
             current_user,
             getattr(current_user, "company_id", None),
             allow_none=True,)
         if not can(current_user, code):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Droit insuffisant : {code}",)
+            try:
+                from app.services.delegation_service import delegated_can
+                if not delegated_can(db, current_user, code):
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=f"Droit insuffisant : {code}",)
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Droit insuffisant : {code}",)
         return current_user
 
     return dependency
