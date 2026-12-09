@@ -45,11 +45,12 @@ logger = logging.getLogger(__name__)
 startup_errors = []
 heartbeat_task = None
 outbox_pump_task = None
+escalation_task = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan context manager for startup and shutdown events."""
-    global heartbeat_task
+    global heartbeat_task, escalation_task
     
  # Startup
     logger.info("Starting EVO-LOG EM-ERP API...")
@@ -126,6 +127,18 @@ async def lifespan(app: FastAPI):
  # vers le bus temps reel meme si aucun worker Celery n'est actif.
     outbox_pump_task = asyncio.create_task(_outbox_pump_loop())
 
+ # Moteur d'escalades : scan periodique des entites en retard
+ # (policies escalation_policies). Intervalle 15 min, desactive si
+ # ESCALATION_SCAN_DISABLED=1 (tests, seeds).
+    try:
+        from app.services import escalation_service
+        if not settings.ESCALATION_SCAN_DISABLED:
+            escalation_task = asyncio.create_task(
+                escalation_service.escalation_scan_loop())
+            logger.info("Escalade scan loop started (15 min)")
+    except Exception as e:
+        logger.warning(f"Escalade scan loop non demarree: {e}")
+
     yield
     
  # Shutdown: close connections
@@ -145,6 +158,14 @@ async def lifespan(app: FastAPI):
         outbox_pump_task.cancel()
         try:
             await outbox_pump_task
+        except asyncio.CancelledError:
+            pass
+
+ # Stop escalation scan task
+    if escalation_task:
+        escalation_task.cancel()
+        try:
+            await escalation_task
         except asyncio.CancelledError:
             pass
 
@@ -381,6 +402,11 @@ safe_include_router(admin_agency.router, prefix="/api/v1/admin/agencies", tags=[
 safe_include_router(agences.router, prefix="/api/v1/agences", tags=["Agences & succursales"])
 safe_include_router(suppliers.router, prefix="/api/v1/suppliers", tags=["Suppliers"])
 safe_include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"])
+try:
+    from app.routers.v1 import escalations
+    safe_include_router(escalations.router, prefix="/api/v1/escalations", tags=["Escalades"])
+except ImportError as e:
+    logger.warning(f"Router escalations absent : {e}")
 safe_include_router(bill_of_loading.router, prefix="/api/v1/bill-of-loading", tags=["Bill of Loading"])
 safe_include_router(purchase.router, prefix="/api/v1/purchase", tags=["Achats"])
 safe_include_router(parc_purchase_store.requisition_router, prefix="/api/v1/purchase", tags=["Achats - Requisitions"])

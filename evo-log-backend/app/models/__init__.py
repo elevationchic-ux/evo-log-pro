@@ -1322,3 +1322,7 @@ try:
 except Exception:
     pass
 # </departement_d5>
+
+# Moteur d'escalades generique (policies + dossiers par tenant).
+from app.models.escalation import EscalationPolicy, Escalation
+__all__.extend(["EscalationPolicy", "Escalation"])

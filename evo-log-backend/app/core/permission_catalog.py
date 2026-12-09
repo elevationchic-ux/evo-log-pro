@@ -413,6 +413,20 @@ DOMAINS: Dict[str, Dict] = {
                 "scorecard": ["read", "create", "modify"], "scheduled_report": ["read", "create", "modify"], "report_template": ["read", "create", "modify"], "data_export": ["read", "create", "modify"], "ad_hoc_query": ["read", "create", "modify"], "olap_cube": ["read", "create", "modify"]}},
         },
     },
+ # Escalades transverses (moteur generique app/services/escalation_service).
+ # Le module est declare shared (DEFAULT_SHARED_MODULES) : tout utilisateur
+ # authentifie lit les dossiers le concernant ; la GESTION (policies, scan)
+ # est de plus gatee par role_level <= 2 dans le routeur.
+    "escalades": {
+        "label": "Escalades & suivi des actions en retard",
+        "modules": {
+            "escalades": {"label": "Escalades", "sub_modules": {
+                "politiques": ACTIONS,
+                "dossiers": ["read", "modify"],
+                "scan": ["create"],
+            }},
+        },
+    },
 }
 
 # Roles metier granulaires (systemes, company_id=NULL). Chaque entree:

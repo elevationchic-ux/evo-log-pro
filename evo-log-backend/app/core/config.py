@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     
  # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
+ # Desactive la boucle periodique du moteur d'escalades (tests, seeds).
+    ESCALATION_SCAN_DISABLED: bool = False
     
  # Security
     SECRET_KEY: str = ""

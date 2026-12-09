@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 # remain visible to every tenant (e.g. ``roles``: NULL = system-wide role per
 # app.models.user.Role). For these, the SELECT predicate is
 # ``company_id = :cid OR company_id IS NULL`` instead of strict equality.
-_TENANT_NULL_SHARED_TABLES = frozenset({"roles"})
+_TENANT_NULL_SHARED_TABLES = frozenset({"roles", "escalation_policies"})
 
 
 def _is_null_shared(cls) -> bool:

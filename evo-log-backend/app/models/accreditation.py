@@ -105,4 +105,5 @@ DEFAULT_SHARED_MODULES = [
     ("notifications", "Centre de notifications"),
     ("documents-partages", "Documents communs de l'entreprise"),
     ("annuaire", "Annuaire interne des collaborateurs"),
+    ("escalades", "Escalades & suivi des actions en retard (dossiers visibles par role cible)"),
 ]
