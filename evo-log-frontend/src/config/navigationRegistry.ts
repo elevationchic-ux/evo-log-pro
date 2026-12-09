@@ -5,7 +5,7 @@
 
 import {
   Anchor, Ship, Compass, Navigation, MapPin, Globe,
-  Truck, Fuel, Package, Boxes, Warehouse, ArrowUpDown,
+  Truck, Fuel, Package, Boxes, Warehouse, ArrowUpDown, ArrowUpCircle,
   DollarSign, CreditCard, Receipt, Calculator, TrendingUp, Banknote,
   ShieldAlert, Shield, Users, UserCheck, Crown, Tag, Building, Landmark,
   Settings, Wrench, Activity, Zap, Clock, Calendar, ClipboardList,
@@ -2667,6 +2667,14 @@ export const NAVIGATION_REGISTRY: Record<string, ModuleNavConfig> = {
         icon: Shield,
         description: 'RGPD, facturation électronique, clés API, bourse de fret, jumeau numérique, éco-conduite',
         businessProcess: 'Conformité transverse'
+      },
+      {
+        label: 'Escalades',
+        path: '/escalades',
+        icon: ArrowUpCircle,
+        badge: 'Live',
+        description: 'Actions en retard escaladées par domaine : tickets, maintenance, congés, accidents',
+        businessProcess: 'Pilotage transverse'
       },
     ]
   },
