@@ -12,7 +12,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.permissions import require_perm
 from app.core.security import get_current_user
 from app.models.escalation import Escalation, EscalationPolicy
 from app.models.user import User
@@ -158,8 +157,10 @@ def update_policy(
     current_user: User = Depends(_require_manager),
 ):
     pol = db.query(EscalationPolicy).filter(EscalationPolicy.id == policy_id).first()
-    if not pol or (pol.company_id is not None and pol.company_id != current_user.company_id
-                   and not current_user.is_superuser):
+    # company_id NULL = policy GLOBALE (tous tenants) : superuser uniquement.
+    if not pol or (pol.company_id is None and not current_user.is_superuser) \
+            or (pol.company_id is not None and pol.company_id != current_user.company_id
+                and not current_user.is_superuser):
         raise HTTPException(status_code=404, detail="Policy introuvable")
     pol.domaine = payload.domaine
     pol.libelle = payload.libelle
@@ -179,8 +180,9 @@ def delete_policy(
     current_user: User = Depends(_require_manager),
 ):
     pol = db.query(EscalationPolicy).filter(EscalationPolicy.id == policy_id).first()
-    if not pol or (pol.company_id is not None and pol.company_id != current_user.company_id
-                   and not current_user.is_superuser):
+    if not pol or (pol.company_id is None and not current_user.is_superuser) \
+            or (pol.company_id is not None and pol.company_id != current_user.company_id
+                and not current_user.is_superuser):
         raise HTTPException(status_code=404, detail="Policy introuvable")
     db.delete(pol)
     db.commit()
@@ -236,16 +238,24 @@ def resume(
     return {"ouvertes": total, "par_domaine": {d: c for d, c in rows}}
 
 
+# NB : les codes escalades.* sont catalogues mais volontairement NON
+# accordes aux roles (0 grant) — la gestion passe par _require_manager
+# (role_level <= 2), coherent avec /policies et /scan. Un require_perm
+# ici ouvrirait un trou : le module etant shared, le fallback
+# can_access_module laisserait passer tout authentifie sans codes
+# granulaires, et refuserait les managers granulaires.
 @router.post("/{escalation_id}/prendre-en-charge", response_model=EscalationOut)
 def prendre_en_charge(
     escalation_id: int,
     payload: EscalationActionIn,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_perm("escalades.dossiers.modify")),
+    current_user: User = Depends(_require_manager),
 ):
     esc = db.query(Escalation).filter(Escalation.id == escalation_id).first()
     if not esc:
         raise HTTPException(status_code=404, detail="Escalade introuvable")
+    if esc.statut == "resolue":
+        raise HTTPException(status_code=409, detail="Escalade deja resolue")
     esc.statut = "prise_en_charge"
     esc.assigne_a = current_user.id
     if payload.commentaire:
@@ -260,11 +270,13 @@ def resoudre(
     escalation_id: int,
     payload: EscalationActionIn,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_perm("escalades.dossiers.modify")),
+    current_user: User = Depends(_require_manager),
 ):
     esc = db.query(Escalation).filter(Escalation.id == escalation_id).first()
     if not esc:
         raise HTTPException(status_code=404, detail="Escalade introuvable")
+    if esc.statut == "resolue":
+        return esc  # idempotent : re-resoudre ne reecrit pas l'historique
     esc.statut = "resolue"
     esc.resolved_at = datetime.utcnow()
     esc.resolved_by = current_user.id

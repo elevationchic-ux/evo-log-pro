@@ -404,7 +404,7 @@ safe_include_router(suppliers.router, prefix="/api/v1/suppliers", tags=["Supplie
 safe_include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"])
 try:
     from app.routers.v1 import escalations
-    safe_include_router(escalations.router, prefix="/api/v1/escalations", tags=["Escalades"])
+    safe_include_router(escalations.router, prefix="/api/v1/escalades", tags=["Escalades"])
 except ImportError as e:
     logger.warning(f"Router escalations absent : {e}")
 try:

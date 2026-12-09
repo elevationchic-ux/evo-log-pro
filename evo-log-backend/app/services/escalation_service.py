@@ -12,7 +12,7 @@ niveau) garantit qu'un rejeu de scan ne duplique jamais une escalade.
 
 Le scan tourne :
 - en tache de fond periodique (``escalation_scan_loop`` dans app.main)
-- a la demande via ``POST /api/v1/escalations/scan``
+- a la demande via ``POST /api/v1/escalades/scan``
 """
 from __future__ import annotations
 
