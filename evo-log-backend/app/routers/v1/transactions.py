@@ -100,7 +100,7 @@ async def get_transaction_stats(
     """Statistiques financières globales des encaissements"""
     total_tx = db.query(func.count(Paiement.id)).scalar() or 0
     total_encaisse = db.query(func.sum(Paiement.montant)).filter(
-        Paiement.statut == PaiementStatus.VALIDE
+        Paiement.statut == PaiementStatus.CONFIRME
     ).scalar() or 0
     en_attente = db.query(func.sum(Paiement.montant)).filter(
         Paiement.statut == PaiementStatus.EN_ATTENTE
@@ -233,7 +233,7 @@ async def reconcile_transaction(
     if not p:
         raise HTTPException(status_code=404, detail=f"Transaction #{id} non trouvée")
 
-    p.statut = PaiementStatus.VALIDE
+    p.statut = PaiementStatus.CONFIRME
 
  # Génération d'une écriture comptable
     ecriture = EcritureComptable(

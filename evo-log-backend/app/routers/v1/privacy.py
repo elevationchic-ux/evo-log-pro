@@ -80,11 +80,11 @@ def export_user_data(
             "email": current_user.email,
             "username": current_user.username,
             "full_name": current_user.full_name,
-            "telephone": current_user.telephone,
-            "departement": current_user.departement,
-            "agency_id": current_user.agency_id,
-            "organization_id": current_user.organization_id,
-            "roles": [r.code for r in (current_user.roles or [])]
+            "phone": getattr(current_user, "phone", None),
+            "department_id": getattr(current_user, "department_id", None),
+            "agency_id": getattr(current_user, "agency_id", None),
+            "organization_id": getattr(current_user, "organization_id", None),
+            "roles": [r.name for r in (current_user.roles or [])]
         }
     }
 

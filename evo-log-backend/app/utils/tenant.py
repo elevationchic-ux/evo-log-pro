@@ -5,6 +5,24 @@ from app.database import get_db
 from app.models.organization import Organization
 from app.models.user import User
 from app.utils.rbac import get_current_user
+from app.core.tenant_access import _normalize_modules
+
+_WILDCARDS = {"*", "all"}
+
+
+def _is_platform_admin(user: User) -> bool:
+    return bool(getattr(user, "is_superuser", False)) or getattr(
+        user, "effective_role_level", getattr(user, "role_level", 99)
+    ) == 0
+
+
+def _modules_grant(modules, module_key: str) -> bool:
+    """Whitelist : ''/non configure = pas de restriction (convention
+    can_access_module) ; '*' ou 'all' = tout ; sinon appartenance."""
+    norm = _normalize_modules(modules)
+    if not norm:
+        return True
+    return bool(norm & _WILDCARDS) or module_key in norm
 
 class TenantContext:
     def __init__(self, organization: Optional[Organization], user: User):
@@ -23,7 +41,7 @@ async def get_current_tenant_context(
     """
     header_tenant_id = request.headers.get("X-Organization-ID")
     
-    if (getattr(current_user, "is_superuser", False) or getattr(current_user, "role_level", 99) == 0) and header_tenant_id:
+    if _is_platform_admin(current_user) and header_tenant_id:
         try:
             tenant_id = int(header_tenant_id)
             org = db.query(Organization).filter(Organization.id == tenant_id).first()
@@ -38,7 +56,7 @@ async def get_current_tenant_context(
 
  # Standard user: use user's assigned organization
     if not current_user.organization_id:
-        if (getattr(current_user, "is_superuser", False) or getattr(current_user, "role_level", 99) == 0):
+        if _is_platform_admin(current_user):
  # Superadmin without explicit organization header context
             return TenantContext(organization=None, user=current_user)
         
@@ -73,29 +91,26 @@ def require_module_access(module_name: str):
         user = context.user
         org = context.organization
 
-        if (getattr(user, "is_superuser", False) or getattr(user, "role_level", 99) == 0):
+        if _is_platform_admin(user):
             return context
 
  # Layer 1 Check (Organization Level)
+        module_key = str(module_name).strip().lower()
         if org and org.allowed_modules is not None:
-            if module_name not in org.allowed_modules and "*" not in org.allowed_modules:
+            org_modules = _normalize_modules(org.allowed_modules)
+            if org_modules and not (org_modules & _WILDCARDS) and module_key not in org_modules:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail=f"Module '{module_name}' is not enabled for your Organization subscription plan."
                 )
 
- # Layer 2 Check (User RBAC Level)
-        user_modules = user.modules_allowed or []
-        if "*" in user_modules or module_name in user_modules:
-            return context
-
- # Check user roles
-        role_modules = []
+ # Layer 2 Check (User RBAC Level) — User n'a pas de colonne
+ # modules_allowed (elle vit sur Role) : union des grants user+roles.
+        granted = _normalize_modules(getattr(user, "modules_allowed", None))
         for role in (user.roles or []):
-            if role.modules_allowed:
-                role_modules.extend(role.modules_allowed)
-        
-        if "*" in role_modules or module_name in role_modules:
+            granted |= _normalize_modules(getattr(role, "modules_allowed", None))
+
+        if not granted or granted & _WILDCARDS or module_key in granted:
             return context
 
         raise HTTPException(

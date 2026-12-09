@@ -61,3 +61,42 @@ class ChauffeurService:
             "seuil_min": repos_min_minutes,
             "alerte": max_pause < repos_min_minutes,
         }
+
+    @staticmethod
+    def repos_insuffisants_jour(
+        db: Session, jour: date = None, repos_min_minutes: int = 45
+    ) -> Dict[str, Any]:
+        """Balayage transverse : tous les chauffeurs ayant au moins un
+        arret ou une conduite enregistres sont evalues pour le jour donne
+        (defaut : aujourd'hui). Aucun chauffeur invente — seuls ceux
+        presents dans les donnees reelles sont rapportes."""
+        jour = jour or date.today()
+        noms = {
+            row[0]
+            for row in db.query(ChfRestBreak.chauffeur)
+            .filter(
+                ChfRestBreak.is_active.is_(True),
+                ChfRestBreak.chauffeur.isnot(None),
+            )
+            .distinct()
+        }
+        noms |= {
+            row[0]
+            for row in db.query(ChfDrivingTimeRecord.chauffeur)
+            .filter(
+                ChfDrivingTimeRecord.is_active.is_(True),
+                ChfDrivingTimeRecord.chauffeur.isnot(None),
+            )
+            .distinct()
+        }
+        details = [
+            ChauffeurService.repos_insuffisants(db, c, jour, repos_min_minutes)
+            for c in sorted(noms)
+        ]
+        return {
+            "date": str(jour),
+            "seuil_min": repos_min_minutes,
+            "chauffeurs_evalues": len(details),
+            "insuffisants": [d for d in details if d.get("alerte")],
+            "details": details,
+        }

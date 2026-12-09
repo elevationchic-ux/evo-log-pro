@@ -399,7 +399,7 @@ def transport_repos(
     db: Session = Depends(get_db),
     current: User = Depends(require_perm("transport.dispatch.read")),
 ) -> Dict[str, Any]:
-    return ChauffeurService.repos_insuffisants(db)
+    return ChauffeurService.repos_insuffisants_jour(db)
 
 
 @router.get("/douane/declarations-attente", summary="Declarations douanieres en attente")

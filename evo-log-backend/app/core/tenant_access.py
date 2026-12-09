@@ -24,6 +24,14 @@ def scope_query(query, model: Type, user: User, *, include_department: bool = Tr
     return query
 
 
+def _split_module_tokens(value: str) -> Iterable[str]:
+    """Accepte 'a,b' (CSV historique) et 'a' — un token = un module."""
+    for part in str(value).split(","):
+        token = part.strip().lower()
+        if token:
+            yield token
+
+
 def _normalize_modules(raw) -> Set[str]:
     if raw in (None, "", []):
         return set()
@@ -31,14 +39,17 @@ def _normalize_modules(raw) -> Set[str]:
         try:
             values = json.loads(raw)
         except json.JSONDecodeError:
-            return {raw.strip()}
+            values = raw
     else:
         values = raw
 
     if isinstance(values, str):
-        return {values.strip()}
+        return set(_split_module_tokens(values))
     if isinstance(values, Iterable):
-        return {str(item).strip().lower() for item in values if str(item).strip()}
+        tokens: Set[str] = set()
+        for item in values:
+            tokens.update(_split_module_tokens(item))
+        return tokens
     return set()
 
 
@@ -65,6 +76,8 @@ def can_access_module(user: Optional[User], module_name: str) -> bool:
 
     module_key = str(module_name).strip().lower()
     if not allowed_modules:
+        return True
+    if allowed_modules & {"*", "all"}:
         return True
     return module_key in allowed_modules
 

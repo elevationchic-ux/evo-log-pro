@@ -510,7 +510,10 @@ def get_user_rooms(
     out = []
     for r in rooms:
         creator_name = r.created_by.full_name if r.created_by else "Système EVO-LOG"
-        active_call = _SIGNALING.get_call(current_user.company_id, r.room_uuid) is not None
+        try:
+            active_call = _SIGNALING.get_call(current_user.company_id, r.room_uuid) is not None
+        except RuntimeError:
+            active_call = False
 
         members_list = []
         for m in r.members:
@@ -865,7 +868,10 @@ def get_call_status(
 ):
     """Returns whether there is an ongoing video call in this room."""
     _get_accessible_room(db, room_uuid, current_user)
-    call_state = _SIGNALING.get_call(current_user.company_id, room_uuid)
+    try:
+        call_state = _SIGNALING.get_call(current_user.company_id, room_uuid)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     return {
         "room_uuid": room_uuid,
         "active": call_state is not None,
