@@ -53,8 +53,11 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   (`iter_permission_rows()`), sinon 403 pour tout tenant seedé.
   **Dette résolue** : les 113 codes orphelins reports/dashboard/
   departments/communication ont été catalogués + grants (mig 122) ;
-  restent 60 codes `admin.*`/`superadmin.*` hors catalogue,
-  volontairement réservés au bypass level 0/1 (admin plateforme).
+  les 60 codes `admin.*`/`superadmin.*` sont désormais catalogués dans le
+  domaine `plateforme` (sous-modules admin/superadmin) et matérialisés en
+  table `permissions` (mig 131) — aucun grant métier, réservés au bypass
+  level 0/1 (admin plateforme). `admin.support_ticket.*` est un motif de
+  grant wildcard (ROLE_GRANTS), pas un code requis.
   Routeurs déjà granularisés :
   acquisition, agences, audit, fiscalite_cameroun, rh_avance, maintenance(+_gmao_avance),
   acconage, frais_missions, marketplace, magasin_wms_avance, magasin_store.
