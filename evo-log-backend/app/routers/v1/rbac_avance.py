@@ -110,6 +110,67 @@ def list_roles(
     return RBACService.get_all_roles(db, company_id)
 
 
+# ── Revue d'acces periodique (audit trimestriel) ──────────────────────────────
+@router.get("/access-review", summary="Utilisateurs x permissions effectives (revue d'acces)")
+def access_review(
+    company_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current: User = Depends(require_min_role_level(1)),):
+    """Etat des lieux RBAC pour un tenant : chaque utilisateur actif avec ses
+    roles, son niveau effectif et l'union de ses codes de permission
+    (roles + accréditations valides). Les delegations sont une inheritance
+    temporaire et ne sont PAS incluses dans les codes — voir /delegations.
+
+    SuperAdmin : ``company_id`` optionnel (absent = tous les tenants).
+    Admin entreprise : toujours epingle a sa propre entreprise.
+    """
+    if current.is_superuser:
+        cid = company_id
+    else:
+        cid = current.company_id
+        if company_id and company_id != cid:
+            raise HTTPException(status_code=403, detail="Acces reserve a votre entreprise")
+
+    from app.core.permissions import load_effective_permissions
+    from app.services import delegation_service
+
+    q = db.query(User).filter(User.is_active.is_(True))
+    if cid:
+        q = q.filter(User.company_id == cid)
+    users = q.order_by(User.username).all()
+
+    today_delegations = delegation_service.active_delegations(db)
+    deleg_by_suppleant = {}
+    for d in today_delegations:
+        deleg_by_suppleant.setdefault(d.suppleant_id, []).append(d.titulaire_id)
+
+    rows = []
+    for u in users:
+        codes = sorted(load_effective_permissions(u))
+        rows.append({
+            "id": u.id,
+            "username": u.username,
+            "email": u.email,
+            "full_name": u.full_name,
+            "company_id": u.company_id,
+            "role_level": u.role_level,
+            "effective_role_level": u.effective_role_level,
+            "is_superuser": bool(u.is_superuser),
+            "roles": sorted({r.name for r in (u.roles or [])}),
+            "permissions": codes,
+            "nb_permissions": len(codes),
+            # Titulaires que cet utilisateur supplée aujourd'hui (heritage
+            # temporaire effectif via require_perm — a verifier a la revue).
+            "supplee_actuellement": deleg_by_suppleant.get(u.id, []),
+        })
+    return {
+        "company_id": cid,
+        "perimetre": "tous tenants" if cid is None else f"company_id={cid}",
+        "total_utilisateurs": len(rows),
+        "utilisateurs": rows,
+    }
+
+
 # ── Permissions ───────────────────────────────────────────────────────────────
 @router.post("/permissions/check", response_model=PermissionCheckResponse, summary="Verifier si un utilisateur a une permission")
 def check_permission(
