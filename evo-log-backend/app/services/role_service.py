@@ -176,7 +176,8 @@ class RoleService:
                 raise PermissionError("Utilisateur hors du périmètre de l'entreprise")
             if role.company_id not in (None, actor.company_id):
                 raise PermissionError("Rôle hors du périmètre de l'entreprise")
-            if role.is_system and role.level <= actor.role_level:
+            if role.is_system and role.level <= getattr(
+                    actor, "effective_role_level", actor.role_level):
                 raise PermissionError("Impossible d'attribuer un rôle de niveau supérieur")
         
  # Check if already assigned
@@ -231,7 +232,8 @@ class RoleService:
         if actor and not actor.is_superuser:
             if role.is_system or role.company_id != actor.company_id:
                 raise PermissionError("Rôle hors du périmètre de l'entreprise")
-            if role.level <= actor.role_level:
+            if role.level <= getattr(
+                    actor, "effective_role_level", actor.role_level):
                 raise PermissionError("Impossible de modifier un rôle de niveau supérieur")
         
         role.modules_allowed = json.dumps(modules_allowed)

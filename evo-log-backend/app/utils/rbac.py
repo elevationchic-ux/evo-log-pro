@@ -30,6 +30,14 @@ def _is_superadmin(user: User) -> bool:
     return bool(getattr(user, "is_superuser", False)) or getattr(user, "role_level", 99) == LEVEL_SUPERADMIN
 
 
+def _eff_level(user) -> int:
+    """Niveau effectif avec repli ``role_level`` (objets factices des tests)."""
+    level = getattr(user, "effective_role_level", None)
+    if level is None:
+        level = getattr(user, "role_level", 99)
+    return level
+
+
 def require_role(roles: List[str]) -> Callable:
     """Dependency factory enforcing that the user holds one of ``roles``.
 
@@ -45,7 +53,7 @@ def require_role(roles: List[str]) -> Callable:
         if user_roles & wanted:
             return current_user
  # allow matching by role_level encoded as string
-        if str(getattr(current_user, "role_level", None)) in wanted:
+        if str(_eff_level(current_user)) in wanted:
             return current_user
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -76,7 +84,7 @@ def require_company_admin(current_user: User = Depends(get_current_user)) -> Use
     """
     if _is_superadmin(current_user):
         return current_user
-    level = getattr(current_user, "role_level", 99)
+    level = _eff_level(current_user)
     if level <= LEVEL_COMPANY_ADMIN and getattr(current_user, "company_id", None):
         return current_user
     raise HTTPException(
@@ -100,7 +108,7 @@ def require_department_head(current_user: User = Depends(get_current_user)) -> U
     """
     if _is_superadmin(current_user):
         return current_user
-    level = getattr(current_user, "role_level", 99)
+    level = _eff_level(current_user)
     if level <= LEVEL_COMPANY_ADMIN:
         if not getattr(current_user, "company_id", None):
             raise HTTPException(
@@ -128,7 +136,7 @@ def require_min_role_level(max_level: int) -> Callable:
     def dependency(current_user: User = Depends(get_current_user)) -> User:
         if _is_superadmin(current_user):
             return current_user
-        if getattr(current_user, "role_level", 99) <= max_level:
+        if _eff_level(current_user) <= max_level:
             return current_user
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

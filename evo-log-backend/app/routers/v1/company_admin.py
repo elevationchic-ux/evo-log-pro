@@ -234,7 +234,7 @@ def create_member(
 
  # Anti-escalade: un admin entreprise ne peut pas creer un niveau superieur
  # au sien. Le CADC (level 0) passe sans restriction.
-    own_level = getattr(current, "role_level", 99)
+    own_level = getattr(current, "effective_role_level", current.role_level)
     if own_level != 0 and payload.role_level < own_level:
         raise HTTPException(
             status_code=403,

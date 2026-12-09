@@ -34,7 +34,7 @@ def creer_role(
     current_user: User = Depends(get_current_user)
 ):
     """Create a role"""
-    if current_user.role_level > 1:
+    if getattr(current_user, "effective_role_level", current_user.role_level) > 1:
         raise HTTPException(status_code=403, detail="Admin Entreprise required")
     if not current_user.is_superuser and (
         not current_user.company_id
@@ -73,7 +73,7 @@ def mettre_a_jour_modules_role(
     current_user: User = Depends(get_current_user)
 ):
     """Update allowed modules for a role"""
-    if current_user.role_level > 1:
+    if getattr(current_user, "effective_role_level", current_user.role_level) > 1:
         raise HTTPException(status_code=403, detail="Admin Entreprise required")
     
     try:
@@ -92,7 +92,7 @@ def assigner_role_user(
     current_user: User = Depends(get_current_user)
 ):
     """Assign role to user"""
-    if current_user.role_level > 1:
+    if getattr(current_user, "effective_role_level", current_user.role_level) > 1:
         raise HTTPException(status_code=403, detail="Admin Entreprise required")
     
     try:
@@ -114,7 +114,7 @@ def retirer_role_user(
     current_user: User = Depends(get_current_user)
 ):
     """Remove role from user"""
-    if current_user.role_level > 1:
+    if getattr(current_user, "effective_role_level", current_user.role_level) > 1:
         raise HTTPException(status_code=403, detail="Admin Entreprise required")
     
     try:

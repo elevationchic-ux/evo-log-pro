@@ -51,7 +51,26 @@ class User(Base):
     company_id = Column(Integer, ForeignKey('companies.id'))
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True)
     department_id = Column(Integer, ForeignKey('departments.id'))
-    role_level = Column(Integer, default=3)  # 0=SuperAdmin, 1=AdminEntreprise, 2=ChefDept, 3=User
+ # Rang hierarchique saisi a la creation (0=SuperAdmin, 1=AdminEntreprise,
+ # 2=ChefDept, 3=User). Ce n'est PAS la seule source d'autorite : voir
+ # ``effective_role_level`` qui fusionne ce rang avec ``Role.level``.
+    role_level = Column(Integer, default=3)
+
+    @property
+    def effective_role_level(self) -> int:
+        """Niveau d'autorite effectif : ``min(role_level, niveaux des roles)``.
+
+        Un role peut seulement ELEVER l'autorite, jamais la reduire : un
+        utilisateur de rang 3 portant un role de niveau 1 (ex. ADMIN) obtient
+        les pouvoirs de niveau 1 ; un chef de departement (rang 2) ne perd
+        pas ses pouvoirs en ne portant que des roles metier de niveau 3.
+        Les roles de niveau 0 (SUPER_ADMIN, CADC) remontent aussi a 0.
+        """
+        level = self.role_level if self.role_level is not None else 99
+        for role in (self.roles or []):
+            if role.level is not None and role.level < level:
+                level = role.level
+        return level
     is_b2b = Column(Boolean, default=False)  # B2B portal user
     b2b_portal_id = Column(Integer, ForeignKey('b2b_portals.id'))
     

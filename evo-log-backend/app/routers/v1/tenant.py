@@ -358,7 +358,7 @@ def creer_department(
 ):
     """Create a department (Admin Entreprise)"""
  # Check if user is admin of the company
-    if current_user.role_level > 1:
+    if getattr(current_user, "effective_role_level", current_user.role_level) > 1:
         raise HTTPException(status_code=403, detail="Admin Entreprise required")
     
     return DepartmentService.creer_department(
@@ -388,7 +388,7 @@ def personnaliser_portal(
     current_user: User = Depends(get_current_user)
 ):
     """Customize B2B portal"""
-    if current_user.role_level > 1:
+    if getattr(current_user, "effective_role_level", current_user.role_level) > 1:
         raise HTTPException(status_code=403, detail="Admin Entreprise required")
     
     return B2BPortalService.personnaliser_portal(

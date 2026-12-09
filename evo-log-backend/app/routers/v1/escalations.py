@@ -85,7 +85,8 @@ def _require_manager(current_user: User = Depends(get_current_user)) -> User:
     """Gestion des escalades : niveau <= 2 (chef de departement+) ou superuser."""
     if getattr(current_user, "is_superuser", False):
         return current_user
-    if getattr(current_user, "role_level", 99) <= 2:
+    if getattr(current_user, "effective_role_level",
+               getattr(current_user, "role_level", 99)) <= 2:
         return current_user
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                         detail="Gestion des escalades reservee aux managers")
@@ -94,7 +95,8 @@ def _require_manager(current_user: User = Depends(get_current_user)) -> User:
 def _esc_scope_query(db: Session, user: User):
     """Level 3 : uniquement les escalades dont le role_cible est le sien."""
     q = db.query(Escalation)
-    level = getattr(user, "role_level", 99)
+    level = getattr(user, "effective_role_level",
+                    getattr(user, "role_level", 99))
     if level >= 3 and not getattr(user, "is_superuser", False):
         roles = [r.name for r in (user.roles or [])]
         if roles:

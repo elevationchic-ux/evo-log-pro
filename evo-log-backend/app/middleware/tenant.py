@@ -107,7 +107,7 @@ class TenantSecurity:
     @staticmethod
     def check_company_admin(user: User, company_id: int):
         """Check if user is Admin of the company"""
-        if user.role_level > 1:
+        if getattr(user, "effective_role_level", user.role_level) > 1:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Admin Entreprise required"
@@ -121,7 +121,7 @@ class TenantSecurity:
     @staticmethod
     def check_department_manager(user: User, department_id: int):
         """Check if user is manager of the department"""
-        if user.role_level > 2:
+        if getattr(user, "effective_role_level", user.role_level) > 2:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Chef Département required"

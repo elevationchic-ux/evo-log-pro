@@ -40,6 +40,17 @@ from app.models.user import User
 # Niveaux disposant d'un bypass total de la granularite.
 _BYPASS_LEVELS = {0, 1}
 
+
+def _eff_level(user) -> int:
+    """Niveau effectif (role_level fusionne avec Role.level) avec repli.
+
+    Tolere les objets factices des tests (SimpleNamespace sans la propriete).
+    """
+    level = getattr(user, "effective_role_level", None)
+    if level is None:
+        level = getattr(user, "role_level", 99)
+    return level
+
 _SEP = "."
 
 
@@ -129,7 +140,7 @@ def can(user: User, code: str) -> bool:
         return False
     if getattr(user, "is_superuser", False):
         return True
-    level = getattr(user, "role_level", 99)
+    level = _eff_level(user)
     if level in _BYPASS_LEVELS:
         return True
 
@@ -193,7 +204,7 @@ def visible_user_ids(db: Session, user: User) -> Optional[Set[int]]:
         return set()
     if getattr(user, "is_superuser", False):
         return None
-    level = getattr(user, "role_level", 99)
+    level = _eff_level(user)
     if level in _BYPASS_LEVELS:
         return None
 
@@ -202,6 +213,9 @@ def visible_user_ids(db: Session, user: User) -> Optional[Set[int]]:
         forced = _scope_from_accreditations(user)
         if forced is not None:
             return forced
+        # Perimetre par rang stocke (role_level) : un utilisateur eleve a
+        # level 2 via un role reste visible comme subordonne tant que son
+        # rang n'est pas eleve — approximation SQL documentee.
         q = db.query(UserModel.id).filter(UserModel.role_level >= 2)
         if user.department_id:
             q = q.filter(UserModel.department_id == user.department_id)
