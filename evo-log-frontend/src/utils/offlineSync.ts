@@ -26,6 +26,7 @@ export type OfflineOpType =
   | 'EPOD_SIGNATURE'
   | 'QHSE_INCIDENT'
   | 'POINTAGE_CHAUFFEUR'
+  | 'POINTAGE_RH'
   | 'PANNE_VEHICULE'
   | 'GENERIC_POST';
 
@@ -335,6 +336,27 @@ export function queuePanneVehicule(
     type: 'PANNE_VEHICULE',
     endpoint: '/api/v1/transport/pannes',
     payload: data,
+    ...context,
+  });
+}
+
+// Les endpoints RH /pointage/* recoivent leurs donnees en PARAMETRES DE
+// REQUETE (date_pointage, heure_arrivee/heure_depart), pas en corps JSON.
+// La file rejoue `POST {base}{endpoint}` tel quel : on embarque donc la
+// query string directement dans `endpoint`, le corps restant vide.
+export function queuePointage(
+  data: { sens: 'arrivee' | 'depart'; date_pointage: string; heure: string },
+  context: { company_id: number; user_id: string }
+) {
+  const paramHeure = data.sens === 'arrivee' ? 'heure_arrivee' : 'heure_depart';
+  const qs = new URLSearchParams({
+    date_pointage: data.date_pointage,
+    [paramHeure]: data.heure,
+  }).toString();
+  return enqueueOperation({
+    type: 'POINTAGE_RH',
+    endpoint: `/api/v1/rh/pointage/${data.sens}?${qs}`,
+    payload: {},
     ...context,
   });
 }

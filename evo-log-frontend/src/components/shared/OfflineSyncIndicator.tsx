@@ -126,6 +126,7 @@ export default function OfflineSyncIndicator({ baseUrl = '', companyId }: Offlin
       QHSE_INCIDENT: `⚠️ ${t.offline.typeQhse}`,
       PANNE_VEHICULE: `🔧 ${t.offline.typeBreakdown}`,
       POINTAGE_CHAUFFEUR: `📍 ${t.offline.typeCheckin}`,
+      POINTAGE_RH: `🕐 ${t.offline.typeCheckin}`,
       GENERIC_POST: `📤 ${t.offline.typeSubmit}`,
     };
     return labels[type] || type;

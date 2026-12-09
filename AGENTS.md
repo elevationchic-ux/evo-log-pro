@@ -95,6 +95,14 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   de faux succès). Délégations : `app/services/delegation_service.py` +
   `/api/v1/delegations` — le suppléant hérite des droits granulaires du
   titulaire (`require_perm` repli), migration 132.
+- **Hors-ligne** : outbox IndexedDB `src/utils/offlineSync.ts` (FIFO,
+  retry 3× backoff, rejeu auto au `online`) + service worker
+  `public/sw.js` + indicateur header + page `/offline`. Types :
+  carburant, e-POD, incident QHSE, panne, pointage. Le pointage RH
+  (`/portail-employe?tab=pointage`) passe ses données en QUERY STRING —
+  `queuePointage` embarque la query dans `endpoint` ; un refus HTTP
+  (4xx/5xx avec réponse) n'est JAMAIS mis en file (pas de doublon),
+  seule l'absence de réponse réseau déclenche la file.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;
   les taux CNPS/IRGM sont des barèmes simplifiés à valider par expert.
 - **Migrations** : `sa.func.now()` (pas `sa.text('now()')`), idempotentes,

@@ -647,6 +647,16 @@ export const portailRHAPI = {
     apiClient.get(`/api/v1/rh/portail/documents/${documentId}/fichier`, { responseType: 'blob' }),
   telechargerAttestationTravail: () =>
     apiClient.get('/api/v1/rh/portail/documents/attestation-travail', { responseType: 'blob' }),
+ // Pointage arrivee/depart (TempsTravailService): les donnees passent en
+ // PARAMETRES DE REQUETE, pas en corps JSON — d'ou le `params` axios.
+  pointerArrivee: (datePointage: string, heure: string) =>
+    apiClient.post('/api/v1/rh/pointage/arrivee', null, {
+      params: { date_pointage: datePointage, heure_arrivee: heure },
+    }),
+  pointerDepart: (datePointage: string, heure: string) =>
+    apiClient.post('/api/v1/rh/pointage/depart', null, {
+      params: { date_pointage: datePointage, heure_depart: heure },
+    }),
 };
 
 // ─── Service Chat Collaboratif & Meeting Rooms & WebRTC ────────────

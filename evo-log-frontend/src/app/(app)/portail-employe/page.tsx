@@ -15,10 +15,12 @@ import Link from 'next/link';
 import {
   UserCheck, FileText, Calendar, Download, Plus, CheckCircle2, Clock,
   AlertCircle, MessageSquare, CalendarDays, User, DollarSign, RefreshCw,
-  FileCheck, AlertTriangle, X, Inbox, ShieldQuestion
+  FileCheck, AlertTriangle, X, Inbox, ShieldQuestion, LogIn, LogOut,
+  WifiOff
 } from 'lucide-react';
 import { useAuth } from '@/components/shared/AuthProvider';
 import { portailRHAPI } from '@/lib/api-client';
+import { queuePointage } from '@/utils/offlineSync';
 import { useSettings } from '@/components/layout/SettingsProvider';
 import { toast } from 'sonner';
 
@@ -201,7 +203,7 @@ const RAISONS_INDISPONIBILITE: Record<string, Bilingue> = {
   },
 };
 
-const onglets = ['bulletins', 'calendrier', 'conges', 'documents', 'profil'] as const;
+const onglets = ['pointage', 'bulletins', 'calendrier', 'conges', 'documents', 'profil'] as const;
 type Onglet = typeof onglets[number];
 
 const estVide = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
@@ -239,6 +241,9 @@ export default function PortailEmployePage() {
   const [motif, setMotif] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [telechargementEnCours, setTelechargementEnCours] = useState('');
+  const [pointageEnCours, setPointageEnCours] = useState<'' | 'arrivee' | 'depart'>('');
+  const [dernierPointage, setDernierPointage] = useState('');
+  const [enLigne, setEnLigne] = useState(true);
 
  // Deep-link depuis la navigation: /portail-employe?tab=... ouvre l'onglet demandé.
   useEffect(() => {
@@ -281,6 +286,17 @@ export default function PortailEmployePage() {
     charger();
   }, [charger]);
 
+  useEffect(() => {
+    setEnLigne(navigator.onLine);
+    const maj = () => setEnLigne(navigator.onLine);
+    window.addEventListener('online', maj);
+    window.addEventListener('offline', maj);
+    return () => {
+      window.removeEventListener('online', maj);
+      window.removeEventListener('offline', maj);
+    };
+  }, []);
+
   const montant = useCallback((v: number | null | undefined, devise = 'XAF') => {
     if (estVide(v)) return dite(NAS);
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(v))} ${devise}`;
@@ -294,6 +310,57 @@ export default function PortailEmployePage() {
   }, [locale, dite]);
 
   const champsValeur = useCallback((v: string | null | undefined) => (estVide(v) ? dite(NAS) : String(v)), [dite]);
+
+ // Pointage arrivee/depart : le serveur lit date_pointage + heure en
+ // parametres de requete. Hors connexion (ou reseau coupe, sans reponse
+ // HTTP), l'action part dans la file IndexedDB et est rejouee
+ // automatiquement au retour du reseau — c'est le cas d'usage terrain
+ // (zones sans couverture : autoroute, chantier, port).
+  const pointer = async (sens: 'arrivee' | 'depart') => {
+    if (!user || pointageEnCours) return;
+    const maintenant = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const datePointage = `${maintenant.getFullYear()}-${pad(maintenant.getMonth() + 1)}-${pad(maintenant.getDate())}`;
+    const heure = `${pad(maintenant.getHours())}:${pad(maintenant.getMinutes())}`;
+    const libelle = sens === 'arrivee'
+      ? t('Arrivée enregistrée', 'Arrival recorded')
+      : t('Départ enregistré', 'Departure recorded');
+    setPointageEnCours(sens);
+    try {
+      if (navigator.onLine) {
+        try {
+          if (sens === 'arrivee') await portailRHAPI.pointerArrivee(datePointage, heure);
+          else await portailRHAPI.pointerDepart(datePointage, heure);
+          toast.success(`${libelle} — ${heure}`);
+          setDernierPointage(`${libelle} — ${heure}`);
+          return;
+        } catch (err: any) {
+ // Le serveur a repondu (4xx/5xx) : c'est un refus metier, pas un
+ // probleme de reseau — on ne met PAS en file pour eviter le doublon.
+          if (err?.response) {
+            const detail = err?.response?.data?.detail;
+            toast.error(typeof detail === 'string' && detail
+              ? detail
+              : t('Pointage refusé par le serveur.', 'Clock action refused by the server.'));
+            return;
+          }
+        }
+      }
+      await queuePointage(
+        { sens, date_pointage: datePointage, heure },
+        { company_id: user.companyId ?? 0, user_id: user.id }
+      );
+      toast.success(t(
+        `${libelle} hors-ligne — synchronisation automatique au retour du réseau.`,
+        `${libelle} offline — will sync automatically when the network is back.`
+      ));
+      setDernierPointage(`${libelle} — ${heure} (${t('en file', 'queued')})`);
+    } catch {
+      toast.error(t('Impossible d’enregistrer le pointage.', 'Could not record the clock action.'));
+    } finally {
+      setPointageEnCours('');
+    }
+  };
 
  // Le nombre de jours ouvrables est estimé ici exactement comme le fait le
  // serveur (5 jours retenus sur 7 calendaires): l'affichage est donc une
@@ -524,6 +591,13 @@ export default function PortailEmployePage() {
       {/* Navigation */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-2">
         <button
+          onClick={() => setActiveTab('pointage')}
+          className={`min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all ${activeTab === 'pointage' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+        >
+          <Clock className="w-4 h-4" />
+          <span>{t('Pointage', 'Clock in/out')}</span>
+        </button>
+        <button
           onClick={() => setActiveTab('bulletins')}
           className={`min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all ${activeTab === 'bulletins' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
         >
@@ -559,6 +633,53 @@ export default function PortailEmployePage() {
           <span>{t('Mon dossier administratif', 'My personnel file')}</span>
         </button>
       </div>
+
+      {/* ─── ONGLET 0 : POINTAGE (arrivee/depart, compatible hors-ligne) ─── */}
+      {activeTab === 'pointage' && (
+        <div className="bg-slate-900/60 p-5 rounded-2xl border border-slate-800 space-y-4">
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
+              {t('Pointer ma journée', 'Clock my day')}
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              {t(
+                'L’heure est enregistrée à l’instant du clic. Sans réseau, le pointage est conservé sur cet appareil et envoyé automatiquement dès le retour de la connexion.',
+                'The time is recorded at the moment of the click. Without network, the clock action is kept on this device and sent automatically when connectivity returns.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => pointer('arrivee')}
+              disabled={!!pointageEnCours}
+              className="min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-emerald-600/90 text-white hover:bg-emerald-500 disabled:opacity-50 transition-all"
+            >
+              <LogIn className="w-4 h-4" />
+              {pointageEnCours === 'arrivee' ? t('Enregistrement…', 'Recording…') : t('Pointer l’arrivée', 'Clock in')}
+            </button>
+            <button
+              onClick={() => pointer('depart')}
+              disabled={!!pointageEnCours}
+              className="min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-slate-700/80 text-slate-100 hover:bg-slate-600 disabled:opacity-50 transition-all"
+            >
+              <LogOut className="w-4 h-4" />
+              {pointageEnCours === 'depart' ? t('Enregistrement…', 'Recording…') : t('Pointer le départ', 'Clock out')}
+            </button>
+            {!enLigne && (
+              <span className="min-h-[44px] flex items-center gap-2 px-3 text-xs font-bold text-amber-300">
+                <WifiOff className="w-4 h-4" />
+                {t('Hors ligne — file d’attente active', 'Offline — queue active')}
+              </span>
+            )}
+          </div>
+          {dernierPointage && (
+            <p className="text-xs text-slate-400">
+              {t('Dernière action', 'Last action')} : <span className="text-emerald-300 font-semibold">{dernierPointage}</span>
+            </p>
+          )}
+        </div>
+      )}
 
       {/* ─── ONGLET 1 : BULLETINS ─── */}
       {activeTab === 'bulletins' && (
