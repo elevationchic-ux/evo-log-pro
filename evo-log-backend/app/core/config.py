@@ -27,6 +27,10 @@ class Settings(BaseSettings):
  # Mode e2e : desactive le rate-limit slowapi de /auth/login (10/min)
  # pour les suites Playwright. Jamais en production.
     E2E_MODE: bool = False
+ # Webhook d'alerte externe pour les escalades niveau >= 2 (SMS/WhatsApp
+ # via passerelle configuree cote exploitant). Vide = canal desactive,
+ # les notifications in-app restent le seul canal (jamais de faux succes).
+    ESCALATION_ALERT_WEBHOOK_URL: str = ""
     
  # Security
     SECRET_KEY: str = ""

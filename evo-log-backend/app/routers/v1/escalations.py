@@ -288,4 +288,5 @@ def scan(
     else:
         resultats = [escalation_service.scan_company(db, current_user.company_id)]
     db.commit()
-    return {"resultats": resultats}
+    alertes = escalation_service.flush_pending_alerts()
+    return {"resultats": resultats, "alertes_externes": alertes}

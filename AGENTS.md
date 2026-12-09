@@ -86,6 +86,15 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   import direct par les services).
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
+- **Escalades** : moteur générique `app/services/escalation_service.py`
+  (policies par tenant/domaine, paliers rôle+délais cumulés, scan 15 min
+  dans lifespan, `ESCALATION_SCAN_DISABLED=1` pour couper). API
+  `/api/v1/escalades` + page `/escalades`. Alertes externes niveau ≥ 2
+  via `ESCALATION_ALERT_WEBHOOK_URL` (POST JSON par escalade vers la
+  passerelle SMS/WhatsApp de l'exploitant — vide = canal inactif, jamais
+  de faux succès). Délégations : `app/services/delegation_service.py` +
+  `/api/v1/delegations` — le suppléant hérite des droits granulaires du
+  titulaire (`require_perm` repli), migration 132.
 - **Honnêteté** : un montant non calculable est signalé, jamais estimé ;
   les taux CNPS/IRGM sont des barèmes simplifiés à valider par expert.
 - **Migrations** : `sa.func.now()` (pas `sa.text('now()')`), idempotentes,

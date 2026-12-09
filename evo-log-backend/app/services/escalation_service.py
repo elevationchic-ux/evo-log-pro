@@ -166,7 +166,86 @@ def _notify(db: Session, esc: Escalation, company_id: int) -> int:
         ))
         count += 1
     esc.notifie_le = now
+    _queue_external_alert(db, esc, company_id, user_ids)
     return count
+
+
+# Alertes externes (SMS/WhatsApp via webhook configure cote exploitant)
+# en attente d'emission : accumulees pendant le scan, envoyees en une
+# passe par ``flush_pending_alerts`` (appele par la boucle asyncio ou
+# l'endpoint /scan). Sans ESCALATION_ALERT_WEBHOOK_URL, rien n'est envoye
+# et rien n'est pretendu envoye.
+_pending_alerts: List[dict] = []
+_EXTERNAL_MIN_NIVEEAU = 2
+
+
+def _queue_external_alert(db: Session, esc: Escalation, company_id: int,
+                          user_ids: List[int]) -> None:
+    """Prepare une alerte externe pour les escalades critiques (niveau >= 2).
+
+    Recupere les telephones des destinataires ; les users sans telephone
+    sont simplement exclus (le canal in-app les couvre deja).
+    """
+    if esc.niveau < _EXTERNAL_MIN_NIVEEAU or not user_ids:
+        return
+    rows = db.execute(text(
+        "SELECT id, phone FROM users WHERE company_id = :cid AND is_active = 1 "
+        "AND phone IS NOT NULL AND phone != ''"),
+        {"cid": company_id}).fetchall()
+    phones = {r[0]: r[1] for r in rows}
+    recipients = [{"user_id": uid, "phone": phones[uid]}
+                  for uid in user_ids if uid in phones]
+    if not recipients:
+        return
+    _pending_alerts.append({
+        "escalation_id": esc.id,
+        "company_id": company_id,
+        "domaine": esc.domaine,
+        "niveau": esc.niveau,
+        "role_cible": esc.role_cible,
+        "motif": esc.motif,
+        "entite_type": esc.entite_type,
+        "entite_id": esc.entite_id,
+        "recipients": recipients,
+    })
+
+
+def flush_pending_alerts() -> dict:
+    """Emet les alertes externes en attente vers ESCALATION_ALERT_WEBHOOK_URL.
+
+    Un seul POST JSON par escalade : le webhook (passerelle SMS/WhatsApp
+    configuree par l'exploitant) decide du routage. Retourne un resume
+    honnete : ``non_configure`` si aucune URL n'est definie.
+    """
+    import json
+    import urllib.request
+
+    from app.core.config import settings
+
+    url = (settings.ESCALATION_ALERT_WEBHOOK_URL or "").strip()
+    if not url:
+        _pending_alerts.clear()
+        return {"status": "non_configure", "envoyees": 0, "echouees": 0}
+    envoyees = echouees = 0
+    while _pending_alerts:
+        alert = _pending_alerts.pop(0)
+        try:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(alert).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST")
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                if 200 <= resp.status < 300:
+                    envoyees += 1
+                else:
+                    echouees += 1
+                    logger.warning("Escalade webhook %s -> HTTP %s", url, resp.status)
+        except Exception as e:
+            echouees += 1
+            logger.error("Escalade webhook KO (%s): %s", url, e)
+    return {"status": "envoye" if echouees == 0 else "partiel",
+            "envoyees": envoyees, "echouees": echouees}
 
 
 def _hours_left(esc: Escalation) -> str:
@@ -292,6 +371,9 @@ async def escalation_scan_loop(interval_seconds: int = 900):
             try:
                 res = scan_all(db)
                 db.commit()
+                # Alertes externes (webhook SMS/WhatsApp) hors du thread
+                # event-loop : POST HTTP potentiellement lent.
+                await asyncio.to_thread(flush_pending_alerts)
                 total = sum(r["escalades_creees"] for r in res)
                 if total:
                     logger.info("Escalades: %d creees sur %d tenants", total, len(res))
