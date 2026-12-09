@@ -45,6 +45,12 @@ from app.utils.rbac import _is_superadmin, require_department_head
 router = APIRouter(dependencies=[Depends(require_department_head)])
 
 
+def _lvl(user) -> int:
+    """Niveau effectif (min role_level / Role.level) avec repli test-double."""
+    return getattr(user, "effective_role_level",
+                   getattr(user, "role_level", 99))
+
+
 def _loads(raw: Optional[str], default: Any) -> Any:
     if not raw:
         return default
@@ -102,7 +108,7 @@ def _scoped_department(db: Session, current: User, requested: Optional[int]) -> 
     - CADC (0) : ``department_id`` explicite requis (un super-admin ne porte
       aucune entreprise/departement par defaut).
     """
-    own_level = getattr(current, "role_level", 99)
+    own_level = _lvl(current)
 
     if _is_superadmin(current):
         if not requested:
@@ -172,9 +178,9 @@ def _guard_target(db: Session, current: User, dept: Department, member_id: int) 
         raise HTTPException(
             status_code=403,
             detail="Collaborateur hors de l'entreprise de ce departement",)
-    if getattr(target, "role_level", 99) == 0:
+    if _lvl(target) == 0:
         raise HTTPException(status_code=403, detail="Compte Super Admin non modifiable ici")
-    if getattr(current, "role_level", 99) == 2 and getattr(target, "role_level", 99) != 3:
+    if _lvl(current) == 2 and _lvl(target) != 3:
         raise HTTPException(
             status_code=403,
             detail="Un chef de departement ne pilote que des collaborateurs (niveau 3)",)
@@ -347,7 +353,7 @@ def set_department_modules(
     alloues a l'entreprise (``Company.modules_actives``) : un departement ne peut
     jamais depasser son tenant.
     """
-    if getattr(current, "role_level", 99) == 2 and not _is_superadmin(current):
+    if _lvl(current) == 2 and not _is_superadmin(current):
         raise HTTPException(
             status_code=403,
             detail="Allocation des modules reservee a l'Admin Entreprise / CADC",)

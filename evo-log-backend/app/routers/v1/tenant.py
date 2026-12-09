@@ -89,7 +89,7 @@ def update_company_profile(
     if not company:
         raise HTTPException(status_code=404, detail="Société non trouvée")
 
-    if not current_user.is_superuser and getattr(current_user, 'role_level', 99) > 1:
+    if not current_user.is_superuser and getattr(current_user, 'effective_role_level', getattr(current_user, 'role_level', 99)) > 1:
         raise HTTPException(status_code=403, detail="Admin requis pour modifier la fiche d'entreprise")
 
  # Vocabulaire expose par GET -> colonne reelle. Toute correspondance
@@ -136,7 +136,7 @@ def update_company_legal_info(
     current_user: User = Depends(get_current_user)
 ):
     """Update legal information of the current tenant's company (Super Admin or tenant Admin)"""
-    if not current_user.is_superuser and getattr(current_user, 'role_level', 99) > 1:
+    if not current_user.is_superuser and getattr(current_user, 'effective_role_level', getattr(current_user, 'role_level', 99)) > 1:
         raise HTTPException(status_code=403, detail="Admin requis pour modifier les informations légales")
 
     company: Optional[Company] = None
@@ -169,7 +169,7 @@ def upload_company_logo(
     current_user: User = Depends(get_current_user)
 ):
     """Upload company logo (PNG/JPG/SVG). Stored and URL saved to company profile."""
-    if not current_user.is_superuser and getattr(current_user, 'role_level', 99) > 1:
+    if not current_user.is_superuser and getattr(current_user, 'effective_role_level', getattr(current_user, 'role_level', 99)) > 1:
         raise HTTPException(status_code=403, detail="Admin requis")
 
     company: Optional[Company] = None

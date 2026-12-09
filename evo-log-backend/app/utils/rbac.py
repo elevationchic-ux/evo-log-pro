@@ -26,16 +26,16 @@ LEVEL_DEPARTMENT_HEAD = 2
 LEVEL_USER = 3
 
 
-def _is_superadmin(user: User) -> bool:
-    return bool(getattr(user, "is_superuser", False)) or getattr(user, "role_level", 99) == LEVEL_SUPERADMIN
-
-
 def _eff_level(user) -> int:
     """Niveau effectif avec repli ``role_level`` (objets factices des tests)."""
     level = getattr(user, "effective_role_level", None)
     if level is None:
         level = getattr(user, "role_level", 99)
     return level
+
+
+def _is_superadmin(user: User) -> bool:
+    return bool(getattr(user, "is_superuser", False)) or _eff_level(user) == LEVEL_SUPERADMIN
 
 
 def require_role(roles: List[str]) -> Callable:

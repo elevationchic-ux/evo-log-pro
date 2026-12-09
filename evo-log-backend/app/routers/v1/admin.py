@@ -290,7 +290,9 @@ def assign_user_roles(
  # Plafond de privilege: on ne peut grimper au-dessus de son propre niveau.
     if role_objs and not _is_superadmin(current_user):
         best_level = min((r.level if r.level is not None else 3) for r in role_objs)
-        if best_level < current_user.role_level:
+        current_level = getattr(current_user, "effective_role_level",
+                                getattr(current_user, "role_level", 99))
+        if best_level < current_level:
             raise HTTPException(
                 status_code=403,
                 detail="Impossible d'accorder un role plus privilegue que le votre",)

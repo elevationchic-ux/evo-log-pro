@@ -88,7 +88,11 @@ class TenantContextMiddleware:
             if user is None:
                 return None, None
  # Super admins / platform operators bypass tenant AND agency scoping.
-            if getattr(user, "is_superuser", False) or getattr(user, "role_level", 9) == 0:
+            # effective_role_level = min(role_level, Role.level) : source
+            # de verite unique, role_level n'est qu'un cache denormalise.
+            if getattr(user, "is_superuser", False) or \
+                    getattr(user, "effective_role_level",
+                            getattr(user, "role_level", 9)) == 0:
                 return None, None
             company_id = getattr(user, "company_id", None)
             agency_id = getattr(user, "current_agency_id", None)

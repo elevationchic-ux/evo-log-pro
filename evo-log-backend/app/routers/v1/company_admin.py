@@ -280,9 +280,13 @@ def _get_member(db: Session, current: User, member_id: int) -> User:
     target = db.query(User).filter(User.id == member_id).first()
     if not target:
         raise HTTPException(status_code=404, detail="Utilisateur non trouve")
-    if current.role_level != 0 and target.company_id != current.company_id:
+    current_level = getattr(current, "effective_role_level",
+                            getattr(current, "role_level", 99))
+    if current_level != 0 and target.company_id != current.company_id:
         raise HTTPException(status_code=403, detail="Utilisateur hors de votre entreprise")
-    if target.role_level == 0:
+    target_level = getattr(target, "effective_role_level",
+                           getattr(target, "role_level", 99))
+    if target_level == 0:
         raise HTTPException(status_code=403, detail="Compte Super Admin non modifiable ici")
     return target
 
@@ -324,7 +328,8 @@ def set_member_roles(
         role = db.query(Role).filter(Role.name == name).first()
         if not role:
             raise HTTPException(status_code=400, detail=f"Role inconnu : {name}")
-        if current.role_level != 0:
+        if getattr(current, "effective_role_level",
+                   getattr(current, "role_level", 99)) != 0:
             if role.level == 0:
                 raise HTTPException(
                     status_code=403,
@@ -335,6 +340,12 @@ def set_member_roles(
                     detail=f"Role d'une autre entreprise : {role.name}",)
         resolved.append(role)
     member.roles = resolved
+ # Resync du cache denormalise (meme regle que role_service) :
+ # effective_role_level reste la source de verite cote lecture.
+    member.role_level = (
+        min((r.level if r.level is not None else 3) for r in resolved)
+        if resolved else 3
+    )
     db.commit()
     db.refresh(member)
     return {"id": member.id, "roles": [r.name for r in member.roles]}

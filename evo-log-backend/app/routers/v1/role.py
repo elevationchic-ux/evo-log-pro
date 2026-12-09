@@ -39,7 +39,8 @@ def creer_role(
     if not current_user.is_superuser and (
         not current_user.company_id
         or role.company_id != current_user.company_id
-        or role.level <= current_user.role_level
+        or role.level <= getattr(current_user, "effective_role_level",
+                                 getattr(current_user, "role_level", 99))
     ):
         raise HTTPException(status_code=403, detail="Role hors du périmètre autorisé")
     

@@ -209,7 +209,10 @@ def _build_login_payload(user: User) -> dict:
         "username": user.username,
         "email": user.email,
         "roles": user_roles,
-        "role_level": getattr(user, "role_level", 3),
+ # Niveau effectif (min role_level cache / Role.level) : le front route
+ # l'utilisateur selon CE niveau, il doit coller aux decisions backend.
+        "role_level": getattr(user, "effective_role_level",
+                              getattr(user, "role_level", 3)),
         "department_id": getattr(user, "department_id", None),
         "company_id": user.company_id,
         "company_name": user.company.nom if getattr(user, 'company', None) else None,

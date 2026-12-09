@@ -929,7 +929,7 @@ def lister_conges(
     scope = _employee_scope_company_id(current_user)
     if scope is not None:
         q = q.filter(User.company_id == scope)
-    if not current_user.is_superuser and (current_user.role_level or 99) >= 3:
+    if not current_user.is_superuser and (getattr(current_user, 'effective_role_level', getattr(current_user, 'role_level', 99)) or 99) >= 3:
         q = q.filter(Conge.employe_id == current_user.id)
     if employe_id:
         q = q.filter(Conge.employe_id == employe_id)
@@ -1403,7 +1403,7 @@ def lister_fiches_paie(
     scope = _employee_scope_company_id(current_user)
     if scope is not None:
         q = q.filter(User.company_id == scope)
-    if not current_user.is_superuser and (current_user.role_level or 99) >= 3:
+    if not current_user.is_superuser and (getattr(current_user, 'effective_role_level', getattr(current_user, 'role_level', 99)) or 99) >= 3:
         q = q.filter(Salaire.employe_id == current_user.id)
     if employe_id:
         q = q.filter(Salaire.employe_id == employe_id)
