@@ -86,7 +86,7 @@ class RBACService:
                 "user_id": user_id,
                 "permission_code": permission_code,
                 "autorise": False,
-                "niveau_role": f"L{user.role_level}",
+                "niveau_role": f"L{user.effective_role_level}",
                 "raison": "Utilisateur hors du perimetre de l'entreprise",
             }
         autorise = can(user, permission_code)
@@ -94,7 +94,7 @@ class RBACService:
             "user_id": user_id,
             "permission_code": permission_code,
             "autorise": autorise,
-            "niveau_role": f"L{user.role_level}",
+            "niveau_role": f"L{user.effective_role_level}",
             "raison": (
                 "Autorise (permissions : %s)" % ", ".join(sorted(load_effective_permissions(user))[:5])
                 if autorise else "Non autorise pour ce role"
@@ -112,7 +112,7 @@ class RBACService:
                 "id": u.id,
                 "nom": u.full_name or u.username,
                 "email": u.email,
-                "role": roles[0] if roles else f"L{u.role_level}",
+                "role": roles[0] if roles else f"L{u.effective_role_level}",
                 "roles": roles,
                 "tenant_id": u.company_id,
                 "actif": bool(u.is_active),
