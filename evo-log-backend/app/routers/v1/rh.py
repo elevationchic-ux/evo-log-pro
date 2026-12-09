@@ -2124,6 +2124,7 @@ def _creer_employe(
         db_role = db.query(Role).filter(Role.name == data.role.strip().upper()).first()
         if db_role:
             member.roles = [db_role]
+            member.sync_role_level_cache()
     db.add(member)
     db.commit()
     db.refresh(member)

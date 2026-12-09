@@ -268,6 +268,7 @@ def create_member(
         db_role = db.query(Role).filter(Role.name == payload.role.upper()).first()
         if db_role:
             member.roles.append(db_role)
+            member.sync_role_level_cache()
     db.add(member)
     db.commit()
     db.refresh(member)
@@ -340,12 +341,9 @@ def set_member_roles(
                     detail=f"Role d'une autre entreprise : {role.name}",)
         resolved.append(role)
     member.roles = resolved
- # Resync du cache denormalise (meme regle que role_service) :
- # effective_role_level reste la source de verite cote lecture.
-    member.role_level = (
-        min((r.level if r.level is not None else 3) for r in resolved)
-        if resolved else 3
-    )
+ # Resync du cache denormalise : effective_role_level reste la source
+ # de verite cote lecture, le cache sert les filtres SQL.
+    member.sync_role_level_cache()
     db.commit()
     db.refresh(member)
     return {"id": member.id, "roles": [r.name for r in member.roles]}

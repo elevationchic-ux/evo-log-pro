@@ -116,6 +116,7 @@ def register_organization_onboarding(
     )
     if admin_role:
         user.roles.append(admin_role)
+        user.sync_role_level_cache()
 
     db.add(user)
     db.commit()

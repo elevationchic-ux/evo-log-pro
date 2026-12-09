@@ -191,7 +191,10 @@ class RoleService:
                 user_roles.insert().values(user_id=user_id, role_id=role_id)
             )
             db.commit()
-    
+            db.refresh(target_user, ["roles"])
+            target_user.sync_role_level_cache()
+            db.commit()
+
     @staticmethod
     def retirer_role_user(
         db: Session, user_id: int, role_id: int, actor: Optional[User] = None
@@ -216,7 +219,10 @@ class RoleService:
             )
         )
         db.commit()
-    
+        db.refresh(target_user, ["roles"])
+        target_user.sync_role_level_cache()
+        db.commit()
+
     @staticmethod
     def mettre_a_jour_modules_role(
         db: Session,

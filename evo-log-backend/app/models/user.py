@@ -71,6 +71,18 @@ class User(Base):
             if role.level is not None and role.level < level:
                 level = role.level
         return level
+
+    def sync_role_level_cache(self) -> None:
+        """Replie le cache denormalise ``role_level`` sur le niveau effectif.
+
+        A appeler APRES toute mutation de ``self.roles``. Contrairement a
+        ``min(niveaux des roles)``, cette formule preserve le rang
+        intrinsèque saisi a la creation : un admin (rang 1) qui recoit un
+        role metier (niveau 3) garde son rang 1 — ``min`` est associatif,
+        rejouer la sync est idempotent.
+        """
+        self.role_level = self.effective_role_level
+
     is_b2b = Column(Boolean, default=False)  # B2B portal user
     b2b_portal_id = Column(Integer, ForeignKey('b2b_portals.id'))
     

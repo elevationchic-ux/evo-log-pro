@@ -474,6 +474,7 @@ def create_company_admin(
     db_role = db.query(Role).filter(Role.name == "ADMIN").first()
     if db_role:
         admin.roles.append(db_role)
+        admin.sync_role_level_cache()
     db.add(admin)
     db.commit()
     db.refresh(admin)

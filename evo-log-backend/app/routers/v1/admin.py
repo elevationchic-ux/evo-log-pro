@@ -176,6 +176,7 @@ def create_user(
     db_role = db.query(Role).filter(Role.name == role_name).first()
     if db_role:
         new_user.roles.append(db_role)
+        new_user.sync_role_level_cache()
 
     db.add(new_user)
     db.commit()
@@ -227,6 +228,7 @@ def update_user(
         db_role = db.query(Role).filter(Role.name == role_name).first()
         if db_role:
             user.roles = [db_role]
+            user.sync_role_level_cache()
 
     db.commit()
     db.refresh(user)
@@ -298,10 +300,7 @@ def assign_user_roles(
                 detail="Impossible d'accorder un role plus privilegue que le votre",)
 
     user.roles = role_objs
-    user.role_level = (
-        min((r.level if r.level is not None else 3) for r in role_objs)
-        if role_objs else 3
-    )
+    user.sync_role_level_cache()
 
     db.commit()
     db.refresh(user)
