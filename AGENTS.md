@@ -19,8 +19,11 @@ Frontend (`evo-log-frontend/`) :
 npx tsc --noEmit && npx next lint && npx next build
 ```
 
-Stack locale : backend `uvicorn app.main:app --reload` (:8000),
-frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
+Stack locale : backend `uvicorn app.main:app --host 0.0.0.0 --port 8000`
+(SANS `--reload` : le rechargement WatchFiles se bloque pendant le
+bootstrap ~1000 tables — redémarrer le process manuellement après une
+modif backend), frontend `npm run dev` (:3000,
+`NEXT_PUBLIC_API_URL=http://localhost:8000`).
 
 ## Domaines normatifs couverts (backend + tests)
 
@@ -48,6 +51,12 @@ frontend `npm run dev` (:3000, `NEXT_PUBLIC_API_URL=http://localhost:8000`).
   Ne jamais ajouter d'endpoint sans dépendance auth — l'audit 2025 a
   fermé ~150 endpoints exposés (tiers, transit, parc, magasin_store,
   fiscalite_cameroun, acconage, rh_avance, audit, marketplace, fleet…).
+  **Stub pending_modules** : les routes non implémentées répondent
+  200/202 + JSON `pending:true` + en-tête `X-Pending-Module: true`
+  (exposé en CORS) — un smoke test par code HTTP seul est insuffisant,
+  vérifier l'en-tête ou le corps `pending` (bug réel vécu : le routeur
+  escalades monté sur `/escalations` au lieu de `/escalades` était
+  masqué par ce stub).
 - **RBAC granulaire** : `require_perm("domaine.sous_module.action")` — le
   code DOIT exister dans `app/core/permission_catalog.py`
   (`iter_permission_rows()`), sinon 403 pour tout tenant seedé.

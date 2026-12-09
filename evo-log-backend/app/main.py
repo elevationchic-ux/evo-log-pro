@@ -332,7 +332,8 @@ app.add_middleware(
     allow_origin_regex=None,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
-    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Idempotency-Key", "X-Request-ID", "trace-id", "baggage", "sentry-trace"],)
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Idempotency-Key", "X-Request-ID", "trace-id", "baggage", "sentry-trace"],
+    expose_headers=["X-Pending-Module", "X-Request-ID"],)
 
 # Assets televerses par la console CADC (logos d'entreprise): servis
 # statiquement sous /static/uploads. MinIO reste reserve aux documents

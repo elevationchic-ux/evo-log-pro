@@ -91,6 +91,7 @@ def _pending_read(path: str) -> JSONResponse:
     logger.info("pending-module READ served for %s (no model yet)", path)
     return JSONResponse(
         status_code=status.HTTP_200_OK,
+        headers={"X-Pending-Module": "true"},
         content={
             "items": [],
             "results": [],
@@ -108,6 +109,7 @@ def _pending_write(path: str) -> JSONResponse:
     logger.info("pending-module WRITE acknowledged for %s (no model yet)", path)
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,
+        headers={"X-Pending-Module": "true"},
         content={
             "accepted": False,
             "success": False,

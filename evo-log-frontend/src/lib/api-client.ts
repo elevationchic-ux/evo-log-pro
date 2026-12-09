@@ -123,7 +123,15 @@ export async function tryRefreshToken(): Promise<boolean> {
 }
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+ // Le backend sert les modules non implementes via un stub « pending »
+ // (HTTP 200/202 + JSON vide). Sans cet avertissement, un ecran vide est
+ // indiscernable d'un ecran sans donnees — cas typique du bug escalades.
+    if (response.headers['x-pending-module'] === 'true' && typeof window !== 'undefined') {
+      console.warn(`[API] Module non implemente (stub pending): ${response.config?.url}`);
+    }
+    return response;
+  },
   async (error) => {
     const status = error.response?.status;
     const url: string = error.config?.url || '';
