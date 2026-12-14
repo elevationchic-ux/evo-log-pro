@@ -57,7 +57,7 @@ export default function FuelSensorsPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/fuel-guard" className="text-sm text-gray-400 hover:text-gray-600">← FuelGuard</Link>
+          <Link href="/fuel-guard" className="text-sm text-gray-400 hover:text-gray-600">‹ FuelGuard</Link>
           <h1 className="text-2xl font-bold mt-1">Capteurs cuves carburant</h1>
           <p className="text-sm text-gray-500">Lectures manuelles - aucune alerte de vol automatique (baisse ≠ vol certain).</p>
         </div>

@@ -400,7 +400,7 @@ export default function GlobalDashboard() {
                   {zones.slice(0, 5).map((z) => (
                     <div key={z.entrepot_id} className="space-y-1">
                       <div className="flex justify-between text-[11px]">
-                        <span className="text-slate-300 font-semibold">{z.zone} • {z.nb_articles} {t.dash.itemsAbbr}</span>
+                        <span className="text-slate-300 font-semibold">{z.zone} · {z.nb_articles} {t.dash.itemsAbbr}</span>
                         <strong className="text-amber-400 font-bold">
                           {z.occupancy !== null ? `${z.occupancy}%` : t.dash.capacityUnknown}
                         </strong>

@@ -191,7 +191,7 @@ export default function TransitDouaneTaxationPage() {
                     >
                       <div className="text-xs font-mono font-bold text-amber-300">{p.code_hs}</div>
                       <div className="text-[11px] text-slate-400">{p.description}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">DD: {pct(p.taux_dd)} • TVA: {pct(p.taux_tva)}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">DD: {pct(p.taux_dd)} · TVA: {pct(p.taux_tva)}</div>
                     </button>
                   ))
                 ) : (

@@ -322,7 +322,7 @@ export default function ClientShipmentsPage() {
                       <div>
                         <p className="font-medium text-slate-200">{mission.reference}</p>
                         <p className="text-sm text-slate-500 truncate">
-                          {mission.origine || '-'} → {mission.destination || '-'}
+                          {mission.origine || '-'} › {mission.destination || '-'}
                         </p>
                       </div>
                     </div>

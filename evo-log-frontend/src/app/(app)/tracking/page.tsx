@@ -39,7 +39,7 @@ export default function TrackingPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-400 text-xs font-semibold mb-2 border border-sky-500/20">
             <Radio className="w-3.5 h-3.5" />
-            K-Tracking • GPS Satellite & Preuve de Livraison Électronique
+            K-Tracking · GPS Satellite & Preuve de Livraison Électronique
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Suivi GPS & e-POD Temps Réel</h1>
           <p className="text-slate-400 text-sm mt-1">Confirmation de réception géolocalisée et numérisation des bons de livraison.</p>

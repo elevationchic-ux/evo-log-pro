@@ -1,5 +1,5 @@
 // src/config/navigationRegistry.ts
-// ERP Logistique Portuaire COMPLET - Architecture End-to-End Navire → Client
+// ERP Logistique Portuaire COMPLET - Architecture End-to-End Navire › Client
 // Spécialisé Cameroun/CEMAC avec Comptabilité OHADA & Système T-Code SAP-like
 // 12 Modules Majeurs + Dashboard Global
 
@@ -75,7 +75,7 @@ export const NAVIGATION_REGISTRY: Record<string, ModuleNavConfig> = {
         businessProcess: 'Pilotage global'
       },
       {
-        label: 'Processus Navire → Client',
+        label: 'Processus Navire › Client',
         path: '/dashboard/process-flow',
         icon: Ship,
         badge: 'Process',
@@ -2851,10 +2851,10 @@ export function getCemacSpecificModules(): ModuleNavConfig[] {
 // ----------------------------------------------------------------------------
 // Ces écrans existent déjà comme vraies pages sous app/(app) (composants
 // substantiels de 8 à 26 Ko) mais n'étaient référencés NULLE PART dans la
-// navigation → donc invisibles dans la sidebar, la palette de commandes et la
+// navigation › donc invisibles dans la sidebar, la palette de commandes et la
 // bulle orbitale. On les rattache à leur famille canonique selon la table
-// LEGACY_ALIAS de modulePalette.ts (ex acconage→port-operations,
-// master-data→admin-tenant, maintenance→parc-vehicules, fuel-guard→transport…).
+// LEGACY_ALIAS de modulePalette.ts (ex acconage›port-operations,
+// master-data›admin-tenant, maintenance›parc-vehicules, fuel-guard›transport…).
 //
 // Correctif purement ADDITIF et IDEMPOTENT:
 // - chaque `path` est une page RéELLE existante (aucun lien mort introduit);
@@ -3011,13 +3011,13 @@ applyAdvanced(ADVANCED_SUBMODULES_3);
 // L'identité du module affiché (thème, en-tête, fil d'Ariane, surbrillance
 // sidebar, bulle orbitale) NE DOIT PLUS dépendre du 1er segment de l'URL: de
 // nombreuses familles canoniques câblent leurs sous-modules sous des préfixes
-// legacy (ex. finance-ohada → /finance/billing, admin-tenant → /admin/agencies,
-// superadmin-cadc → /admin/super-admin/*). Une résolution par segment faisait
+// legacy (ex. finance-ohada › /finance/billing, admin-tenant › /admin/agencies,
+// superadmin-cadc › /admin/super-admin/*). Une résolution par segment faisait
 // basculer l'écran vers un AUTRE module (« un autre module s'ouvre et tourne »).
 //
 // On résout désormais par PROPRIÉTÉ dans le registre: le chemin enregistré
 // (path de famille OU path de sous-module) dont l'URL correspond avec le
-// PLUS LONG préfixe gagne → la page présente toujours le module qui la liste.
+// PLUS LONG préfixe gagne › la page présente toujours le module qui la liste.
 // L'index est construit paresseusement au premier appel, donc APRES exécution
 // de tous les enrichissements (appliqués au chargement du module).
 // ============================================================================
@@ -3058,7 +3058,7 @@ export function resolveModuleKeyForPath(pathname: string): string {
   for (const [p, key] of _moduleOwnershipIndex) {
     if (clean === p || clean.startsWith(p + '/')) return key;
   }
- // (c) fallback: 1er segment → clé de registre, puis alias legacy.
+ // (c) fallback: 1er segment › clé de registre, puis alias legacy.
   const seg = clean.split('/')[1] || '';
   if (!seg) return 'dashboard';
   if (NAVIGATION_REGISTRY[seg]) return seg;

@@ -100,18 +100,18 @@ export function CompanyDocumentHeader({
             </p>
             <div className="text-[10px] text-slate-400 space-y-0.5 pt-0.5">
               <p>
-                <span className="font-semibold text-slate-200">NIF :</span> {active.nif} •{' '}
+                <span className="font-semibold text-slate-200">NIF :</span> {active.nif} ·{' '}
                 <span className="font-semibold text-slate-200">RCCM :</span> {active.rccm}
               </p>
               {active.agrement_douane && (
                 <p>
                   <span className="font-semibold text-slate-200">Agrément Douane :</span> {active.agrement_douane}
-                  {active.agrement_pad && ` • PAD : ${active.agrement_pad}`}
+                  {active.agrement_pad && ` · PAD : ${active.agrement_pad}`}
                 </p>
               )}
               <p className="flex items-center gap-2 pt-0.5">
                 <span>{active.adresse}, {active.ville} - {active.pays}</span>
-                <span>• Tél : {active.telephone}</span>
+                <span>· Tél : {active.telephone}</span>
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export function CompanyDocumentFooter({ companyOverride }: { companyOverride?: P
   return (
     <div className="w-full border-t border-slate-600 pt-3 mt-8 text-center text-[9px] text-slate-500 font-sans print:text-[8px] print:border-black">
       <p className="font-semibold text-slate-300">
-        Document d'exploitation émis par le progiciel certifié EVO-LOG • Conforme réglementation CEMAC / OHADA
+        Document d'exploitation émis par le progiciel certifié EVO-LOG · Conforme réglementation CEMAC / OHADA
       </p>
       <p className="mt-0.5">
         Toute altération, surcharge ou falsification du présent titre engage la responsabilité pénale de son auteur.

@@ -148,7 +148,7 @@ export default function TransitAvancePage() {
                 <div key={d.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
                   <div>
                     <span className="text-sm font-bold text-white">{d.numero_dossier || `TRANSIT-${d.id}`}</span>
-                    <p className="text-xs text-slate-400 mt-0.5">{d.corridor || 'Corridor CEMAC'} • {d.date_depart ? new Date(d.date_depart).toLocaleDateString('fr-FR') : '-'}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{d.corridor || 'Corridor CEMAC'} · {d.date_depart ? new Date(d.date_depart).toLocaleDateString('fr-FR') : '-'}</p>
                   </div>
                   <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase border ${getStatutBadge(d.statut)}`}>
                     {d.statut || 'En attente'}
@@ -176,7 +176,7 @@ export default function TransitAvancePage() {
                     <span className="text-sm font-bold text-white">{b.code_bureau}  {b.nom}</span>
                     <span className="text-xs text-slate-400">{b.pays}</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">Type: {b.type_bureau} • {b.adresse || '-'}</p>
+                  <p className="text-xs text-slate-400 mt-1">Type: {b.type_bureau} · {b.adresse || '-'}</p>
                 </div>
               ))}
             </div>

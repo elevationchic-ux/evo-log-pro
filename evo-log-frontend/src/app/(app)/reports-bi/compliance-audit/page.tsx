@@ -97,7 +97,7 @@ export default function ReportsBiComplianceAuditPage() {
           <div>
             <h1 className="text-2xl font-bold text-on-surface">Piste d'Audit & Conformité Réglementaire</h1>
             <p className="text-sm text-on-surface-variant">
-              Journal immuable des accès et modifications • Normes ISPS, OHADA et DGI Cameroun
+              Journal immuable des accès et modifications · Normes ISPS, OHADA et DGI Cameroun
             </p>
           </div>
         </div>

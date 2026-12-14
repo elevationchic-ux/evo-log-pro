@@ -188,7 +188,7 @@ export default function IntegrationPage() {
               <div key={s.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
                 <div>
                   <span className="text-sm font-bold text-white">DUM #{s.numero_dum || s.id}</span>
-                  <p className="text-xs text-slate-400 mt-0.5">Valeur CIF: {s.valeur_cif_xaf?.toLocaleString('fr-FR') || '-'} XAF • Circuit: {s.circuit_controle || '-'}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Valeur CIF: {s.valeur_cif_xaf?.toLocaleString('fr-FR') || '-'} XAF · Circuit: {s.circuit_controle || '-'}</p>
                 </div>
                 <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase border ${s.statut === 'accepté' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}`}>
                   {s.statut || 'En cours'}

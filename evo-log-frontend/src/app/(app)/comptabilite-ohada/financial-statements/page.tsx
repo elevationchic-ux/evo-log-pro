@@ -182,7 +182,7 @@ export default function ComptabiliteOhadaFinancialStatements() {
       {/* Print header */}
       <div className="hidden print:block">
         <CompanyDocumentHeader
-          documentTitle={`LIASSE FINANCIÈRE SYSCOHADA • ${activeTab}`}
+          documentTitle={`LIASSE FINANCIÈRE SYSCOHADA · ${activeTab}`}
           documentNumber={`SYSCOHADA-${etats?.annee || ''}-${activeTab}`}
           documentDate={new Date().toLocaleDateString('fr-FR')}
           documentReference={`EXERCICE-${etats?.annee || ''}-CERTIFIE`}

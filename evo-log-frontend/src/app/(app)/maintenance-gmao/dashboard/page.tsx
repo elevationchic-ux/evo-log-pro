@@ -378,7 +378,7 @@ export default function MaintenanceGMAODashboardPage() {
                   </div>
                   <div className="text-sm font-bold text-white">{pm.description || pm.type_maintenance || 'Maintenance préventive'}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    Véhicule : <strong className="text-slate-200">{pm.vehicule || `#${pm.vehicule_id}`}</strong> • Planifié : {fmtDate(pm.date_debut)}{pm.kilometrage ? ` • à ${pm.kilometrage.toLocaleString('fr-FR')} km` : ''}{pm.technicien ? ` • Tech : ${pm.technicien}` : ''}
+                    Véhicule : <strong className="text-slate-200">{pm.vehicule || `#${pm.vehicule_id}`}</strong> · Planifié : {fmtDate(pm.date_debut)}{pm.kilometrage ? ` · à ${pm.kilometrage.toLocaleString('fr-FR')} km` : ''}{pm.technicien ? ` · Tech : ${pm.technicien}` : ''}
                   </div>
                   {pm.pieces && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
@@ -420,7 +420,7 @@ export default function MaintenanceGMAODashboardPage() {
                   </div>
                   <div className="text-sm font-bold text-white">{ot.description || ot.type_maintenance || 'Intervention corrective'}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    Véhicule : <strong className="text-slate-200">{ot.vehicule || `#${ot.vehicule_id}`}</strong> • Début : {fmtDate(ot.date_debut)}{ot.technicien ? ` • Tech : ${ot.technicien}` : ''}{ot.cout_estime_xaf != null ? ` • ${fmtXaf(ot.cout_estime_xaf)}` : ''}
+                    Véhicule : <strong className="text-slate-200">{ot.vehicule || `#${ot.vehicule_id}`}</strong> · Début : {fmtDate(ot.date_debut)}{ot.technicien ? ` · Tech : ${ot.technicien}` : ''}{ot.cout_estime_xaf != null ? ` · ${fmtXaf(ot.cout_estime_xaf)}` : ''}
                   </div>
                   {ot.pieces && (
                     <div className="flex flex-wrap gap-1.5 mt-2">

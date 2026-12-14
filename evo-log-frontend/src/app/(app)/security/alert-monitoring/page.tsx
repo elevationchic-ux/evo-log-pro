@@ -90,7 +90,7 @@ export default function SecurityAlertMonitoringPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-semibold mb-2 border border-red-500/20">
             <ShieldAlert className="w-3.5 h-3.5" />
-            {t('Sécurité SI • Surveillance & Télémétrie en Temps Réel', 'IT Security • Real-time Monitoring & Telemetry')}
+            {t('Sécurité SI · Surveillance & Télémétrie en Temps Réel', 'IT Security · Real-time Monitoring & Telemetry')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{t('Monitoring des Anomalies & Sécurité', 'Anomaly & Security Monitoring')}</h1>
           <p className="text-slate-400 text-sm mt-1">{t('Supervision des tentatives d\'intrusion, accès non autorisés et alertes système.', 'Oversight of intrusion attempts, unauthorized access and system alerts.')}</p>

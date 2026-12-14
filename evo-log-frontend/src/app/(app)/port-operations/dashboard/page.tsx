@@ -162,8 +162,8 @@ export default function PortOperationsDashboardPage() {
                     <div>
                       <p className="font-medium text-on-surface">{navireNom(e.navire_id)}</p>
                       <p className="text-sm text-on-surface-variant">
-                        {e.numero_escale}{e.poste_quai ? ` • Poste ${e.poste_quai}` : ''}
-                        {e.nombre_conteneurs ? ` • ${e.nombre_conteneurs} EVP` : ''}
+                        {e.numero_escale}{e.poste_quai ? ` · Poste ${e.poste_quai}` : ''}
+                        {e.nombre_conteneurs ? ` · ${e.nombre_conteneurs} EVP` : ''}
                       </p>
                     </div>
                     <span className="status-badge status-loading">
@@ -191,7 +191,7 @@ export default function PortOperationsDashboardPage() {
                       <p className="font-medium text-on-surface">{m.numero_manifeste}</p>
                       <p className="text-sm text-on-surface-variant">
                         {m.navire || 'Navire non renseigné'}
-                        {m.nombre_conteneurs ? ` • ${m.nombre_conteneurs} conteneurs` : ''}
+                        {m.nombre_conteneurs ? ` · ${m.nombre_conteneurs} conteneurs` : ''}
                       </p>
                     </div>
                     <span className={`status-badge ${m.conforme ? 'status-delivered' : 'status-planified'}`}>

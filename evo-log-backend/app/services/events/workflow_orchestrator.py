@@ -2,8 +2,8 @@
 Workflow Orchestrator  Cross-Module Data Transfer Pipeline for EVO-LOG ERP.
 
 Implements the full Cameroon logistics chain:
-    Navire/Escale ➜ Quai/Acconage ➜ Douane/Transit ➜ WMS/Magasin
-                 ➜ TMS/Transport ➜ Finance/Facturation ➜ Comptabilité
+    Navire/Escale › Quai/Acconage › Douane/Transit › WMS/Magasin
+                 › TMS/Transport › Finance/Facturation › Comptabilité
 
 Each handler is triggered automatically by domain events emitted
 by individual modules, ensuring ZERO manual re-entry between modules.
@@ -11,13 +11,13 @@ Fully multi-tenant: every handler receives company_id and scopes all
 DB writes to that tenant.
 
 Event catalog:
-  • navire.escale_arrivee          Ship docked: trigger operational checklist
-  • douane.bae_valide              Customs BAE validated: unlock WMS + spawn TMS order
-  • transport.livraison_epod       ePOD confirmed: close mission, calc demurrage, invoice
-  • transport.panne_vehicule       Breakdown reported: spawn GMAO work-order
-  • magasin.stock_alerte           Stock below minimum: send alert + optional PO draft
-  • finance.facture_emise          Invoice issued: post accounting entry
-  • acconage.operation_terminee    Stevedoring op done: update container status
+  · navire.escale_arrivee          Ship docked: trigger operational checklist
+  · douane.bae_valide              Customs BAE validated: unlock WMS + spawn TMS order
+  · transport.livraison_epod       ePOD confirmed: close mission, calc demurrage, invoice
+  · transport.panne_vehicule       Breakdown reported: spawn GMAO work-order
+  · magasin.stock_alerte           Stock below minimum: send alert + optional PO draft
+  · finance.facture_emise          Invoice issued: post accounting entry
+  · acconage.operation_terminee    Stevedoring op done: update container status
 """
 
 import asyncio
@@ -44,14 +44,14 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 # ─────────────────────────────────────────────
-# HANDLER 1 Escale arrivée ➜ Opérations quai
+# HANDLER 1 Escale arrivée › Opérations quai
 # ─────────────────────────────────────────────
 
 async def on_navire_escale_arrivee(company_id: int, data: dict):
     """
     Triggered when a vessel docks (navire.escale_arrivee).
     Actions:
-      1. Transition Escale status → A_QUAI
+      1. Transition Escale status › A_QUAI
       2. Auto-create OperationAcconage placeholder for each container
       3. Emit internal event acconage.operations_lancees
     """
@@ -71,7 +71,7 @@ async def on_navire_escale_arrivee(company_id: int, data: dict):
                 escale.statut = EscaleStatus.A_QUAI
                 escale.date_arrivee_reelle = datetime.utcnow()
                 db.commit()
-                logger.info(f"[Orchestrator] Escale {escale_id} → A_QUAI (tenant {company_id})")
+                logger.info(f"[Orchestrator] Escale {escale_id} › A_QUAI (tenant {company_id})")
                 await event_service.emit_tenant_event(
                     company_id=company_id,
                     event_type="acconage.operations_lancees",
@@ -84,14 +84,14 @@ async def on_navire_escale_arrivee(company_id: int, data: dict):
 
 
 # ─────────────────────────────────────────────
-# HANDLER 2 BAE validé ➜ WMS + TMS
+# HANDLER 2 BAE validé › WMS + TMS
 # ─────────────────────────────────────────────
 
 async def on_douane_bae_valide(company_id: int, data: dict):
     """
     Triggered when customs clears a dossier (douane.bae_valide).
     Actions:
-      1. Update Conteneur(s) statut → SORTIE_AUTORISEE
+      1. Update Conteneur(s) statut › SORTIE_AUTORISEE
       2. Create draft OrdreTransport in TMS (linked to dossier)
       3. Emit TMS alert to transport department
     """
@@ -114,7 +114,7 @@ async def on_douane_bae_valide(company_id: int, data: dict):
                         synchronize_session=False
                     )
                     db.commit()
-                    logger.info(f"[Orchestrator] {len(conteneur_ids)} conteneur(s) → SORTIE_AUTORISEE (tenant {company_id})")
+                    logger.info(f"[Orchestrator] {len(conteneur_ids)} conteneur(s) › SORTIE_AUTORISEE (tenant {company_id})")
                 except Exception as cont_err:
                     logger.warning(f"[Orchestrator] Container update skipped: {cont_err}")
 
@@ -150,14 +150,14 @@ async def on_douane_bae_valide(company_id: int, data: dict):
 
 
 # ─────────────────────────────────────────────
-# HANDLER 3 ePOD validée ➜ Clôture mission + Facture auto
+# HANDLER 3 ePOD validée › Clôture mission + Facture auto
 # ─────────────────────────────────────────────
 
 async def on_livraison_epod_validee(company_id: int, data: dict):
     """
     Triggered when an electronic proof-of-delivery is confirmed (transport.livraison_epod).
     Actions:
-      1. Close TMS Mission → statut TERMINEE
+      1. Close TMS Mission › statut TERMINEE
       2. Calculate demurrage return date (J+3 alert)
       3. Auto-generate client invoice with 19.25% TVA (Cameroun)
       4. Emit facturation.facture_auto_creee
@@ -181,7 +181,7 @@ async def on_livraison_epod_validee(company_id: int, data: dict):
                     mission.statut = "terminee"
                     mission.date_livraison_reelle = datetime.utcnow()
                     db.commit()
-                    logger.info(f"[Orchestrator] Mission {mission_id} → TERMINEE (tenant {company_id})")
+                    logger.info(f"[Orchestrator] Mission {mission_id} › TERMINEE (tenant {company_id})")
             except Exception as miss_err:
                 logger.warning(f"[Orchestrator] Mission close skipped: {miss_err}")
 
@@ -234,7 +234,7 @@ async def on_livraison_epod_validee(company_id: int, data: dict):
 
 
 # ─────────────────────────────────────────────
-# HANDLER 4 Panne véhicule ➜ OT GMAO + Garage
+# HANDLER 4 Panne véhicule › OT GMAO + Garage
 # ─────────────────────────────────────────────
 
 # Cameroon reference garages with GPS coords (extendable via DB)
@@ -315,7 +315,7 @@ async def on_panne_vehicule_signalee(company_id: int, data: dict):
 
 
 # ─────────────────────────────────────────────
-# HANDLER 5 Stock alerte ➜ Notification + Commande draft
+# HANDLER 5 Stock alerte › Notification + Commande draft
 # ─────────────────────────────────────────────
 
 async def on_stock_alerte(company_id: int, data: dict):
@@ -352,7 +352,7 @@ async def on_stock_alerte(company_id: int, data: dict):
 
 
 # ─────────────────────────────────────────────
-# HANDLER 6 Facture émise ➜ Écriture comptable auto
+# HANDLER 6 Facture émise › Écriture comptable auto
 # ─────────────────────────────────────────────
 
 async def on_finance_facture_emise(company_id: int, data: dict):
@@ -418,14 +418,14 @@ async def on_finance_facture_emise(company_id: int, data: dict):
 
 
 # ─────────────────────────────────────────────
-# HANDLER 7 Opération acconage terminée ➜ Conteneur mis à jour
+# HANDLER 7 Opération acconage terminée › Conteneur mis à jour
 # ─────────────────────────────────────────────
 
 async def on_acconage_operation_terminee(company_id: int, data: dict):
     """
     Triggered when stevedoring operation completes (acconage.operation_terminee).
     Actions:
-      1. Update linked conteneur status → STOCKE
+      1. Update linked conteneur status › STOCKE
       2. Emit magasin.conteneur_disponible to WMS
     """
     from app.services.events.event_service import event_service
@@ -445,7 +445,7 @@ async def on_acconage_operation_terminee(company_id: int, data: dict):
                     synchronize_session=False
                 )
                 db.commit()
-                logger.info(f"[Orchestrator] {len(conteneur_ids)} conteneur(s) → STOCKE après opération acconage (tenant {company_id})")
+                logger.info(f"[Orchestrator] {len(conteneur_ids)} conteneur(s) › STOCKE après opération acconage (tenant {company_id})")
             finally:
                 db.close()
         except Exception as e:

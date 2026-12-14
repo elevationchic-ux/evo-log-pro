@@ -63,7 +63,7 @@ const SECTIONS: Section[] = [
       { titre: 'Recrutement', fetcher: () => metierAPI.getRecrutementPipeline(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? Object.keys(d).length} label="candidatures en pipeline" /> },
       { titre: 'Congés', fetcher: () => metierAPI.getRhConges('__none__').catch(() => ({ data: {} })),
-        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Rechercher par collaborateur →</Link> },
+        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Rechercher par collaborateur ›</Link> },
     ],
   },
   {
@@ -80,9 +80,9 @@ const SECTIONS: Section[] = [
       { titre: 'Pneus à remplacer', fetcher: () => metierAPI.getParcPneus(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? d.pneus ?? 0} label="sous 1,6 mm" /> },
       { titre: 'Cycle conteneur', fetcher: () => metierAPI.getConteneurCycle(0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
-        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
+        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse ›</Link> },
       { titre: 'Coursier', fetcher: () => metierAPI.getCoursierPerformance('-').catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
-        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
+        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse ›</Link> },
       { titre: 'Fluvial navigabilité', fetcher: () => metierAPI.getFluvialNavigabilite(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.biefs_restent ?? d.total ?? 0} label="biefs navigables" /> },
     ],
@@ -97,9 +97,9 @@ const SECTIONS: Section[] = [
       { titre: 'Transit conformité', fetcher: () => metierAPI.getTransitConformite(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.taux_conformite ?? d.total ?? 0} label="taux / inspections" /> },
       { titre: 'Corrosion pipeline', fetcher: () => metierAPI.getPipelineCorrosion('-', 0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
-        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
+        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse ›</Link> },
       { titre: 'Valorisation douanière', fetcher: () => metierAPI.getDouaneValorisation(0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
-        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
+        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse ›</Link> },
     ],
   },
   {
@@ -114,7 +114,7 @@ const SECTIONS: Section[] = [
       { titre: 'Quasi-accidents', fetcher: () => metierAPI.getQhseQuasiAccidents(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? d.quasi ?? 0} label="enregistrés" /> },
       { titre: 'Chambre froide', fetcher: () => metierAPI.getFroidBilan('-').catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
-        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
+        render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse ›</Link> },
     ],
   },
   {
@@ -200,8 +200,8 @@ export default function MetierPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Calculateurs →</Link>
-          <Link href="/referentiels" className="text-sm text-blue-600 hover:underline">Registres →</Link>
+          <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Calculateurs ›</Link>
+          <Link href="/referentiels" className="text-sm text-blue-600 hover:underline">Registres ›</Link>
           <button onClick={load}
             className="flex items-center gap-2 px-3 py-2 text-sm border rounded-lg hover:bg-gray-50">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

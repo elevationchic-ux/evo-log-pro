@@ -128,7 +128,7 @@ export default function SuiviDossiersPortailB2B() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase bg-violet-500/20 text-violet-300 border border-violet-500/30">
-                Portail Client • Suivi & E-Booking
+                Portail Client · Suivi & E-Booking
               </span>
               <span className="font-mono text-xs text-amber-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                 T-Code : KB2B_TRK
@@ -198,7 +198,7 @@ export default function SuiviDossiersPortailB2B() {
               </div>
               <div className="text-xs text-slate-400 flex items-center gap-2 mt-1.5">
                 <MapPin className="w-3.5 h-3.5 text-violet-400" /> Position : <span className="text-slate-200 font-semibold">{trackingResult.position_actuelle}</span>
-                • Navire : <span className="text-slate-200 font-semibold">{trackingResult.navire}</span>
+                · Navire : <span className="text-slate-200 font-semibold">{trackingResult.navire}</span>
               </div>
             </div>
 
@@ -293,7 +293,7 @@ export default function SuiviDossiersPortailB2B() {
               <div>
                 <h3 className="text-base font-black text-slate-100">{selectedDossier.description}</h3>
                 <div className="text-xs text-slate-400 mt-0.5">
-                  Commercial référent : {selectedDossier.commercial} • {selectedDossier.contact_tel}
+                  Commercial référent : {selectedDossier.commercial} · {selectedDossier.contact_tel}
                 </div>
               </div>
               <span className="px-3 py-1 bg-violet-500/10 text-violet-300 border border-violet-500/20 rounded-xl text-xs font-bold font-mono">
@@ -317,7 +317,7 @@ export default function SuiviDossiersPortailB2B() {
                         <FileText className="w-4 h-4 text-violet-400 shrink-0" />
                         <div className="truncate">
                           <div className="text-xs font-mono font-bold text-slate-200 truncate">{docName}</div>
-                          <div className="text-[11px] text-slate-500">{docSize} • Certifié EVO-LOG</div>
+                          <div className="text-[11px] text-slate-500">{docSize} · Certifié EVO-LOG</div>
                         </div>
                       </div>
                       <button

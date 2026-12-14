@@ -64,7 +64,7 @@ export default function RemovalSlipPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold mb-2 border border-emerald-500/20">
             <FileText className="w-3.5 h-3.5" />
-            Gestion Entrepôt Mag3 • Bons d'Enlèvement
+            Gestion Entrepôt Mag3 · Bons d'Enlèvement
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Bons d'Enlèvement (BE)</h1>
           <p className="text-slate-400 text-sm mt-1">Émission et suivi des bons de sortie de marchandise en Magasin.</p>

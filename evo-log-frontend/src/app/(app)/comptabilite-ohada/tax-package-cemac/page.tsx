@@ -385,10 +385,10 @@ export default function ComptabiliteOhadaTaxPackageCemac() {
                 En attendant, les données sources sont accessibles :
               </p>
               <ul className="list-disc list-inside space-y-1 text-slate-400 ml-2">
-                <li>Bilan → page <strong>États Financiers</strong> (Actif/Passif)</li>
-                <li>Compte de Résultat → page <strong>États Financiers</strong> (produits/charges)</li>
-                <li>Grand Livre → page <strong>Grand Livre</strong></li>
-                <li>Balance → page <strong>Balance</strong></li>
+                <li>Bilan › page <strong>États Financiers</strong> (Actif/Passif)</li>
+                <li>Compte de Résultat › page <strong>États Financiers</strong> (produits/charges)</li>
+                <li>Grand Livre › page <strong>Grand Livre</strong></li>
+                <li>Balance › page <strong>Balance</strong></li>
               </ul>
               <p className="text-slate-500 italic">Export manuel vers formulaire DGI papier ou logiciel de télédéclaration à partir de ces états.</p>
             </div>

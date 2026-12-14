@@ -101,7 +101,7 @@ export default function NotificationsPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-2 border border-indigo-500/20">
             <Bell className="w-3.5 h-3.5" />
-            Sécurité & Monitoring • Centre de Notifications
+            Sécurité & Monitoring · Centre de Notifications
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-200 dark:text-slate-100">Centre de Notifications & Alertes</h1>
           <p className="text-slate-400 dark:text-slate-400 text-sm mt-1">Supervision temps réel des événements critiques, alertes QHSE et notifications système.</p>

@@ -57,7 +57,7 @@ export default function SecurityReportsPage() {
         reference: a.numero_audit ?? '',
         scope: a.scope ?? '',
         period: a.date_debut || a.date_fin
-          ? `${formatDate(a.date_debut) || ''} → ${formatDate(a.date_fin) || ''}`
+          ? `${formatDate(a.date_debut) || ''} › ${formatDate(a.date_fin) || ''}`
           : '',
         author: a.auditeur ?? '',
         typeAudit: a.type_audit ?? '',
@@ -114,7 +114,7 @@ export default function SecurityReportsPage() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-semibold mb-2 border border-red-500/20">
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            {t("QHSE • Rapports & registres d'audit", 'QHSE • Reports & audit registers')}
+            {t("QHSE · Rapports & registres d'audit", 'QHSE · Reports & audit registers')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight break-words">{t("Rapports d'audit", 'Audit reports')}</h1>
           <p className="text-slate-400 text-sm mt-1">{t("Registre des audits qualité et certifications, imprimable et signé.", 'Register of quality audits and certifications, printable and signable.')}</p>
@@ -162,7 +162,7 @@ export default function SecurityReportsPage() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 break-words">
-                    {rep.period ? `${t('Période', 'Period')} : ${rep.period} • ` : ''}
+                    {rep.period ? `${t('Période', 'Period')} : ${rep.period} · ` : ''}
                     {rep.author ? `${t('Auditeur', 'Auditor')} : ${rep.author}` : ''}
                   </p>
                 </div>

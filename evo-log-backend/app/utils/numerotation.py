@@ -6,10 +6,10 @@ Usage :
  # -> "FAC-2026-0001", "FAC-2026-0002",... sans trou possible
 
 Garanties (exigence DGI / OHADA) :
-    • sequence **continue** par entreprise, type de piece et annee civile ;
-    • l'increment se fait dans la MEME transaction que la creation de la
+    · sequence **continue** par entreprise, type de piece et annee civile ;
+    · l'increment se fait dans la MEME transaction que la creation de la
       piece : un echec (rollback) ne consomme aucun numero, donc aucun trou ;
-    • au premier appel, le compteur est **amorce au max existant** du meme
+    · au premier appel, le compteur est **amorce au max existant** du meme
       prefixe/annee : impossible d'attribuer un numero deja pose sur une
       facture historique.
 

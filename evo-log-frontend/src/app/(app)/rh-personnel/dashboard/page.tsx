@@ -149,7 +149,7 @@ export default function RhPersonnelDashboard() {
           </div>
           {contratsParType.length > 0 && (
             <div className="text-[11px] text-slate-400 mt-2">
-              {contratsParType.map(([t, n]) => `${n} ${t}`).join(' • ')}
+              {contratsParType.map(([t, n]) => `${n} ${t}`).join(' · ')}
             </div>
           )}
         </div>

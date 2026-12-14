@@ -147,7 +147,7 @@ export default function MagasinAvancePage() {
                 <div key={p.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
                   <div>
                     <span className="text-sm font-bold text-white">Lot #{p.id}  Article {p.article_id}</span>
-                    <p className="text-xs text-slate-400 mt-0.5">Qté: {p.quantite} • Expiration: {p.date_expiration ? new Date(p.date_expiration).toLocaleDateString('fr-FR') : '-'}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Qté: {p.quantite} · Expiration: {p.date_expiration ? new Date(p.date_expiration).toLocaleDateString('fr-FR') : '-'}</p>
                   </div>
                   <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30">Critique</span>
                 </div>
@@ -172,7 +172,7 @@ export default function MagasinAvancePage() {
                 <div key={r.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
                   <div>
                     <span className="text-sm font-bold text-white">Art. #{r.article_id}  {r.quantite} unités</span>
-                    <p className="text-xs text-slate-400 mt-0.5">{r.motif || 'Sans motif'} • Expire: {r.expiration ? new Date(r.expiration).toLocaleDateString('fr-FR') : '-'}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{r.motif || 'Sans motif'} · Expire: {r.expiration ? new Date(r.expiration).toLocaleDateString('fr-FR') : '-'}</p>
                   </div>
                   <button onClick={() => handleLiberer(r.id)} className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition-all">
                     Libérer

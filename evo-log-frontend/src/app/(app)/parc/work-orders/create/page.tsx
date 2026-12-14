@@ -39,7 +39,7 @@ export default function CreateWorkOrderPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-semibold mb-1 border border-purple-500/20">
               <Wrench className="w-3.5 h-3.5" />
-              EVO-Parc & Maintenance • Création d'Ordre de Travail (Work Order)
+              EVO-Parc & Maintenance · Création d'Ordre de Travail (Work Order)
             </div>
             <h1 className="text-2xl font-black tracking-tight">Nouveau Work Order Workshop</h1>
           </div>

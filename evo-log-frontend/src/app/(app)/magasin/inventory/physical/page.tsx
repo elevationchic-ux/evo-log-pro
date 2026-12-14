@@ -110,7 +110,7 @@ export default function InventairePhysiquePage() {
                   <td className="py-2.5 px-4 font-mono font-bold text-emerald-400">{inv.numero_inventaire}</td>
                   <td className="py-2.5 px-4 text-slate-400">{inv.type_inventaire || '-'}</td>
                   <td className="py-2.5 px-4 text-slate-400 text-xs">
-                    {inv.date_debut ? new Date(inv.date_debut).toLocaleDateString('fr-FR') : '?'} → {inv.date_fin ? new Date(inv.date_fin).toLocaleDateString('fr-FR') : '?'}
+                    {inv.date_debut ? new Date(inv.date_debut).toLocaleDateString('fr-FR') : '?'} › {inv.date_fin ? new Date(inv.date_fin).toLocaleDateString('fr-FR') : '?'}
                   </td>
                   <td className="py-2.5 px-4">{inv.operateur || '-'}</td>
                   <td className="py-2.5 px-4 text-center font-mono">{inv.lignes}</td>

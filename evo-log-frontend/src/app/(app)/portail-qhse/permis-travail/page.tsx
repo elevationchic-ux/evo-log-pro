@@ -58,7 +58,7 @@ export default function PermisTravailPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/portail-qhse" className="text-sm text-gray-400 hover:text-gray-600">← Portail QHSE</Link>
+          <Link href="/portail-qhse" className="text-sm text-gray-400 hover:text-gray-600">‹ Portail QHSE</Link>
           <h1 className="text-2xl font-bold mt-1">Permis de travail</h1>
           <p className="text-sm text-gray-500">Demandes d'autorisation pour travaux à risque.</p>
         </div>

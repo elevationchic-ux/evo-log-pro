@@ -237,7 +237,7 @@ export default function EPodCapturePage() {
                 <option value="">{t(' Sélectionner une mission ', ' Select a mission ')}</option>
                 {missions.map(m => (
                   <option key={m.id} value={m.id}>
-                    {m.reference}  {[m.origine, m.destination].filter(Boolean).join(' → ') || t('trajet non renseigné', 'route not set')} {m.statut ? ` [${m.statut}]` : ''}
+                    {m.reference}  {[m.origine, m.destination].filter(Boolean).join(' › ') || t('trajet non renseigné', 'route not set')} {m.statut ? ` [${m.statut}]` : ''}
                   </option>
                 ))}
               </select>
@@ -289,7 +289,7 @@ export default function EPodCapturePage() {
             />
           </div>
 
-          {/* Pad de signature réel (pointer events → PNG base64 envoyé au backend) */}
+          {/* Pad de signature réel (pointer events › PNG base64 envoyé au backend) */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className={`${labelCls} mb-0`}>{t('Signature Électronique du Destinataire', 'Recipient Electronic Signature')}</label>
@@ -348,7 +348,7 @@ export default function EPodCapturePage() {
             </div>
             <div className="pt-2">
               <Link href="/finance/invoicing" className="text-xs text-emerald-400 hover:underline flex items-center gap-1">
-                <DollarSign size={12} /> {t('Voir dans K-Finance →', 'View in K-Finance →')}
+                <DollarSign size={12} /> {t('Voir dans K-Finance ›', 'View in K-Finance ›')}
               </Link>
             </div>
           </div>

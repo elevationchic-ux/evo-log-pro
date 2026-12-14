@@ -99,7 +99,7 @@ export default function MonEspaceRHPage() {
           </div>
           <div className="flex-1 text-center md:text-left">
             <h1 className="text-3xl font-black text-slate-200">{profile?.prenom} {profile?.nom}</h1>
-            <p className="text-lg text-slate-500 font-medium">{profile?.poste} • {profile?.departement}</p>
+            <p className="text-lg text-slate-500 font-medium">{profile?.poste} · {profile?.departement}</p>
             <div className="flex flex-wrap gap-3 mt-4 justify-center md:justify-start">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-slate-400 rounded-lg text-sm font-bold">
                 <Badge className="w-4 h-4" /> {profile?.matricule}

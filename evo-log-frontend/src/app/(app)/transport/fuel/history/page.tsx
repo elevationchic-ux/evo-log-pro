@@ -122,7 +122,7 @@ export default function TransportFuelHistoryPage() {
 
   const libellePeriode =
     depuis || jusqua
-      ? `${depuis ? fmtDateFr(depuis) : 'origine'} → ${jusqua ? fmtDateFr(jusqua) : "aujourd'hui"}`
+      ? `${depuis ? fmtDateFr(depuis) : 'origine'} › ${jusqua ? fmtDateFr(jusqua) : "aujourd'hui"}`
       : 'historique complet';
 
   const vehiculesMesures = periodes.filter((v) => v.conso_moyenne_l100 !== null).length;
@@ -243,7 +243,7 @@ export default function TransportFuelHistoryPage() {
           </button>
         </div>
         <p className="sm:ml-auto text-xs text-slate-500">
-          {fmtNum(synthese.total)} ticket(s) • {vehiculesMesures}/{periodes.length} véhicule(s) avec consommation mesurée
+          {fmtNum(synthese.total)} ticket(s) · {vehiculesMesures}/{periodes.length} véhicule(s) avec consommation mesurée
         </p>
       </div>
 

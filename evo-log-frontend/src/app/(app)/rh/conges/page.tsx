@@ -385,7 +385,7 @@ export default function RHCongesPage() {
                     </td>
                     <td className="px-4 py-3 text-foreground">
                       <div>{dateCourte(c.date_debut)}</div>
-                      <div className="text-xs text-muted-foreground">→ {dateCourte(c.date_fin)}</div>
+                      <div className="text-xs text-muted-foreground">› {dateCourte(c.date_fin)}</div>
                     </td>
                     <td className="px-4 py-3 text-center font-bold text-foreground">{c.jours_ouvrables}</td>
                     <td className="max-w-[200px] truncate px-4 py-3 text-xs text-muted-foreground" title={c.motif || ""}>
@@ -423,7 +423,7 @@ export default function RHCongesPage() {
                   </div>
                   <div className="col-span-2">
                     <dt className="text-muted-foreground">{t("Période", "Period")}</dt>
-                    <dd className="text-foreground">{dateCourte(c.date_debut)} → {dateCourte(c.date_fin)}</dd>
+                    <dd className="text-foreground">{dateCourte(c.date_debut)} › {dateCourte(c.date_fin)}</dd>
                   </div>
                   {!!c.motif && (
                     <div className="col-span-2">

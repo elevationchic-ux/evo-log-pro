@@ -161,7 +161,7 @@ export default function MagasinDouanePage() {
                       {e.statut || 'Actif'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">Régime: {e.regime_douanier} • Cap: {e.capacite_m3} m³</p>
+                  <p className="text-xs text-slate-400 mt-1">Régime: {e.regime_douanier} · Cap: {e.capacite_m3} m³</p>
                 </div>
               ))}
             </div>
@@ -184,7 +184,7 @@ export default function MagasinDouanePage() {
                 <div key={d.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
                   <div>
                     <span className="text-sm font-bold text-white">{d.numero_declaration || `DECL-${d.id}`}</span>
-                    <p className="text-xs text-slate-400 mt-0.5">Entrepôt #{d.entrepot_id} • {d.date_entree ? new Date(d.date_entree).toLocaleDateString('fr-FR') : '-'}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Entrepôt #{d.entrepot_id} · {d.date_entree ? new Date(d.date_entree).toLocaleDateString('fr-FR') : '-'}</p>
                   </div>
                   {d.statut === 'en_attente' || !d.statut ? (
                     <button onClick={() => handleAccepterDeclaration(d.id)} className="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-all">

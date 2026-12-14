@@ -397,7 +397,7 @@ export default function PortailQHSEPage() {
                   <div key={inc.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-800/80">
                     <div>
                       <div className="text-xs font-bold text-slate-200">{inc.titre}</div>
-                      <div className="text-[11px] text-slate-500">Lieu : {inc.lieu} • Type : {inc.type_incident}</div>
+                      <div className="text-[11px] text-slate-500">Lieu : {inc.lieu} · Type : {inc.type_incident}</div>
                     </div>
                     <div>
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${

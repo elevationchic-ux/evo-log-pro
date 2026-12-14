@@ -492,9 +492,9 @@ export default function PortailEmployePage() {
               </h1>
               <p className="text-xs text-slate-400 mt-0.5">
                 {t('Fonction', 'Job title')} : <b className="text-slate-200">{champsValeur(profil?.poste)}</b>
-                {' • '}{t('Département', 'Department')} :{' '}
+                {' · '}{t('Département', 'Department')} :{' '}
                 <span className="text-emerald-400">{champsValeur(profil?.departement)}</span>
-                {' • '}{t('Contrat', 'Contract')} :{' '}
+                {' · '}{t('Contrat', 'Contract')} :{' '}
                 <span className="text-slate-200">{champsValeur(profil?.statut_contrat)}</span>
               </p>
             </div>
@@ -538,7 +538,7 @@ export default function PortailEmployePage() {
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5">
               {profil
-                ? t(`Droit ${profil.droit_conge_annuel} j • ${profil.annee_reference}`, `${profil.droit_conge_annuel} days entitlement • ${profil.annee_reference}`)
+                ? t(`Droit ${profil.droit_conge_annuel} j · ${profil.annee_reference}`, `${profil.droit_conge_annuel} days entitlement · ${profil.annee_reference}`)
                 : dite(NAS)}
             </div>
           </div>
@@ -750,7 +750,7 @@ export default function PortailEmployePage() {
                     <div className="text-lg font-black text-emerald-400 font-mono">{montant(b.net_a_payer, b.devise || 'XAF')}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
                       {dite(STATUTS_PAIE[String(b.statut || '').toLowerCase()]) || champsValeur(b.statut)}
-                      {b.date_paiement ? ` • ${t('Payé le', 'Paid on')} ${enLettres(b.date_paiement)}` : ''}
+                      {b.date_paiement ? ` · ${t('Payé le', 'Paid on')} ${enLettres(b.date_paiement)}` : ''}
                     </div>
                   </div>
                   <button
@@ -889,7 +889,7 @@ export default function PortailEmployePage() {
                           {dite(TYPES_CONGE[String(d.type_conge || '').toLowerCase()]) || champsValeur(d.type_conge)}
                         </span>
                         <span className="text-[11px] text-slate-500 font-mono">
-                          • {d.nombre_jours ?? dite(NAS)} {t('jour(s) ouvrable(s)', 'working day(s)')}
+                          · {d.nombre_jours ?? dite(NAS)} {t('jour(s) ouvrable(s)', 'working day(s)')}
                         </span>
                         <span className="text-[11px] text-slate-500 font-mono">{d.reference}</span>
                       </div>

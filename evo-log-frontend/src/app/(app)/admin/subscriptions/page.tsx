@@ -112,9 +112,9 @@ export default function SubscriptionsPage() {
               <h3 className="text-xl font-bold text-slate-100 mb-2">{plan.nom}</h3>
               <p className="text-3xl font-bold text-blue-600 mb-4">{Number(plan.prix_mensuel).toLocaleString('fr-FR')} FCFA<span className="text-sm text-slate-400">/mois</span></p>
               <ul className="space-y-2 text-sm text-slate-400">
-                <li>• {plan.max_users} utilisateurs</li>
-                <li>• {plan.max_storage_mb} MB stockage</li>
-                <li>• Support prioritaire</li>
+                <li>· {plan.max_users} utilisateurs</li>
+                <li>· {plan.max_storage_mb} MB stockage</li>
+                <li>· Support prioritaire</li>
               </ul>
             </div>
           ))}

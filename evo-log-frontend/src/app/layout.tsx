@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' })
 
 export const metadata: Metadata = {
-  title: 'EVO-LOG  Plateforme ERP Logistique SaaS • CADC',
+  title: 'EVO-LOG  Plateforme ERP Logistique SaaS · CADC',
   description: 'Plateforme ERP Logistique SaaS Multi-Entreprises de Classe Mondiale par Code Axis Digital Cameroun (CADC)  Logistique, Transit & Acconage Portuaire.',
   icons: {
     icon: [

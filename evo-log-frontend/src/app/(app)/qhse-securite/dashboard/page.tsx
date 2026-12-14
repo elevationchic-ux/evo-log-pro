@@ -163,7 +163,7 @@ export default function QhseSecuriteDashboardPage() {
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2 flex-wrap">
               {t('Centre de Pilotage QHSE & Sûreté Portuaire', 'QHSE & Port Security Command Center')}
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono">
-                KQHS_DSH • ISPS
+                KQHS_DSH · ISPS
               </span>
             </h1>
             <p className="text-sm text-slate-400">
@@ -229,7 +229,7 @@ export default function QhseSecuriteDashboardPage() {
                 </div>
                 <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
                   <span>{t('Accéder au registre', 'Open the register')}</span>
-                  <span className="text-emerald-400 font-medium">{t('Ouvrir →', 'Open →')}</span>
+                  <span className="text-emerald-400 font-medium">{t('Ouvrir ›', 'Open ›')}</span>
                 </div>
               </Link>
             );

@@ -119,7 +119,7 @@ export default function TransitViewPage() {
               Dossier Transit #{transit.numero_dossier || transit.id}
             </h1>
             <p className="text-xs text-on-surface-variant">
-              {transit.regime || 'Transit CEMAC'} • {transit.bureau_douane || 'Bureau Douane Douala Port'}
+              {transit.regime || 'Transit CEMAC'} · {transit.bureau_douane || 'Bureau Douane Douala Port'}
             </p>
           </div>
         </div>

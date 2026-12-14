@@ -251,7 +251,7 @@ export default function EscaladesPage() {
                         {e.statut.replace(/_/g, ' ')}
                       </span>
                       <span className="text-xs text-gray-500">
-                        → {e.role_cible}
+                        › {e.role_cible}
                       </span>
                     </div>
                     <div className="text-sm text-gray-600 mt-1">
@@ -322,7 +322,7 @@ export default function EscaladesPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-gray-500 uppercase">Paliers (rôle → délai cumulé en heures)</div>
+                <div className="text-xs font-semibold text-gray-500 uppercase">Paliers (rôle › délai cumulé en heures)</div>
                 {form.paliers.map((p, i) => (
                   <div key={i} className="flex gap-2 items-center">
                     <input value={p.role} placeholder="Rôle cible (ex. CHEF_MAGASIN)"

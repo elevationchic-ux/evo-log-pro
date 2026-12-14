@@ -148,7 +148,7 @@ export default function CadcAccreditationsPage() {
                     <td className="py-3.5 px-4 font-sans">{userName(a.user_id)}</td>
                     <td className="py-3.5 px-4"><span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[11px]">{a.module}</span></td>
                     <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">{a.code}</td>
-                    <td className="py-3.5 px-4 text-center text-[11px]">{a.date_debut || '…'} → {a.date_fin || 'illimité'}</td>
+                    <td className="py-3.5 px-4 text-center text-[11px]">{a.date_debut || '…'} › {a.date_fin || 'illimité'}</td>
                     <td className="py-3.5 px-4 text-center">
                       <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${a.valide ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>{a.valide ? 'VALIDE' : 'EXPIRÉE'}</span>
                     </td>

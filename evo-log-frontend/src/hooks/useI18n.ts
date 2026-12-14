@@ -68,7 +68,7 @@ const translations = {
     },
  // Tableau de bord exécutif global (/dashboard/global)
     dash: {
-      badge: 'Écosystème Logistique Global • Port de Douala & Kribi Deep Sea',
+      badge: 'Écosystème Logistique Global · Port de Douala & Kribi Deep Sea',
       title: "Vue d'Ensemble Entreprise EVO-LOG",
       subtitle: 'Supervision stratégique agrégée en temps réel depuis la base de votre organisation (finance, transport, magasin).',
       tcodePlaceholder: 'Saisir T-Code (ex: EVO-TR01)',
@@ -82,7 +82,7 @@ const translations = {
       kpiBelowMinimum: 'Stock sous Minimum',
       kpiMovements: 'Mouvements du Jour',
       revenueTitle: 'Revenus (12 derniers mois)',
-      revenueSource: 'Source : factures • M FCFA',
+      revenueSource: 'Source : factures · M FCFA',
       noInvoiceTitle: 'Aucune facture enregistrée',
       noInvoiceHint: 'Le graphique se construit à partir des émissions de factures réelles de votre organisation.',
       fleetTitle: 'Flotte & Entrepôts',
@@ -301,7 +301,7 @@ const translations = {
       badgeFailed: 'Failed',
     },
     dash: {
-      badge: 'Global Logistics Ecosystem • Douala & Kribi Deep Sea Ports',
+      badge: 'Global Logistics Ecosystem · Douala & Kribi Deep Sea Ports',
       title: 'EVO-LOG Company Overview',
       subtitle: 'Strategic oversight aggregated in real time from your organization’s database (finance, transport, warehouse).',
       tcodePlaceholder: 'Enter T-Code (e.g. EVO-TR01)',
@@ -315,7 +315,7 @@ const translations = {
       kpiBelowMinimum: 'Below-Minimum Stock',
       kpiMovements: "Today's Movements",
       revenueTitle: 'Revenue (last 12 months)',
-      revenueSource: 'Source: invoices • M FCFA',
+      revenueSource: 'Source: invoices · M FCFA',
       noInvoiceTitle: 'No invoice recorded',
       noInvoiceHint: 'The chart is built from your organization’s actual issued invoices.',
       fleetTitle: 'Fleet & Warehouses',

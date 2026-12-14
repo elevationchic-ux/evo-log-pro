@@ -20,7 +20,7 @@ interface GuceComplianceDoc {
 
 export default function TransitDouaneCompliance() {
  // Aucun document n'est inventé: la liste est alimentée par l'API GUCE (le backend
- // n'expose pas encore de point de lecture → état vide explicite).
+ // n'expose pas encore de point de lecture › état vide explicite).
   const [docs, setDocs] = useState<GuceComplianceDoc[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [syncing, setSyncing] = useState(false);

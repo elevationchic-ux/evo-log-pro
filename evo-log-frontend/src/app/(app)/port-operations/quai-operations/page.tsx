@@ -228,7 +228,7 @@ export default function PortOperationsQuaiPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold text-white text-sm">{op.navire_nom}</div>
-                      <div className="text-xs text-slate-400">{op.quai || ''} • {op.grue_assignee || ''}</div>
+                      <div className="text-xs text-slate-400">{op.quai || ''} · {op.grue_assignee || ''}</div>
                     </div>
                     {statutBadge(op.statut)}
                   </div>

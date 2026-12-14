@@ -399,7 +399,7 @@ export default function ChefPersonnelPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="px-3 py-1 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black uppercase rounded-full tracking-wider">
-              CADC ERP • Module Chef du Personnel
+              CADC ERP · Module Chef du Personnel
             </span>
             <span className="text-xs text-slate-400 font-mono">
               Supervision N+1 des Rôles Passifs & Terrain
@@ -701,7 +701,7 @@ export default function ChefPersonnelPage() {
                   <p className="text-xs text-slate-300 max-w-2xl">{cg.motif}</p>
 
                   <div className="flex items-center gap-4 text-[11px] text-slate-400 font-mono pt-1">
-                    <span>Période : <b className="text-slate-200">{cg.date_debut} → {cg.date_fin}</b></span>
+                    <span>Période : <b className="text-slate-200">{cg.date_debut} › {cg.date_fin}</b></span>
                     <span>Durée : <b className="text-amber-300">{cg.jours_ouvrables} jours ouvrables</b></span>
                     {cg.commentaire_superviseur && (
                       <span className="text-slate-400 italic">Note N+1 : {cg.commentaire_superviseur}</span>

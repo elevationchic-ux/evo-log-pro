@@ -140,7 +140,7 @@ export const SUBMODULE_LABELS_EN: Record<string, string> = {
   'Planning Accostage & Postes': 'Berthing & Berth Planning',
   'Plannings & Gardes 24/7': 'Schedules & 24/7 Shifts',
   'Pointages & Vacations de Nuit': 'Night Shift & Attendance Tracking',
-  'Processus Navire → Client': 'Ship → Client Process',
+  'Processus Navire › Client': 'Ship › Client Process',
   'Préparation Commandes & Picking': 'Order Picking & Preparation',
   'Rapports Financiers & Rentabilité': 'Financial Reports & Profitability',
   'Recouvrement & Créances Clients': 'Collections & Client Receivables',

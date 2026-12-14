@@ -197,7 +197,7 @@ export default function PublicApiPage() {
                 {rates.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-6 text-center text-slate-500">
-                      Taux BEAC fixes : 1 EUR = 655.957 XAF • 1 USD = 615.50 XAF
+                      Taux BEAC fixes : 1 EUR = 655.957 XAF · 1 USD = 615.50 XAF
                     </td>
                   </tr>
                 ) : (
@@ -234,7 +234,7 @@ export default function PublicApiPage() {
                 <div key={p.id} className="p-4 rounded-2xl bg-slate-800/50 border border-slate-800 flex items-center justify-between">
                   <div>
                     <div className="font-bold text-white text-sm">{p.nom} ({p.code})</div>
-                    <div className="text-xs text-slate-400">{p.ville} • {p.autorite_portuaire}</div>
+                    <div className="text-xs text-slate-400">{p.ville} · {p.autorite_portuaire}</div>
                   </div>
                   <div className="text-right font-mono text-xs text-cyan-400">
                     Tirant : {p.tirant_eau_max || '11.5'} m

@@ -173,7 +173,7 @@ export default function ChaineAchatsPage() {
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight">Chaîne complète d'achats</h1>
           <p className="text-xs text-slate-400 mt-1">
-            Appels d'offres → CDC → offres → comparatifs → contrats-cadres → bons de commande → réceptions → litiges → évaluations.
+            Appels d'offres › CDC › offres › comparatifs › contrats-cadres › bons de commande › réceptions › litiges › évaluations.
             {language === 'fr' ? ' Données réelles uniquement.' : ' Real data only.'}
           </p>
         </div>

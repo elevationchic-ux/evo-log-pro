@@ -154,13 +154,13 @@ function darkenHex(hex: string, amount: number): string {
 }
 
 /**
- * Nettoie les messages d'étapes des préfixes techniques (▶, ✓)
+ * Nettoie les messages d'étapes des préfixes techniques (, ✓)
  * pour un affichage limpide et naturel.
  */
 function cleanStepMessage(message: string): string {
   if (!message) return 'Chargement des données en cours...';
   return message
-    .replace(/^[▶✓•\s-]+/, '')
+    .replace(/^[✓•\s-]+/, '')
     .trim();
 }
 
@@ -390,7 +390,7 @@ export default function DomainLoadingExperience({
 
       {/* ── PIED DE PAGE DISCRET & INSTITUTIONNEL ── */}
       <footer className="relative z-10 w-full max-w-4xl flex items-center justify-between text-xs text-slate-500 border-t border-slate-800/80 pt-3">
-        <span>EVO-LOG Enterprise • Plateforme Portuaire & Douanière</span>
+        <span>EVO-LOG Enterprise · Plateforme Portuaire & Douanière</span>
         <span className="hidden sm:inline font-medium text-slate-400">
           Système Sécurisé CEMAC & OHADA
         </span>

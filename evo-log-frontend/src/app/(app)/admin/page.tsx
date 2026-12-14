@@ -279,7 +279,7 @@ export default function AdminHubPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 p-6 rounded-3xl shadow-2xl backdrop-blur-xl">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5" /> Centre d'Administration ERP • CADC
+            <Sparkles className="w-3.5 h-3.5" /> Centre d'Administration ERP · CADC
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight flex items-center gap-3">
             Administration Système & RBAC
@@ -565,7 +565,7 @@ export default function AdminHubPage() {
                 <div>
                   <span className="text-xs font-mono text-cyan-400 font-bold">{a.code}</span>
                   <h3 className="text-base font-bold text-white mt-0.5">{a.name}</h3>
-                  <div className="text-xs text-slate-400 mt-1">Ville: {a.ville} • Utilisateurs: {a.usersCount}</div>
+                  <div className="text-xs text-slate-400 mt-1">Ville: {a.ville} · Utilisateurs: {a.usersCount}</div>
                 </div>
                 <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                   a.statut === 'ACTIF' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
@@ -601,7 +601,7 @@ export default function AdminHubPage() {
                   </div>
                   <div>
                     <div className="font-bold text-slate-100 text-xs">{log.action}</div>
-                    <div className="text-[11px] text-slate-400 font-mono">Par: {log.user} → Cible: {log.target}</div>
+                    <div className="text-[11px] text-slate-400 font-mono">Par: {log.user} › Cible: {log.target}</div>
                   </div>
                 </div>
                 <span className="text-xs text-slate-400 font-mono">{log.timestamp}</span>

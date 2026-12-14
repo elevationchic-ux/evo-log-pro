@@ -321,12 +321,12 @@ export default function LoginPage() {
           <div className="relative z-10 w-full max-w-5xl flex items-center justify-between text-[11px] font-mono text-amber-300/70 pt-2 border-b border-amber-500/15 pb-2">
             <div className="flex items-center gap-2">
               <Compass className="w-3.5 h-3.5 text-amber-400 animate-spin" style={{ animationDuration: '12s' }} />
-              <span className="hidden sm:inline">DOUALA PORT • CAMEROUN</span>
+              <span className="hidden sm:inline">DOUALA PORT · CAMEROUN</span>
               <span className="text-slate-400">04°03&apos;04&quot;N 009°42&apos;54&quot;E</span>
             </div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-amber-500/30 text-amber-300 text-xs font-bold tracking-wider uppercase backdrop-blur-md shadow-lg shadow-amber-500/10">
               <Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-spin" />
-              CADC ERP • SYDONIA+ / GUCE READY
+              CADC ERP · SYDONIA+ / GUCE READY
             </div>
             <div className="hidden md:flex items-center gap-2">
               <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
@@ -381,7 +381,7 @@ export default function LoginPage() {
               Code Axis Digital Cameroun
             </h2>
             <p className="text-xs sm:text-sm text-amber-300/80 font-mono tracking-wider mb-8">
-              EVO-LOG Enterprise ERP • Logistique, Transit & Acconage Portuaire
+              EVO-LOG Enterprise ERP · Logistique, Transit & Acconage Portuaire
             </p>
 
             {/* Futuristic Progress Bar */}
@@ -419,10 +419,10 @@ export default function LoginPage() {
 
               {/* Status Message */}
               <div className="mt-2.5 px-1 text-[11px] text-amber-200/80 font-mono text-center">
-                {splashProgress < 25 && '▶ Connexion aux services EVO-LOG...'}
-                {splashProgress >= 25 && splashProgress < 50 && '▶ Synchronisation Transit, Douane & Connaissements...'}
-                {splashProgress >= 50 && splashProgress < 75 && '▶ Vérification Sécurité RBAC & Permissions...'}
-                {splashProgress >= 75 && splashProgress < 98 && '▶ Chargement des Tableaux de Bord Portuaires...'}
+                {splashProgress < 25 && 'Connexion aux services EVO-LOG...'}
+                {splashProgress >= 25 && splashProgress < 50 && 'Synchronisation Transit, Douane & Connaissements...'}
+                {splashProgress >= 50 && splashProgress < 75 && 'Vérification Sécurité RBAC & Permissions...'}
+                {splashProgress >= 75 && splashProgress < 98 && 'Chargement des Tableaux de Bord Portuaires...'}
                 {splashProgress >= 98 && '✓ Système opérationnel. Bienvenue sur EVO-LOG.'}
               </div>
             </div>
@@ -431,7 +431,7 @@ export default function LoginPage() {
           {/* Footer Telemetry */}
           <div className="relative z-10 w-full max-w-5xl flex items-center justify-between text-[11px] text-slate-500 font-mono pb-2 border-t border-slate-800/80 pt-2">
             <span>© 2026 Code Axis Digital Cameroun (CADC)</span>
-            <span className="hidden sm:inline text-amber-400/60 font-semibold">SSL 256-BIT • ARCHITECTURE ZERO MOCK</span>
+            <span className="hidden sm:inline text-amber-400/60 font-semibold">SSL 256-BIT · ARCHITECTURE ZERO MOCK</span>
             <span>v2.0.0 EM-ERP</span>
           </div>
 
@@ -457,7 +457,7 @@ export default function LoginPage() {
           </div>
           <div>
             <span className="text-xs font-black tracking-widest text-amber-400 uppercase bg-amber-500/15 px-3 py-1 rounded-full border border-amber-500/30 mb-1.5 inline-block backdrop-blur-md">
-              CADC • Code Axis Digital Cameroun
+              CADC · Code Axis Digital Cameroun
             </span>
             <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">EVO-LOG SaaS</h1>
           </div>
@@ -568,7 +568,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-            <span>Douala Port • Kribi • limbé</span>
+            <span>Douala Port · Kribi · limbé</span>
             <Link href="/forgot-password" className="text-amber-400 hover:underline font-semibold">
               Assistance Connexion
             </Link>

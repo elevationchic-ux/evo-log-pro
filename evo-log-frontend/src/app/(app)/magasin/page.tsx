@@ -345,10 +345,10 @@ export default function WMSDashboardPage() {
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-bold text-slate-200">{mvt.desc} <span className="font-mono text-amber-300">({mvt.ref})</span></div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  {mvt.from} → {mvt.to} • Qté: <strong className="text-white">{mvt.qte} {mvt.unite}</strong> • Agent: {mvt.agent}
+                  {mvt.from} › {mvt.to} · Qté: <strong className="text-white">{mvt.qte} {mvt.unite}</strong> · Agent: {mvt.agent}
                 </div>
               </div>
-              <div className="text-[11px] font-mono text-slate-500">{mvt.heure} • {mvt.id}</div>
+              <div className="text-[11px] font-mono text-slate-500">{mvt.heure} · {mvt.id}</div>
             </div>
           ))}
         </div>

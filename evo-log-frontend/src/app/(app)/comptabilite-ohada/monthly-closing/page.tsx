@@ -239,7 +239,7 @@ export default function ComptabiliteOhadaMonthlyClosing() {
                     <div>
                       <h3 className="text-lg font-black text-white">{selected.label}</h3>
                       <p className="text-xs text-slate-400 font-mono">
-                        Statut : <b className="text-violet-400">{selected.closed ? 'CLOTURE' : 'OUVERT'}</b> •{' '}
+                        Statut : <b className="text-violet-400">{selected.closed ? 'CLOTURE' : 'OUVERT'}</b> ·{' '}
                         {selected.entries_count} écriture(s) comptabilisée(s)
                       </p>
                     </div>

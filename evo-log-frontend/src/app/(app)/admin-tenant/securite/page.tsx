@@ -85,7 +85,7 @@ export default function AdminTenantSecuritePage() {
     <div className="p-6 space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/admin-tenant/dashboard" className="text-sm text-gray-400 hover:text-gray-600">← Admin Tenant</Link>
+          <Link href="/admin-tenant/dashboard" className="text-sm text-gray-400 hover:text-gray-600">‹ Admin Tenant</Link>
           <h1 className="text-2xl font-bold mt-1">Impersonations & sauvegardes</h1>
           <p className="text-sm text-gray-500">Journal d'audit des accès support et état des sauvegardes tenants.</p>
         </div>

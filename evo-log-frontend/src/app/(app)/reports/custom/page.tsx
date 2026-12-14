@@ -28,7 +28,7 @@ export default function CustomReportsPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 text-violet-400 text-xs font-semibold mb-2 border border-violet-500/20">
             <BarChart3 className="w-3.5 h-3.5" />
-            K-Analytics BI • Générateur de Rapports Personnalisés
+            K-Analytics BI · Générateur de Rapports Personnalisés
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Rapports Sur-Mesure & Exporter BI</h1>
           <p className="text-slate-400 text-sm mt-1">Créez, filtrez et exportez des rapports d'activité sur-mesure pour tous les modules ERP.</p>

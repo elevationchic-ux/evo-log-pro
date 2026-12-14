@@ -204,7 +204,7 @@ export default function PortOperationsBerthPlanningPage() {
                   <th className="py-3 px-4">{t('Poste / Quai', 'Berth / Quay')}</th>
                   <th className="py-3 px-4">{t('Port', 'Port')}</th>
                   <th className="py-3 px-4">{t('Navire Affecté', 'Assigned Ship')}</th>
-                  <th className="py-3 px-4">{t('Fenêtre Accostage → Départ', 'Berthing → Departure')}</th>
+                  <th className="py-3 px-4">{t('Fenêtre Accostage › Départ', 'Berthing › Departure')}</th>
                   <th className="py-3 px-4 rounded-r-xl">{t('Statut', 'Status')}</th>
                 </tr>
               </thead>
@@ -217,7 +217,7 @@ export default function PortOperationsBerthPlanningPage() {
                     <td className="py-3.5 px-4 font-medium text-cyan-400">{b.navire_nom}</td>
                     <td className="py-3.5 px-4 text-xs font-mono text-slate-300">
                       {b.date_accostage ? new Date(b.date_accostage).toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : t('ETA Inconnu', 'Unknown ETA')}
-                      {' → '}
+                      {' › '}
                       {b.date_appareillage ? new Date(b.date_appareillage).toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : t('ETD Inconnu', 'Unknown ETD')}
                     </td>
                     <td className="py-3.5 px-4">

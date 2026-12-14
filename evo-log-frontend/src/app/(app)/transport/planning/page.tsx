@@ -114,7 +114,7 @@ export default function PlanningPage() {
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     {/* MissionResponse (schemas/transport.py) expose point_depart /
                         point_arrivee, pas origine / destination. */}
-                    <span className="truncate">{mission.point_depart} → {mission.point_arrivee}</span>
+                    <span className="truncate">{mission.point_depart} › {mission.point_arrivee}</span>
                   </div>
                   
                   {mission.date_debut_prevue && (

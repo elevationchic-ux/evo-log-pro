@@ -2,11 +2,11 @@
 WebSocket Router  Multi-Tenant, Zero-Leakage, Heartbeat-enabled.
 
 Security model:
-  • Every connection MUST supply company_id + user_id query params (or JWT token).
-  • Connections are registered strictly in the ReactiveEventBus scoped by company.
-  • Broadcasts NEVER cross tenant boundaries.
-  • Ping/Pong heartbeat every 25 s to detect dead connections.
-  • Graceful cleanup on disconnect or ping timeout.
+  · Every connection MUST supply company_id + user_id query params (or JWT token).
+  · Connections are registered strictly in the ReactiveEventBus scoped by company.
+  · Broadcasts NEVER cross tenant boundaries.
+  · Ping/Pong heartbeat every 25 s to detect dead connections.
+  · Graceful cleanup on disconnect or ping timeout.
 
 Endpoints:
   /ws/events        General tenant event stream (all departments)

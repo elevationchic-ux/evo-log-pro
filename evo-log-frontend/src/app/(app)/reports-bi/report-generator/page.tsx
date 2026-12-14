@@ -62,7 +62,7 @@ export default function ReportsBiReportGeneratorPage() {
           <div>
             <h1 className="text-2xl font-bold text-on-surface">Générateur de Rapports Personnalisés</h1>
             <p className="text-sm text-on-surface-variant">
-              Concepteur multi-critères BI • Extraction croisée sur tous les modules opérationnels
+              Concepteur multi-critères BI · Extraction croisée sur tous les modules opérationnels
             </p>
           </div>
         </div>

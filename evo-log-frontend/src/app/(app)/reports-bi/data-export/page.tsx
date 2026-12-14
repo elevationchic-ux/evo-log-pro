@@ -123,7 +123,7 @@ export default function ReportsBiDataExportPage() {
           <div>
             <h1 className="text-2xl font-bold text-on-surface">Centre d'Extraction & Export de Données</h1>
             <p className="text-sm text-on-surface-variant">
-              Téléchargement structuré de bases de données • Conforme RGPD et exigences douanières
+              Téléchargement structuré de bases de données · Conforme RGPD et exigences douanières
             </p>
           </div>
         </div>

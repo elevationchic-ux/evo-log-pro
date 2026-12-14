@@ -170,7 +170,7 @@ export default function B2BIncidentsPage() {
                 <span className={`text-[11px] font-bold ${inc.priorityColor}`}>● Priorité {inc.priority}</span>
               </div>
               <div className="text-sm font-bold text-white">{inc.subject}</div>
-              <div className="text-xs text-slate-400 font-mono mt-0.5">{inc.ref} • Déclaré le {inc.date}</div>
+              <div className="text-xs text-slate-400 font-mono mt-0.5">{inc.ref} · Déclaré le {inc.date}</div>
             </div>
           </div>
 

@@ -338,7 +338,7 @@ export default function AuditHealthDashboard() {
                     <p className="text-xs text-slate-400">{timeText}</p>
                     {user !== 'Système' && (
                       <>
-                        <span className="text-xs text-slate-300">•</span>
+                        <span className="text-xs text-slate-300">·</span>
                         <p className="text-xs text-slate-500 font-medium">{user}</p>
                       </>
                     )}

@@ -164,6 +164,6 @@ export interface TcoFleetResponse {
  * d'anciens écrans importeront peut-être encore `Mission` sous ce nom.
  * L'alias renvoie désormais vers la forme RÉELLE ; les consumers qui
  * lisaient `origin` / `destination` / `status` en anglais cassent au
- * typage → tsc les signale explicitement.
+ * typage › tsc les signale explicitement.
  * -------------------------------------------------------------------------- */
 export type Mission = MissionResponse;

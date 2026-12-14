@@ -368,7 +368,7 @@ export default function PortailChauffeurPage() {
                     <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                     <span className="truncate">
                       {(m.origine || m.point_depart) && (m.destination || m.point_arrivee)
-                        ? `${m.origine || m.point_depart} → ${m.destination || m.point_arrivee}`
+                        ? `${m.origine || m.point_depart} › ${m.destination || m.point_arrivee}`
                         : 'Itinéraire non enregistré'}
                     </span>
                   </div>

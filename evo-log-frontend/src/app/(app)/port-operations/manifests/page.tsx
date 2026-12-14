@@ -228,7 +228,7 @@ export default function PortOperationsManifestsPage() {
                   </div>
                   <div className="text-white font-medium text-sm">{m.navire || ''}</div>
                   <div className="text-xs text-slate-400">
-                    {m.port_provenance || ''} → {m.port_destination || ''}
+                    {m.port_provenance || ''} › {m.port_destination || ''}
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-slate-400">
                     <span>{(m.type_manifeste || 'import').toUpperCase()}</span>
@@ -246,7 +246,7 @@ export default function PortOperationsManifestsPage() {
                     <th className="py-3 px-4 rounded-l-xl">{t('N° Manifeste', 'Manifest No.')}</th>
                     <th className="py-3 px-4">{t('Navire', 'Vessel')}</th>
                     <th className="py-3 px-4">{t('Type', 'Type')}</th>
-                    <th className="py-3 px-4">{t('Provenance → Destination', 'Origin → Destination')}</th>
+                    <th className="py-3 px-4">{t('Provenance › Destination', 'Origin › Destination')}</th>
                     <th className="py-3 px-4">{t('EVP', 'TEU')}</th>
                     <th className="py-3 px-4">{t('Tonnage', 'Tonnage')}</th>
                     <th className="py-3 px-4 rounded-r-xl">{t('Conformité', 'Compliance')}</th>
@@ -263,7 +263,7 @@ export default function PortOperationsManifestsPage() {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-300">
-                        {m.port_provenance || ''} → {m.port_destination || ''}
+                        {m.port_provenance || ''} › {m.port_destination || ''}
                       </td>
                       <td className="py-3.5 px-4 font-mono text-white">{m.nombre_conteneurs ?? ''}</td>
                       <td className="py-3.5 px-4 font-mono text-slate-300 text-xs">

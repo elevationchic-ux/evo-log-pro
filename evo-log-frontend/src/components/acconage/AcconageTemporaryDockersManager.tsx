@@ -36,9 +36,9 @@ interface Props {
 }
 
 const SHIFTS = [
-  { value: 'SHIFT_1', label: 'Shift 1  06h00 → 14h00', color: 'text-amber-500' },
-  { value: 'SHIFT_2', label: 'Shift 2  14h00 → 22h00', color: 'text-blue-500' },
-  { value: 'SHIFT_3', label: 'Shift 3  22h00 → 06h00', color: 'text-purple-500' },
+  { value: 'SHIFT_1', label: 'Shift 1  06h00 › 14h00', color: 'text-amber-500' },
+  { value: 'SHIFT_2', label: 'Shift 2  14h00 › 22h00', color: 'text-blue-500' },
+  { value: 'SHIFT_3', label: 'Shift 3  22h00 › 06h00', color: 'text-purple-500' },
 ];
 
 const SHIFT_COLORS: Record<string, string> = {
@@ -178,7 +178,7 @@ export default function AcconageTemporaryDockersManager({ escaleId, escaleNumero
           <div>
             <h3 className="font-bold text-on-surface">Dockers Temporaires  Escale {escaleNumero}</h3>
             <p className="text-xs text-on-surface-variant">
-              {navireNom && <span className="font-medium">{navireNom} • </span>}
+              {navireNom && <span className="font-medium">{navireNom} · </span>}
               Personnel externe affecté pour la durée du déchargement
             </p>
           </div>

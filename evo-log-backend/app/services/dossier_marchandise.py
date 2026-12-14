@@ -10,11 +10,11 @@ parc (gate in/out), puis declaration douaniere, magasin, livraison, facture.
 PRINCIPE D'HONNETETE (zero-mock) :
   Ce module N'INVENTE AUCUN LIEN. Il n'affiche une etape que si un chemin
   REEL la rattache a l'ancre :
-    • soit une cle etrangere enforcee (ex. connaissements.conteneur_id) ;
-    • soit la correspondance par NUMERO DE CONTENEUR, identifiant physique
+    · soit une cle etrangere enforcee (ex. connaissements.conteneur_id) ;
+    · soit la correspondance par NUMERO DE CONTENEUR, identifiant physique
       universel de la logistique portuaire (colonne ``numero`` /
       ``numero_conteneur`` presente dans les modeles cycles et parc) ;
-    • soit les colonnes de la chaine documentaire (migration 024 :
+    · soit les colonnes de la chaine documentaire (migration 024 :
       conteneur_id / escale_id / numero_bl sur declaration douaniere,
       magasin, mission et facture). Un enregistrement n'apparait que si le
       lien a ete SAISI explicitement sur la ligne ; rien n'est devine par

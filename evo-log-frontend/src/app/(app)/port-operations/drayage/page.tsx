@@ -63,10 +63,10 @@ export default function PortOperationsDrayagePage() {
       details.forEach((d: any) => {
         if (!d) return;
         (Array.isArray(d.cycles) ? d.cycles : []).forEach((cy: any) => {
- // Un transfert drayage = un cycle documenté avec une localisation (mouvement quai ↔ MAD)
+ // Un transfert drayage = un cycle documenté avec une localisation (mouvement quai <-> MAD)
           if (!cy.localisation) return;
           const loc = cy.localisation || '';
-          const [prov, dest] = loc.includes('→') ? loc.split('→').map((s: string) => s.trim()) : [loc, loc];
+          const [prov, dest] = loc.includes('›') ? loc.split('›').map((s: string) => s.trim()) : [loc, loc];
           rows.push({
             id: cy.id,
             conteneur_id: d.id,
@@ -117,7 +117,7 @@ export default function PortOperationsDrayagePage() {
       await apiClient.post(`/api/v1/container-lifecycle/${conteneurId}/cycle`, {
         voyage: formData.numero_navette.trim() || undefined,
         statut: 'quai',
-        localisation: `${formData.provenance_quai} → ${formData.destination_mad}`.slice(0, 100),
+        localisation: `${formData.provenance_quai} › ${formData.destination_mad}`.slice(0, 100),
         operateur_dechargement: formData.chauffeur_navette || undefined,
         operateur_manutention: formData.tracteur_parc || undefined,
       });
@@ -138,7 +138,7 @@ export default function PortOperationsDrayagePage() {
       await apiClient.post(`/api/v1/container-lifecycle/${tr.conteneur_id}/cycle`, {
         voyage: tr.numero_navette !== '' ? tr.numero_navette : undefined,
         statut: 'stocke',
-        localisation: `${tr.provenance_quai} → ${tr.destination_mad}`.slice(0, 100),
+        localisation: `${tr.provenance_quai} › ${tr.destination_mad}`.slice(0, 100),
         operateur_dechargement: tr.chauffeur_navette !== '' ? tr.chauffeur_navette : undefined,
         operateur_manutention: tr.tracteur_parc !== '' ? tr.tracteur_parc : undefined,
       });

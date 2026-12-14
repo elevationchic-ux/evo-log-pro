@@ -133,7 +133,7 @@ export default function SuperAdminSaasHub() {
           <ShieldAlert className="w-8 h-8" />
         </div>
         <span className="text-xs font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-          Accès Restreint • Super Administrateur SaaS
+          Accès Restreint · Super Administrateur SaaS
         </span>
         <h2 className="text-2xl font-black text-slate-100">Gouvernance Plateforme CADC Réservée</h2>
         <p className="text-xs text-slate-400 leading-relaxed max-w-lg mx-auto">
@@ -308,7 +308,7 @@ export default function SuperAdminSaasHub() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-400">
-                        {t.ville || 'Douala'} • Code : <span className="font-mono text-slate-300">{t.code}</span> • Max : {t.max_users || 20} utilisateurs
+                        {t.ville || 'Douala'} · Code : <span className="font-mono text-slate-300">{t.code}</span> · Max : {t.max_users || 20} utilisateurs
                       </p>
                     </div>
                   </div>
@@ -351,7 +351,7 @@ export default function SuperAdminSaasHub() {
                   {p.description || `Jusqu'à ${p.max_users} utilisateurs et ${Math.round(p.max_storage_mb / 1024)} Go d'espace.`}
                 </p>
                 <div className="text-xs font-mono text-slate-300 pt-2 border-t border-slate-800">
-                  Quota max : {p.max_users} comptes • {p.max_storage_mb} Mo
+                  Quota max : {p.max_users} comptes · {p.max_storage_mb} Mo
                 </div>
               </div>
             ))
@@ -437,7 +437,7 @@ export default function SuperAdminSaasHub() {
               <div key={idx} className="p-4 flex items-center justify-between gap-4 text-xs">
                 <div>
                   <div className="font-bold text-slate-200">{log.action || 'API_CALL'}</div>
-                  <div className="text-slate-400">{log.user_email || 'Système'} • {log.target || log.resource || log.ip}</div>
+                  <div className="text-slate-400">{log.user_email || 'Système'} · {log.target || log.resource || log.ip}</div>
                 </div>
                 <div className="text-right">
                   <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">

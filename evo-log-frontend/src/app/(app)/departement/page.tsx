@@ -356,7 +356,7 @@ export default function DepartementPage() {
                 <div className="flex items-center gap-3 shrink-0">
                   {c.pointe && (
                     <span className="text-[11px] font-mono text-slate-400">
-                      {c.heure_arrivee}{c.heure_depart ? ` → ${c.heure_depart}` : ''}
+                      {c.heure_arrivee}{c.heure_depart ? ` › ${c.heure_depart}` : ''}
                     </span>
                   )}
                   <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${PRESENCE_STYLE[c.presence]}`}>
@@ -383,7 +383,7 @@ export default function DepartementPage() {
       <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <CalendarDays className="w-4 h-4" /> Planning {planning ? `· ${planning.semaine} (${planning.du} → ${planning.au})` : ''}
+            <CalendarDays className="w-4 h-4" /> Planning {planning ? `· ${planning.semaine} (${planning.du} › ${planning.au})` : ''}
           </h2>
           {canManage && (
             <button

@@ -139,7 +139,7 @@ export default function AcconagePage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-400 text-xs font-semibold mb-2 border border-sky-500/20">
             <Anchor className="w-3.5 h-3.5" />
-            K-Acconage • Gestion de Quai & Manutention Portuaire
+            K-Acconage · Gestion de Quai & Manutention Portuaire
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Manutention & Operations de Quai</h1>
           <p className="text-slate-400 text-sm mt-1">Suivi des chargements, déchargements et grutage au Port de Douala.</p>
@@ -199,7 +199,7 @@ export default function AcconagePage() {
                       </div>
                       <div className="ml-6 text-xs font-mono text-slate-500">
                         {item.numero_escale || 'escale non rattachée'}
-                        {item.quai ? ` • ${item.quai}` : ''}
+                        {item.quai ? ` · ${item.quai}` : ''}
                       </div>
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-200 capitalize">
@@ -271,7 +271,7 @@ export default function AcconagePage() {
                     {escales.map((es: any) => (
                       <option key={es.id} value={es.id}>
                         {es.numero_escale}
-                        {nomsNavires[es.navire_id] ? ` • ${nomsNavires[es.navire_id]}` : ''}
+                        {nomsNavires[es.navire_id] ? ` · ${nomsNavires[es.navire_id]}` : ''}
                       </option>
                     ))}
                   </select>

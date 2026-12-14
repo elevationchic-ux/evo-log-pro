@@ -6,9 +6,9 @@ d'orchestration au-dessus des modules existants. Il expose la hiérarchie réell
 déjà présente en base (clés étrangères), sans jamais inventer de donnée :
 
     Aménagement portuaire (terminal/quai)
-        ➜ Navire ➜ Escale ➜ Opérations d'acconage
-        ➜ Conteneurs (cycles) ➜ Transit/Douane (via n° connaissement)
-        ➜ Transport (missions) ➜ Facturation (OHADA) ➜ Comptabilité
+        › Navire › Escale › Opérations d'acconage
+        › Conteneurs (cycles) › Transit/Douane (via n° connaissement)
+        › Transport (missions) › Facturation (OHADA) › Comptabilité
 
 Chaque module reste indépendant (son propre CRUD, son propre routeur) ; ici on
 les relie par le graphe de dépendances et par le bus d'événements. Un stade

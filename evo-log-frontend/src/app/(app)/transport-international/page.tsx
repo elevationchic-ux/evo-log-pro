@@ -244,7 +244,7 @@ export default function TransportInternationalPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-800/80">
-                {['N° OT', 'Type transit', 'Chargement → Livraison', 'Destination', 'Poids net (t)', 'Statut', 'Actions'].map(h => (
+                {['N° OT', 'Type transit', 'Chargement › Livraison', 'Destination', 'Poids net (t)', 'Statut', 'Actions'].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -272,7 +272,7 @@ export default function TransportInternationalPage() {
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2">
                       {o.statut === STATUTS.PLANIFIE || o.statut === STATUTS.EN_CHARGEMENT ? (
-                        <button onClick={() => handleEnTransit(o.id)} className="px-3 py-1.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-400 border border-cyan-500/30 text-xs font-bold transition-all">→ Transit</button>
+                        <button onClick={() => handleEnTransit(o.id)} className="px-3 py-1.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-400 border border-cyan-500/30 text-xs font-bold transition-all">› Transit</button>
                       ) : o.statut === STATUTS.EN_TRANSIT ? (
                         <button onClick={() => handleLivrer(o.id)} className="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all">Livrer</button>
                       ) : null}
@@ -297,7 +297,7 @@ export default function TransportInternationalPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-800/80">
-                {['N° carnet', 'OT rattaché', 'Émission', 'Départ → Arrivée', 'Validité', 'Garantie', 'Statut'].map(h => (
+                {['N° carnet', 'OT rattaché', 'Émission', 'Départ › Arrivée', 'Validité', 'Garantie', 'Statut'].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -333,7 +333,7 @@ export default function TransportInternationalPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-800/80">
-                {['N° CMR', 'Expéditeur', 'Destinataire', 'Chargement → Livraison', 'Poids net (t)', 'Signatures', 'Statut'].map(h => (
+                {['N° CMR', 'Expéditeur', 'Destinataire', 'Chargement › Livraison', 'Poids net (t)', 'Signatures', 'Statut'].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -372,7 +372,7 @@ export default function TransportInternationalPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-800/80">
-                {['Corridor', 'Depart → Arrivée', 'Distance (km)', 'Durée estimée (h)', 'Statut'].map(h => (
+                {['Corridor', 'Depart › Arrivée', 'Distance (km)', 'Durée estimée (h)', 'Statut'].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-bold text-slate-400 uppercase tracking-wider">{h}</th>
                 ))}
               </tr>

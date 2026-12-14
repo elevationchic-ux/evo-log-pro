@@ -89,8 +89,8 @@ export default function CompanyDepartmentsPage() {
                     <h3 className="font-semibold text-slate-100">{dept.nom}</h3>
                     <p className="text-sm text-slate-400">
                       {dept.code}
-                      {dept.manager_id ? ` • Manager #${dept.manager_id}` : ''}
-                      {!dept.is_active ? ' • Inactif' : ''}
+                      {dept.manager_id ? ` · Manager #${dept.manager_id}` : ''}
+                      {!dept.is_active ? ' · Inactif' : ''}
                     </p>
                   </div>
                 </div>
@@ -100,7 +100,7 @@ export default function CompanyDepartmentsPage() {
               )}
               <div className="flex items-center gap-4 text-sm text-slate-400">
                 {dept.parent_id && (
-                  <span>• Parent : {parentName(dept.parent_id) || `#${dept.parent_id}`}</span>
+                  <span>· Parent : {parentName(dept.parent_id) || `#${dept.parent_id}`}</span>
                 )}
               </div>
             </div>

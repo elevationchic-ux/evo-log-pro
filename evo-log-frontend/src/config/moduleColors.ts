@@ -153,7 +153,7 @@ const CANONICAL_ICONS: Record<string, string> = {
   'superadmin-cadc': '👑', 'admin-tenant': '🏢',
   'amenagement-portuaire': '📐',
 };
-// Couleur canonique → objet legacy du domaine le plus proche (mêmes 6 nuances).
+// Couleur canonique › objet legacy du domaine le plus proche (mêmes 6 nuances).
 const CANONICAL_COLOR_ALIAS: Record<string, string> = {
   'port-operations': 'acconage', 'transit-douane': 'transit', 'transport-flotte': 'transport',
   'magasin-stock': 'magasin', 'comptabilite-ohada': 'parc', 'finance-ohada': 'finance',

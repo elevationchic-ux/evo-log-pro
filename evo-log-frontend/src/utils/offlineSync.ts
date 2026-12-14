@@ -2,9 +2,9 @@
  * offlineSync.ts  Offline Outbox Pattern for EVO-LOG field operations.
  *
  * Designed for Cameroon transit corridors with intermittent connectivity:
- *   • Autoroute Douala-Yaoundé
- *   • Axe Nord (Ngaoundéré)
- *   • Passage frontalier Tchad/RCA
+ *   · Autoroute Douala-Yaoundé
+ *   · Axe Nord (Ngaoundéré)
+ *   · Passage frontalier Tchad/RCA
  *
  * Operations that can be queued offline:
  *   - Tickets carburant (fuel vouchers)

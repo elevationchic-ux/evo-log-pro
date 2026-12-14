@@ -107,7 +107,7 @@ export default function ClientPortalHome() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold mb-2 border border-blue-500/20">
             <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-            Portail Client B2B • CFAO LOGISTICS
+            Portail Client B2B · CFAO LOGISTICS
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Espace Suivi de Fret</h1>
           <p className="text-slate-400 text-sm mt-1">Supervision temps réel de vos expéditions, conteneurs et facturation.</p>
@@ -220,7 +220,7 @@ export default function ClientPortalHome() {
               {activeTab === 'transport' && (
                 <tr>
                   <th className="px-6 py-4">Référence OT</th>
-                  <th className="px-6 py-4">Trajet (Origine → Destination)</th>
+                  <th className="px-6 py-4">Trajet (Origine › Destination)</th>
                   <th className="px-6 py-4">Nature Fret</th>
                   <th className="px-6 py-4 text-right">Statut</th>
                 </tr>

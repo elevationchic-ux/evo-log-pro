@@ -3,12 +3,12 @@
 Historique du probleme (P1 #2) : cinq sites calculaient separement les droits
 et taxes d'un meme conteneur, avec des formules divergentes :
 
-  • base TVA tantot (valeur seule), tantot (valeur + DD), tantot
+  · base TVA tantot (valeur seule), tantot (valeur + DD), tantot
     (valeur + DD + redevance + CCI)  -> un TVA different selon l'ecran ;
-  • taux exprimes en fraction (0.20) ici, en pourcentage (20.0) la ;
-  • composantes incoherentes : CCI a 1% pour l'un, 0.4% pour l'autre,
+  · taux exprimes en fraction (0.20) ici, en pourcentage (20.0) la ;
+  · composantes incoherentes : CCI a 1% pour l'un, 0.4% pour l'autre,
     redevance 0.45% ou forfait fixe 15 000, prelevement OHADA present ou absent ;
-  • droits "codés en dur" (20%) ignores de la position SH reellement saisie.
+  · droits "codés en dur" (20%) ignores de la position SH reellement saisie.
 
 Ce module centralise LA formule. Tous les endpoints deleguent ici afin qu'un
 evenement donne livre TOUJOURS le meme montant, quel que soit l'ecran.

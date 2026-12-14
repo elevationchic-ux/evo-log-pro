@@ -398,10 +398,10 @@ export default function AnnuairePrestatairesPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="px-3 py-1 bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-black uppercase rounded-full tracking-wider">
-              CADC ERP • Réseau Logistique & Achats B2B
+              CADC ERP · Réseau Logistique & Achats B2B
             </span>
             <span className="text-xs text-slate-400 font-mono">
-              Port Autonome de Douala & Kribi • Corridors CEMAC
+              Port Autonome de Douala & Kribi · Corridors CEMAC
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-3">
@@ -689,7 +689,7 @@ export default function AnnuairePrestatairesPage() {
                         <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="font-bold">{prestataire.ville}</span>
                         {prestataire.zone_portuaire && (
-                          <span className="text-slate-400 text-[11px] truncate">• {prestataire.zone_portuaire}</span>
+                          <span className="text-slate-400 text-[11px] truncate">· {prestataire.zone_portuaire}</span>
                         )}
                       </div>
                       {prestataire.agrement_portuaire && (
@@ -1194,7 +1194,7 @@ export default function AnnuairePrestatairesPage() {
               <span className="text-slate-400">Destinataire : </span>
               <b className="text-amber-400">{selectedPrestataireForRfq.raison_sociale}</b>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                Spécialité : {selectedPrestataireForRfq.specialite} • Ville : {selectedPrestataireForRfq.ville}
+                Spécialité : {selectedPrestataireForRfq.specialite} · Ville : {selectedPrestataireForRfq.ville}
               </div>
             </div>
 

@@ -91,7 +91,7 @@ export default function B2BFacturesPage() {
                 </div>
                 <div className="text-sm font-bold text-white">{inv.description}</div>
                 <div className="text-xs text-slate-400 font-mono">
-                  Émise le {inv.date} • {inv.dueDate}
+                  Émise le {inv.date} · {inv.dueDate}
                 </div>
 
                 {/* Line items */}
@@ -142,7 +142,7 @@ export default function B2BFacturesPage() {
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
             <div>
               <h2 className="text-xl font-black text-white">Paiement Sécurisé</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Facture {paymentModal.id} • Montant : <strong className="text-amber-300 font-mono">{paymentModal.amount.toLocaleString()} XAF</strong></p>
+              <p className="text-xs text-slate-400 mt-0.5">Facture {paymentModal.id} · Montant : <strong className="text-amber-300 font-mono">{paymentModal.amount.toLocaleString()} XAF</strong></p>
             </div>
 
             {/* Payment Method Selector */}

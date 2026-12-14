@@ -218,8 +218,8 @@ export default function CompaniesPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-slate-100">{company.nom}</h3>
-                    <p className="text-sm text-slate-400">{company.code} • {company.legal_form}</p>
-                    <p className="text-xs text-slate-400 mt-1">{company.ville} • {company.email}</p>
+                    <p className="text-sm text-slate-400">{company.code} · {company.legal_form}</p>
+                    <p className="text-xs text-slate-400 mt-1">{company.ville} · {company.email}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-6">

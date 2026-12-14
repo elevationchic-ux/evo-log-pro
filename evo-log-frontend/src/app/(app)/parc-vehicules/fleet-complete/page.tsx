@@ -184,7 +184,7 @@ export default function ParcFleetCompletePage() {
               {t('Répertoire 360° du Parc Véhicules & Engins', '360° Vehicle & Equipment Fleet Directory')}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              {t('Fiches techniques complètes • Tracteurs, semi-remorques, reachstackers et engins de quai', 'Complete technical sheets • Tractors, semi-trailers, reachstackers and wharf equipment')}
+              {t('Fiches techniques complètes · Tracteurs, semi-remorques, reachstackers et engins de quai', 'Complete technical sheets · Tractors, semi-trailers, reachstackers and wharf equipment')}
             </p>
           </div>
         </div>

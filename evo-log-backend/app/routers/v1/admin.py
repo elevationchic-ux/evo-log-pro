@@ -470,7 +470,7 @@ def get_audit_logs(
             "user_email": f"user_{l.user_id}@evo-log.cm" if l.user_id else "Système / Anonyme",
             "action": f"{l.method} {l.url[:30]}" if l.method else "API_CALL",
             "resource": l.url or "Endpoint API",
-            "details": f"Status HTTP {l.status_code} • Durée {round(float(l.process_time or 0.05), 3)}s",
+            "details": f"Status HTTP {l.status_code} · Durée {round(float(l.process_time or 0.05), 3)}s",
             "ip": l.client_host or "127.0.0.1",
             "status": "SUCCESS" if (l.status_code and l.status_code < 400) else "FAILED"
         })

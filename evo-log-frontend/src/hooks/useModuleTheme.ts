@@ -134,7 +134,7 @@ const MODULE_THEME_CONFIG: Record<string, ModuleThemeConfig> = {
 
  // 29. Aménagement Portuaire & Domaine Public (📐 Département autonome)
  // Entrée explicite obligatoire: sans elle la boucle de normalisation
- // (MODULE_PALETTE → MODULE_THEME_CONFIG) lui affecterait le badge gris
+ // (MODULE_PALETTE › MODULE_THEME_CONFIG) lui affecterait le badge gris
  // « module-badge-admin », et le header afficherait un thème qui n'existe
  // pas. Les accents de sidebar sont réalignés sur la palette par la boucle.
   'amenagement-portuaire': {

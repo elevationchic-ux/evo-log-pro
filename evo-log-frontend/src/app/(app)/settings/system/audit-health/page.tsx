@@ -24,7 +24,7 @@ export default function AuditHealthSettingsPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold mb-2 border border-emerald-500/20">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Paramètres Système • Diagnostic & Santé Infrastructure
+            Paramètres Système · Diagnostic & Santé Infrastructure
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Santé Système & Surveillance Infrastructure</h1>
           <p className="text-slate-400 text-sm mt-1">Supervision de l'API FastAPI, de la base de données PostgreSQL et du système d'audit.</p>
@@ -51,7 +51,7 @@ export default function AuditHealthSettingsPage() {
             </span>
           </div>
           <h3 className="font-bold text-slate-100 text-base">API FastAPI Backend</h3>
-          <p className="text-xs text-slate-400 mt-1">Version 0.115 • 19 Routeurs Actifs</p>
+          <p className="text-xs text-slate-400 mt-1">Version 0.115 · 19 Routeurs Actifs</p>
           <div className="mt-4 pt-4 border-t border-slate-800 flex justify-between text-xs font-mono">
             <span className="text-slate-500">Latence moyenne:</span>
             <span className="text-emerald-400 font-bold">12 ms</span>

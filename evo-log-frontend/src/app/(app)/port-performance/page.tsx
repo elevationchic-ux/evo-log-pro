@@ -48,7 +48,7 @@ export default function PortPerformancePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 p-6 rounded-3xl shadow-xl backdrop-blur-xl">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold uppercase tracking-wider mb-2">
-            <Anchor className="w-3.5 h-3.5" /> Performance Opérationnelle Maritime • PAD & PAK
+            <Anchor className="w-3.5 h-3.5" /> Performance Opérationnelle Maritime · PAD & PAK
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight flex items-center gap-3">
             Tableau de Bord de Performance Portuaire

@@ -16,7 +16,7 @@
  *   à 0, et aucun bouton d'action ne se déclenchait.
  *
  * Règle : chaque champ correspond EXACTEMENT au Pydantic du backend.
- * Date/DateTime Pydantic → string ISO côté JSON.
+ * Date/DateTime Pydantic › string ISO côté JSON.
  */
 
 /** StatutTransport (models/transport_international.py::StatutTransport) 

@@ -112,7 +112,7 @@ export default function B2BLandingPage() {
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-200">
                   <Package className="w-4 h-4 text-amber-400" /> Suivi Rapide Public (Sans Connexion)
                 </div>
-                <span className="text-[11px] font-mono text-slate-500">B/L • Conteneur • N° Booking</span>
+                <span className="text-[11px] font-mono text-slate-500">B/L · Conteneur · N° Booking</span>
               </div>
 
               <form onSubmit={handleQuickTrack} className="flex flex-col sm:flex-row gap-3">
@@ -251,7 +251,7 @@ export default function B2BLandingPage() {
             <span className="flex items-center gap-1.5"><Compass className="w-4 h-4 text-emerald-400" /> Corridors CEMAC</span>
           </div>
           <div className="font-mono text-[11px]">
-            Portail B2B Indépendant • Accès Client Haute Sécurité
+            Portail B2B Indépendant · Accès Client Haute Sécurité
           </div>
         </div>
       </footer>

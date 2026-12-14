@@ -120,7 +120,7 @@ export default function OrdresTransfertPage() {
             <thead className="bg-slate-800/80 border-b border-slate-700 text-xs uppercase font-bold text-slate-500">
               <tr>
                 <th className="px-6 py-4">Numéro OT</th>
-                <th className="px-6 py-4">Trajet (Source → Dest)</th>
+                <th className="px-6 py-4">Trajet (Source › Dest)</th>
                 <th className="px-6 py-4">Marchandises</th>
                 <th className="px-6 py-4">Statut</th>
                 <th className="px-6 py-4 text-right">Actions</th>

@@ -37,10 +37,10 @@ export default function B2BCotationsPage() {
 
   const serviceTypes = [
     { value: 'TRANSIT_IMPORT', label: 'Transit Import Douala / Kribi', icon: '⚓', desc: 'Dédouanement + Manutention Portuaire + Livraison Finale' },
-    { value: 'CORRIDOR_TCHAD', label: 'Corridor CEMAC - Tchad', icon: '🚛', desc: "Transport Douala ➔ N'Djamena via Ngaoundéré / Kousseri" },
-    { value: 'CORRIDOR_RCA', label: 'Corridor CEMAC - Centrafrique', icon: '🌐', desc: 'Transport Douala ➔ Bangui via Garoua-Boulaï' },
+    { value: 'CORRIDOR_TCHAD', label: 'Corridor CEMAC - Tchad', icon: '🚛', desc: "Transport Douala › N'Djamena via Ngaoundéré / Kousseri" },
+    { value: 'CORRIDOR_RCA', label: 'Corridor CEMAC - Centrafrique', icon: '🌐', desc: 'Transport Douala › Bangui via Garoua-Boulaï' },
     { value: 'WAREHOUSING', label: 'Entreposage Sous-Douane (MAD)', icon: '📦', desc: 'Stockage en Magasin et Aires de Dédouanement Agréées' },
-    { value: 'DOMESTIC', label: 'Transport Domestique Cameroun', icon: '🚗', desc: 'Douala ↔ Yaoundé, limbé, Garoua, Bertoua' },
+    { value: 'DOMESTIC', label: 'Transport Domestique Cameroun', icon: '🚗', desc: 'Douala - Yaoundé, limbé, Garoua, Bertoua' },
   ];
 
   const containerTypes = [
@@ -142,7 +142,7 @@ export default function B2BCotationsPage() {
                 className={`p-4 rounded-2xl border text-left transition-all ${form.containerType === ct.value ? 'bg-blue-500/10 border-blue-500/40' : 'bg-slate-900 border-slate-800 hover:border-slate-700'}`}
               >
                 <div className="text-xs font-bold text-slate-200">{ct.label}</div>
-                <div className="text-[11px] text-slate-400 mt-1">CBM: {ct.cbm} • Payload: {ct.payload}</div>
+                <div className="text-[11px] text-slate-400 mt-1">CBM: {ct.cbm} · Payload: {ct.payload}</div>
               </button>
             ))}
           </div>

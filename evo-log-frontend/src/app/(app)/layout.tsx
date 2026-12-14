@@ -55,7 +55,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   }, []);
 
   /* Mesure réelle de la hauteur du header (barre principale + sous-barre
-     breadcrumbs/onglets) → expose --app-header-h pour la sidebar sticky. */
+     breadcrumbs/onglets) › expose --app-header-h pour la sidebar sticky. */
   useEffect(() => {
     const header = rootRef.current?.querySelector('header');
     if (!header) return;
@@ -109,7 +109,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         Aller au contenu
       </a>
 
-      {/* Sticky header (z-40, mesuré → --app-header-h) */}
+      {/* Sticky header (z-40, mesuré › --app-header-h) */}
       <ModuleHeader
         currentModule={currentModule as any}
         onMenuClick={() => {

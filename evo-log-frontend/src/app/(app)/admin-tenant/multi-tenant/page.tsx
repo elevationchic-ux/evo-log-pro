@@ -127,7 +127,7 @@ export default function AdminTenantMultiTenant() {
           <ShieldAlert className="w-8 h-8" />
         </div>
         <span className="text-xs font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-          Accès Restreint • Super Administrateur SaaS
+          Accès Restreint · Super Administrateur SaaS
         </span>
         <h2 className="text-2xl font-black text-slate-100">Supervision Multi-Entreprises Interdite</h2>
         <p className="text-xs text-slate-400 leading-relaxed max-w-lg mx-auto">
@@ -501,7 +501,7 @@ export default function AdminTenantMultiTenant() {
                   <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoSelect} />
                   <div className="text-xs text-slate-400">
                     <p>Glissez ou cliquez pour uploader le logo officiel.</p>
-                    <p className="text-slate-500 mt-0.5">Formats : PNG, JPG, SVG, WEBP • Max 2 Mo</p>
+                    <p className="text-slate-500 mt-0.5">Formats : PNG, JPG, SVG, WEBP · Max 2 Mo</p>
                     {logoFile && <p className="text-emerald-400 mt-1">✓ {logoFile.name}</p>}
                   </div>
                 </div>

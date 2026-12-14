@@ -110,7 +110,7 @@ export default function QhseViewPage() {
               Audit & Inspection QHSE #{record.id || id}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              Site / Emplacement : {record.site_location || 'Dépôt principal'} • Sécurité & Environnement
+              Site / Emplacement : {record.site_location || 'Dépôt principal'} · Sécurité & Environnement
             </p>
           </div>
         </div>

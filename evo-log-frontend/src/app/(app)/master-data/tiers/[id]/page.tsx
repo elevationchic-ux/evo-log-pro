@@ -133,7 +133,7 @@ export default function TiersDetailPage() {
               {tier.nom || tier.raison_sociale || `Tiers #${id}`}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              Type : {tier.type || 'Compte B2B'} • NIF : {tier.nif || 'Non communiqué'}
+              Type : {tier.type || 'Compte B2B'} · NIF : {tier.nif || 'Non communiqué'}
             </p>
           </div>
         </div>

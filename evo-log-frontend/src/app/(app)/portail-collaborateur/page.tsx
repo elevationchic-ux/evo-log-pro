@@ -170,7 +170,7 @@ export default function PortailCollaborateurHubPage() {
             <span className="flex items-center gap-1.5 text-emerald-400">
               <CheckCircle2 className="w-4 h-4" /> Session active : {session?.user?.name || 'Collaborateur EVO-LOG'}
             </span>
-            <span className="text-slate-400">•</span>
+            <span className="text-slate-400">·</span>
             <span>Rôles : {userRoles.length > 0 ? userRoles.join(', ') : 'Employé'}</span>
           </div>
         </div>

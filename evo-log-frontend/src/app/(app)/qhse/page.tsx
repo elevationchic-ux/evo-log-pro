@@ -71,7 +71,7 @@ export default function QhsePage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 text-xs font-semibold mb-2 border border-rose-500/20">
             <ShieldCheck className="w-3.5 h-3.5" />
-            K-QHSE • Qualité, Hygiène, Sécurité & Environnement
+            K-QHSE · Qualité, Hygiène, Sécurité & Environnement
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Gestion Sécurité & Inspections QHSE</h1>
           <p className="text-slate-400 text-sm mt-1">Conformité ISO 45001, audit EPI et gestion des risques de transport.</p>

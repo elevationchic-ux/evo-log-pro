@@ -48,7 +48,7 @@ export default function PortailB2BDashboard() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase bg-violet-500/20 text-violet-300 border border-violet-500/30">
-                Portail Client • Espace Privé
+                Portail Client · Espace Privé
               </span>
               <span className="font-mono text-xs text-amber-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
                 T-Code : KB2B_DSH
@@ -56,7 +56,7 @@ export default function PortailB2BDashboard() {
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-100 flex items-center gap-3">
               <Building2 className="w-8 h-8 text-violet-400" />
-              Espace Client • Bolloré Cameroun & Bocom
+              Espace Client · Bolloré Cameroun & Bocom
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
               Suivi en temps réel de vos dossiers transit, transport et manutention. Documents, factures et communications EVO-LOG.
@@ -115,10 +115,10 @@ export default function PortailB2BDashboard() {
         <div className="bg-slate-900/90 border border-violet-500/20 rounded-3xl overflow-hidden shadow-xl">
           <div className="p-4 border-b border-slate-800 flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-              <Clock className="w-4 h-4 text-violet-400" /> Dossier Actif • Suivi en temps réel
+              <Clock className="w-4 h-4 text-violet-400" /> Dossier Actif · Suivi en temps réel
             </h2>
             <Link href="/portail-b2b/suivi-dossiers" className="text-xs text-violet-400 hover:text-violet-300 font-bold">
-              Voir tous les dossiers →
+              Voir tous les dossiers ›
             </Link>
           </div>
           <div className="p-6">
@@ -132,11 +132,11 @@ export default function PortailB2BDashboard() {
                 </div>
                 <div className="text-slate-100 font-bold mt-1">{dossierActif.description}</div>
                 <div className="text-xs text-slate-400 mt-0.5">
-                  Commercial référent : {dossierActif.commercial} • Tél: {dossierActif.contact_tel}
+                  Commercial référent : {dossierActif.commercial} · Tél: {dossierActif.contact_tel}
                 </div>
               </div>
               <span className="px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-xl text-xs font-bold self-start">
-                {dossierActif.statut} • {dossierActif.progression_pct}%
+                {dossierActif.statut} · {dossierActif.progression_pct}%
               </span>
             </div>
 

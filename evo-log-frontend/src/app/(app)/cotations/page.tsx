@@ -186,7 +186,7 @@ export default function CotationsPage() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold mb-2 border border-emerald-500/20">
             <Tag className="w-3.5 h-3.5 shrink-0" />
-            {t('Cotations • Devis fret & multimodal', 'Quotations • Freight & multimodal quotes')}
+            {t('Cotations · Devis fret & multimodal', 'Quotations · Freight & multimodal quotes')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight break-words">
             {t('Registre des cotations et devis', 'Quote register')}
@@ -335,8 +335,8 @@ export default function CotationsPage() {
                       <div className="text-xs font-normal text-slate-500">{formatDate(d.created_at)}</div>
                     </td>
                     <td className="px-6 py-4 max-w-[260px]">
-                      <span className="block truncate" title={`${d.origine} → ${d.destination}`}>
-                        {d.origine || ''} → {d.destination || ''}
+                      <span className="block truncate" title={`${d.origine} › ${d.destination}`}>
+                        {d.origine || ''} › {d.destination || ''}
                       </span>
                     </td>
                     <td className="px-6 py-4 max-w-[200px] truncate" title={d.nature_fret}>

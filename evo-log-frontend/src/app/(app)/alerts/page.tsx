@@ -240,7 +240,7 @@ export default function AlertsPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-white">{alert.type_alerte}</span>
-                        <span className="text-xs text-slate-500">• {alert.concerne_type} #{alert.concerne_id}</span>
+                        <span className="text-xs text-slate-500">· {alert.concerne_type} #{alert.concerne_id}</span>
                       </div>
                       <p className="text-xs text-slate-300 mt-1">{alert.description}</p>
                       <div className="flex items-center gap-4 text-[11px] text-slate-500 mt-2">

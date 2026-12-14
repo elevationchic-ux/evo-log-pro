@@ -272,7 +272,7 @@ export function DeepDomainPage({ titre, description, backHref, backLabel, resour
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href={backHref} className="text-sm text-gray-400 hover:text-gray-600">← {backLabel}</Link>
+          <Link href={backHref} className="text-sm text-gray-400 hover:text-gray-600">‹ {backLabel}</Link>
           <h1 className="text-2xl font-bold mt-1">{titre}</h1>
           <p className="text-sm text-gray-500">{description} ({resources.length} registres)</p>
         </div>

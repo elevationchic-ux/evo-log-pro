@@ -270,7 +270,7 @@ export default function TransportControlPage() {
                 data={missions} 
                 columns={columns} 
                 keyField="id"
-                onRowClick={(item) => toast.info(`Mission sélectionnée : ${item.id} • Chauffeur : ${item.driver}`)}
+                onRowClick={(item) => toast.info(`Mission sélectionnée : ${item.id} · Chauffeur : ${item.driver}`)}
               />
             </CardContent>
           </Card>
@@ -335,7 +335,7 @@ export default function TransportControlPage() {
                     <div key={idx} className="p-3 rounded-xl border border-red-500/20 bg-red-500/5 flex justify-between items-center gap-3">
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-red-400 font-mono truncate">{alt.immatriculation}</div>
-                        <div className="text-[11px] text-slate-400 truncate">{alt.alerte} • {alt.type}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{alt.alerte} · {alt.type}</div>
                         {echeanceLabel && (
                           <div className="text-[11px] text-slate-500 mt-0.5">Echeance : {echeanceLabel}</div>
                         )}

@@ -630,7 +630,7 @@ export default function EnterpriseChatPage() {
                       <div className="truncate">
                         <div className="text-xs font-bold truncate text-white">{r.name}</div>
                         <div className="text-[11px] text-slate-400 truncate">
-                          {r.members_count} participants • {r.created_by_name}
+                          {r.members_count} participants · {r.created_by_name}
                         </div>
                       </div>
                     </div>
@@ -863,7 +863,7 @@ export default function EnterpriseChatPage() {
                     Visioconférence en cours : {callPeerName}
                   </h3>
                   <span className="text-xs font-mono text-emerald-400">
-                    Durée : {formatDuration(callDuration)} • WebRTC P2P Chiffré
+                    Durée : {formatDuration(callDuration)} · WebRTC P2P Chiffré
                   </span>
                 </div>
               </div>
@@ -1040,7 +1040,7 @@ export default function EnterpriseChatPage() {
                         }`}
                       >
                         <div className="truncate">
-                          <span className="font-bold">{c.full_name}</span> • <span className="text-[11px] text-slate-400">{c.role_title}</span>
+                          <span className="font-bold">{c.full_name}</span> · <span className="text-[11px] text-slate-400">{c.role_title}</span>
                         </div>
                         {isSelected && <Check className="w-4 h-4 text-emerald-400" />}
                       </button>

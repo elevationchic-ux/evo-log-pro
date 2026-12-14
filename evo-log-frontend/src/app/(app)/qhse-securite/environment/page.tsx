@@ -193,7 +193,7 @@ export default function QhseEnvironmentPage() {
                       }`}>{d.statut === 'VALIDE' ? t('Validé', 'Validated') : t('En cours', 'In progress')}</span>
                   </div>
                   <div className="text-sm text-white">{d.type_dechet}</div>
-                  <div className="text-xs text-slate-400">{d.quantite} {d.unite} → {d.centre_traitement}</div>
+                  <div className="text-xs text-slate-400">{d.quantite} {d.unite} › {d.centre_traitement}</div>
                   <div className="text-xs font-mono text-slate-500">{d.date_evacuation}</div>
                   {d.statut !== 'VALIDE' && (
                     <button

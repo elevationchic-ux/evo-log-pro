@@ -1,11 +1,11 @@
 """Modèles maintenance-industrielle .
 
 Vise la couverture maximale du cycle de vie asset-intense :
-  actif technique → composant → BOM → piece (catalogue OEM/aftermarket)
-  → piece seriale singleton (moteur, roulement, courroie de distribution)
-  → stock/mouvement → FMEA → plan préventif/condition → OT avec
-  consommo pièces / labour / tools → RCA → overhaul → graissage →
-  condition monitoring (vibration/thermo/huile) → prédiction → KPI fiabilité.
+  actif technique › composant › BOM › piece (catalogue OEM/aftermarket)
+  › piece seriale singleton (moteur, roulement, courroie de distribution)
+  › stock/mouvement › FMEA › plan préventif/condition › OT avec
+  consommo pièces / labour / tools › RCA › overhaul › graissage ›
+  condition monitoring (vibration/thermo/huile) › prédiction › KPI fiabilité.
 
 Chaque table porte company_id (multi-tenant) + index composites pour la
 performance en production.
@@ -123,7 +123,7 @@ class SparePartCatalog(Base):
     delai_approvisionnement_j = Column(Integer, nullable=True)
     duree_vie_moyenne_h = Column(Integer, nullable=True)
     garantie_mois = Column(Integer, nullable=True)
-    serialise_obligatoire = Column(Boolean, nullable=True)  # true → singleton tracé (ex. injecteur common-rail)
+    serialise_obligatoire = Column(Boolean, nullable=True)  # true › singleton tracé (ex. injecteur common-rail)
     poids_kg = Column(Float, nullable=True)
     volume_cm3 = Column(Integer, nullable=True)
     classification_hs = Column(String(40), nullable=True)   # position tarifaire douanière
@@ -134,7 +134,7 @@ class SparePartCatalog(Base):
 
 
 # ---------------------------------------------------------------------------
-# 4. BILL OF MATERIAL (nomenclature asset → part, avec qté et position)
+# 4. BILL OF MATERIAL (nomenclature asset › part, avec qté et position)
 # ---------------------------------------------------------------------------
 
 class BillOfMaterial(Base):

@@ -251,7 +251,7 @@ export default function ComptabiliteAvancesPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/comptabilite-ohada/dashboard" className="text-sm text-gray-400 hover:text-gray-600">← Comptabilité OHADA</Link>
+          <Link href="/comptabilite-ohada/dashboard" className="text-sm text-gray-400 hover:text-gray-600">‹ Comptabilité OHADA</Link>
           <h1 className="text-2xl font-bold mt-1">Comptabilité avancée</h1>
           <p className="text-sm text-gray-500">Immobilisations, provisions, PAF, déclarations fiscales, paie, trésorerie, analytique.</p>
         </div>

@@ -216,7 +216,7 @@ export default function MagasinInventoryPage() {
                       </td>
                       <td className="px-5 py-3.5 text-xs">
                         <div className="font-medium text-on-surface">{item.magasin_nom || item.entrepot_nom || 'Magasin Central'}</div>
-                        <div className="text-on-surface-variant">Zone: {item.zone || 'A'} • Rack: {item.emplacement || 'R01'}</div>
+                        <div className="text-on-surface-variant">Zone: {item.zone || 'A'} · Rack: {item.emplacement || 'R01'}</div>
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono font-bold text-on-surface">
                         {theoric} {item.unite || 'U'}

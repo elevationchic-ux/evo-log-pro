@@ -64,11 +64,11 @@ export default function B2BPortalLayout({ children }: { children: React.ReactNod
       <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 px-4 py-1.5 text-xs font-semibold flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4" />
-          <span>Portail B2B Chargeurs & Importateurs Certifié • Espace Sécurisé Conforme CEMAC</span>
+          <span>Portail B2B Chargeurs & Importateurs Certifié · Espace Sécurisé Conforme CEMAC</span>
         </div>
         <div className="hidden md:flex items-center gap-4 text-[11px] font-mono">
           <span className="flex items-center gap-1"><Headphones className="w-3.5 h-3.5" /> Support 24/7 : {activeCompany.hotline}</span>
-          <span>•</span>
+          <span>·</span>
           <span className="bg-slate-950/10 px-2 py-0.5 rounded font-bold">{activeCompany.name} ({activeCompany.code})</span>
         </div>
       </div>
@@ -216,7 +216,7 @@ export default function B2BPortalLayout({ children }: { children: React.ReactNod
             <span className="text-slate-400 font-medium">Système Connecté en Direct aux Port de Douala (PAD) & Kribi (PAK)</span>
           </div>
           <div className="font-mono text-[11px] text-slate-500">
-            © 2026 {activeCompany.name} • Propulsé par EVO-LOG SaaS Engine • Zone CEMAC
+            © 2026 {activeCompany.name} · Propulsé par EVO-LOG SaaS Engine · Zone CEMAC
           </div>
         </div>
       </footer>

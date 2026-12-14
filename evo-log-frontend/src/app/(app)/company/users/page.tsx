@@ -102,7 +102,7 @@ export default function CompanyUsersPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-slate-100">{user.full_name}</h3>
-                    <p className="text-sm text-slate-400">{user.username} • {user.email}</p>
+                    <p className="text-sm text-slate-400">{user.username} · {user.email}</p>
                     <p className="text-xs text-slate-400 mt-1">{user.department?.name || 'Département non renseigné'}</p>
                   </div>
                 </div>

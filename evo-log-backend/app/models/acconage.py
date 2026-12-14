@@ -445,7 +445,7 @@ class OperationAcconage(Base):
 class DockerTemporaire(Base):
     """Temporary external docker/stevedore assigned to a specific escale (ship unloading).
     Status auto-expires when parent escale is closed (statut=TERMINE).
-    Lifecycle: ACTIF → EXPIRE (auto) or ABSENT (manual).
+    Lifecycle: ACTIF › EXPIRE (auto) or ABSENT (manual).
     Visible across: QHSE (EPI & briefings), RH/Chef du Personnel (vacation pointage),
     Sécurité (badge port). Access strictly limited to the escale's active duration."""
     __tablename__ = "dockers_temporaires"

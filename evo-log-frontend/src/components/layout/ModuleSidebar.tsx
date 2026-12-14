@@ -328,8 +328,8 @@ export default function ModuleSidebar({
                 )}
               </p>
               <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-lg text-left text-xs font-mono text-slate-400 space-y-1">
-                <div>• {language === "en" ? "Module code" : "Code module"} : <span className="text-slate-200">{deniedModalItem.key}</span></div>
-                <div>• {language === "en" ? "Your authorized modules" : "Vos modules autorisés"} : <span className="text-slate-200">{userModules.length > 0 ? userModules.join(", ") : (language === "en" ? "None" : "Aucun")}</span></div>
+                <div>· {language === "en" ? "Module code" : "Code module"} : <span className="text-slate-200">{deniedModalItem.key}</span></div>
+                <div>· {language === "en" ? "Your authorized modules" : "Vos modules autorisés"} : <span className="text-slate-200">{userModules.length > 0 ? userModules.join(", ") : (language === "en" ? "None" : "Aucun")}</span></div>
               </div>
             </div>
 

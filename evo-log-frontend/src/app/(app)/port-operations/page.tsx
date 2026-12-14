@@ -145,7 +145,7 @@ export default function PortOperationsMainPage() {
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
                 {t('Opérations Portuaires & Quai', 'Port & Wharf Operations')}
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 font-mono">
-                  KM01 • PAD / PAK
+                  KM01 · PAD / PAK
                 </span>
               </h1>
               <p className="text-sm text-slate-400">
@@ -267,7 +267,7 @@ export default function PortOperationsMainPage() {
                 </div>
                 <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
                   <span>{t('Accéder à la console', 'Open console')}</span>
-                  <span className="text-blue-400 font-medium">{t('Ouvrir →', 'Open →')}</span>
+                  <span className="text-blue-400 font-medium">{t('Ouvrir ›', 'Open ›')}</span>
                 </div>
               </Link>
             );

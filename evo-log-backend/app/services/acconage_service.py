@@ -800,14 +800,14 @@ class PortAdvancedTOSService:
         inventees (45 TC20, 62 TC40, 3 jours) -- elle delivrait donc la MEMME
         facture fantaisiste pour n'importe quelle escale. Desormais :
 
-          • les QUANTITES sont derivees de l'escale relle : conteneurs rattaches via
+          · les QUANTITES sont derivees de l'escale relle : conteneurs rattaches via
             les connaissements de l'escale, duree de stationnement calculee a partir
             des dates reelles d'arrivee/depart ;
-          • les PRIX unitaires proviennent de la table des tarifs OFFICIELS
+          · les PRIX unitaires proviennent de la table des tarifs OFFICIELS
             ``TarifPortuaire`` (lookup par ``code_tarif``). Si un tarif requis est
             absent, reponse **501** avec la liste des codes a importer : aucun taux
             n'est invente (mere politique que pour le tarif douanier CEMAC) ;
-          • aucun montant certifie : statut de brouillon d'estimation, jamais une
+          · aucun montant certifie : statut de brouillon d'estimation, jamais une
             validation inventee.
         """
         from fastapi import HTTPException

@@ -887,7 +887,7 @@ class EtatsFinanciersOHADAService:
         investissements = _gl_sum("2", GrandLivreLigne.debit) - _gl_sum("2", GrandLivreLigne.credit)
         investissements = max(0, investissements)  # acquisitions nettes
         remboursement_emprunts = _gl_sum("165", GrandLivreLigne.debit)
-        distribution_dividendes = 0.0  # pas de compte dédié → honnêtement 0
+        distribution_dividendes = 0.0  # pas de compte dédié › honnêtement 0
         variation_bfr = (
             (_gl_sum("4", GrandLivreLigne.debit) - _gl_sum("4", GrandLivreLigne.credit))
             - (_gl_sum("3", GrandLivreLigne.debit) - _gl_sum("3", GrandLivreLigne.credit))
@@ -1462,9 +1462,9 @@ class TVAService:
         """Calcule la déclaration TVA mensuelle depuis les écritures réelles.
 
         Agrège le Grand Livre par préfixe de compte SYSCOHADA :
-          - 443x → TVA collectée (somme crédit)
-          - 445x → TVA déductible (somme débit)
-          - 70x  → CA imposable HT (crédit - débit)
+          - 443x › TVA collectée (somme crédit)
+          - 445x › TVA déductible (somme débit)
+          - 70x  › CA imposable HT (crédit - débit)
         Retourne 0 honnête si aucune écriture n'existe.
         """
         annee, mois = periode.split("-")

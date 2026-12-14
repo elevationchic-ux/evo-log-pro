@@ -122,7 +122,7 @@ export default function MaintenanceViewPage() {
               Ordre de Travail #{order.id || id}
             </h1>
             <p className="text-xs text-on-surface-variant">
-              Véhicule : {order.immatriculation_camion || order.vehicule_immatriculation || 'Non assigné'} • Atelier GMAO
+              Véhicule : {order.immatriculation_camion || order.vehicule_immatriculation || 'Non assigné'} · Atelier GMAO
             </p>
           </div>
         </div>

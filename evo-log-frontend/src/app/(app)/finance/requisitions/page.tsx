@@ -106,7 +106,7 @@ export default function FinanceRequisitionsPage() {
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
             <ShoppingBag className="h-3.5 w-3.5" />
-            {t("K-Finance & Procurement • Réquisitions d'Achats", 'K-Finance & Procurement • Purchase Requisitions')}
+            {t("K-Finance & Procurement · Réquisitions d'Achats", 'K-Finance & Procurement · Purchase Requisitions')}
           </div>
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
             {t("Demandes d'Achat & Bon de Commande", 'Purchase Requisitions & Orders')}

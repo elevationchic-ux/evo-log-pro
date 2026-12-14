@@ -573,8 +573,8 @@ class WorkPermitsIMDGService:
         seulement, sur comparaison EXACTE de classes.
 
         l'ancienne version testait « "1" in "".join(classes) »  la
-        concaténation faisait des faux positifs ("4.1"+"3" → "4.13" contenant
-        "1" et "3") et des faux négatifs ("5.1"+"3" → "5.13" ne contenant pas
+        concaténation faisait des faux positifs ("4.1"+"3" › "4.13" contenant
+        "1" et "3") et des faux négatifs ("5.1"+"3" › "5.13" ne contenant pas
         "5.1"). Une matrice IMDG complète (classes 1 à 9, amendements, prescriptions
         « à distance » vs « séparé ») exige le référentiel officiel : cette
         fonction reste un rappel, jamais une décision d'arrimage.

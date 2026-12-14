@@ -10,7 +10,7 @@ import { useSettings } from '@/components/layout/SettingsProvider';
 // L'ERP ne conserve aucun revenu par mission: une « marge » serait donc
 // inventée. Ce que les missions stockent réellement, c'est un coût estimé et
 // un coût réel la page compare donc ces deux colonnes, regroupées par
-// corridor saisi (point_depart → point_arrivee).
+// corridor saisi (point_depart › point_arrivee).
 type Mission = {
   id: number;
   reference: string;
@@ -35,7 +35,7 @@ type Corridor = {
 function corridorsDes(missions: Mission[]): Corridor[] {
   const map = new Map<string, Corridor>();
   for (const m of missions) {
-    const cle = `${m.point_depart || '?'} → ${m.point_arrivee || '?'}`;
+    const cle = `${m.point_depart || '?'} › ${m.point_arrivee || '?'}`;
     const c = map.get(cle) ?? {
       cle, missions: 0, distance: 0, estime: 0, reel: 0, ecart: null, mesurees: 0,
     };
@@ -137,8 +137,8 @@ export default function BiMarginsSubPage() {
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
                         {c.missions} {t('mission(s)', 'mission(s)')}
-                        {c.distance > 0 ? ` • ${fmt(c.distance)} km` : ''}
-                        {c.mesurees < c.missions ? ` • ${c.missions - c.mesurees} ${t('sans coût réel', 'without actual cost')}` : ''}
+                        {c.distance > 0 ? ` · ${fmt(c.distance)} km` : ''}
+                        {c.mesurees < c.missions ? ` · ${c.missions - c.mesurees} ${t('sans coût réel', 'without actual cost')}` : ''}
                       </p>
                     </div>
                     <div className="text-right shrink-0">

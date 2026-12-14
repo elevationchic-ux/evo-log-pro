@@ -264,7 +264,7 @@ export default function MissionsPage() {
                     <div className="text-sm font-bold text-slate-200">{mission.type_mission || 'N/A'}</div>
                     <div className="text-xs font-medium text-slate-500 mt-1">
                       {mission.montant_fret != null ? `${Number(mission.montant_fret).toLocaleString('fr-FR')} XAF` : ''}
-                      {mission.distance_km != null ? ` • ${mission.distance_km} km` : ''}
+                      {mission.distance_km != null ? ` · ${mission.distance_km} km` : ''}
                       {!mission.montant_fret && !mission.distance_km ? 'N/A' : ''}
                     </div>
                   </td>

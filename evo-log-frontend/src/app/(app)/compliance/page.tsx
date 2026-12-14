@@ -100,7 +100,7 @@ export default function CompliancePage() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-semibold mb-2 border border-red-500/20">
             <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
-            {t('QHSE • Audits qualité & certifications', 'QHSE • Quality audits & certifications')}
+            {t('QHSE · Audits qualité & certifications', 'QHSE · Quality audits & certifications')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight break-words">
             {t('Registre des audits de conformité', 'Compliance audit register')}
@@ -239,7 +239,7 @@ export default function CompliancePage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {a.date_debut || a.date_fin
-                          ? `${a.date_debut ? new Date(a.date_debut).toLocaleDateString(loc) : ''} → ${a.date_fin ? new Date(a.date_fin).toLocaleDateString(loc) : ''}`
+                          ? `${a.date_debut ? new Date(a.date_debut).toLocaleDateString(loc) : ''} › ${a.date_fin ? new Date(a.date_fin).toLocaleDateString(loc) : ''}`
                           : ''}
                       </td>
                       <td className="px-6 py-4">{a.auditeur || ''}</td>

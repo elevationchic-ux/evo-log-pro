@@ -71,7 +71,7 @@ export default function TransitPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold mb-2 border border-blue-500/20">
             <Globe className="w-3.5 h-3.5" />
-            K-Transit • Douane, Déclarations & Corridors Transfrontaliers
+            K-Transit · Douane, Déclarations & Corridors Transfrontaliers
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Déclarations Douanières & Transit SYDONIA</h1>
           <p className="text-slate-400 text-sm mt-1">Gestion des régimes suspendus, liquidation des droits et transit Tchad/RCA.</p>

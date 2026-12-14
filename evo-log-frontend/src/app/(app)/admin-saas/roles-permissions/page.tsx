@@ -118,7 +118,7 @@ export default function RolesPermissionsPage() {
       <div className="bg-slate-900/90 border border-red-500/30 p-6 rounded-3xl shadow-xl backdrop-blur-xl">
         <div className="flex items-center gap-2 mb-2">
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase bg-red-500/20 text-red-300 border border-red-500/30">
-            Administration SaaS • Contrôle d&apos;Accès & Permissions
+            Administration SaaS · Contrôle d&apos;Accès & Permissions
           </span>
           <span className="font-mono text-xs text-amber-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
             T-Code : KADM_RLS
@@ -131,7 +131,7 @@ export default function RolesPermissionsPage() {
               Gestion des Rôles & Permissions RBAC
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Hiérarchie granulaire : Super Admin → Admin Entreprise → DAF / Directeurs → Opérateurs → Chauffeurs → Clients B2B
+              Hiérarchie granulaire : Super Admin › Admin Entreprise › DAF / Directeurs › Opérateurs › Chauffeurs › Clients B2B
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-center">

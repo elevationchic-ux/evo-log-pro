@@ -128,7 +128,7 @@ export default function AcconageViewPage() {
               {operation.nom_navire || `Navire Escale #${operation.numero_escale || operation.id}`}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              Poste à quai : {operation.quai || 'Quai Conteneurs PAD'} • Armateur : {operation.armateur || 'Non renseigné'}
+              Poste à quai : {operation.quai || 'Quai Conteneurs PAD'} · Armateur : {operation.armateur || 'Non renseigné'}
             </p>
           </div>
         </div>

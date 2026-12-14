@@ -98,7 +98,7 @@ export default function NotificationSystemPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 p-6 rounded-3xl shadow-xl backdrop-blur-xl">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-400 text-xs font-bold uppercase tracking-wider mb-2">
-            <Radio className="w-3.5 h-3.5" /> Passerelle Multi-Canal • WhatsApp, SMS & In-App
+            <Radio className="w-3.5 h-3.5" /> Passerelle Multi-Canal · WhatsApp, SMS & In-App
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight flex items-center gap-3">
             Centre de Notifications & Alertes Multi-Canaux

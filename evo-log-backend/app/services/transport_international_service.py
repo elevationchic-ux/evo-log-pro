@@ -101,7 +101,7 @@ class OrdreTransportService:
         Route GET /ordres-transport branchée sur ce lister () :
         l'ecran `transport-international/page.tsx` appelait deja cette URL
         mais l'endpoint n'existait pas cote backend (le fetch tombait en
-        404 et `Promise.allSettled` avalait silencieusement l'erreur → liste
+        404 et `Promise.allSettled` avalait silencieusement l'erreur › liste
         systematiquement vide).
 
         Scoping entreprise : `OrdreTransport.company_id` est nullable dans

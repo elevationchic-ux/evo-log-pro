@@ -168,7 +168,7 @@ export default function FinanceDashboardPage() {
         <div className="px-5 py-4 border-b border-outline bg-surface-container-low flex justify-between items-center">
           <h2 className="font-bold text-sm text-on-surface">Dernières Factures Émises</h2>
           <Link href="/finance/invoicing" className="text-xs text-primary font-semibold hover:underline">
-            Voir toutes les factures →
+            Voir toutes les factures ›
           </Link>
         </div>
         <div className="overflow-x-auto">

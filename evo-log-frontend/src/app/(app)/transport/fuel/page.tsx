@@ -275,7 +275,7 @@ export default function TransportFuelDashboard() {
                   Derniers tickets
                 </h3>
                 <Link href="/transport/fuel/history" className="text-xs text-amber-400 hover:underline">
-                  Historique complet →
+                  Historique complet ›
                 </Link>
               </div>
               <div className="space-y-3">
@@ -289,10 +289,10 @@ export default function TransportFuelDashboard() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium font-mono text-white truncate">
                           {t.numero_ticket || `Ticket #${t.id}`}
-                          <span className="text-slate-400 font-sans"> • {t.immatriculation || 'véhicule non identifié'}</span>
+                          <span className="text-slate-400 font-sans"> · {t.immatriculation || 'véhicule non identifié'}</span>
                         </p>
                         <p className="text-xs text-slate-500 truncate">
-                          {fmtDate(t.date_plein)} • {t.chauffeur || 'chauffeur non rattaché'} • {t.station || 'station non précisée'}
+                          {fmtDate(t.date_plein)} · {t.chauffeur || 'chauffeur non rattaché'} · {t.station || 'station non précisée'}
                         </p>
                       </div>
                     </div>

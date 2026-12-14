@@ -10,7 +10,7 @@ import Link from 'next/link';
 // Source réelle: /api/v1/transport/fuel (table fleet_carburant_records).
 // Il n'existe aucun capteur IoT de niveau de réservoir dans le système: la
 // détection de fraude travaille uniquement sur les tickets saisis, et l'écran
-// le dit. Un ticket isolé n'a pas de delta_km → sa consommation reste nulle,
+// le dit. Un ticket isolé n'a pas de delta_km › sa consommation reste nulle,
 // jamais inventée.
 type Ticket = {
   id: number;
@@ -92,7 +92,7 @@ export default function FuelGuardPage() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold mb-2 border border-cyan-500/20">
             <Fuel className="w-3.5 h-3.5 shrink-0" />
-            {t('Transport & Flotte • Contrôle carburant', 'Transport & Fleet • Fuel control')}
+            {t('Transport & Flotte · Contrôle carburant', 'Transport & Fleet · Fuel control')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight break-words">
             {t('Tickets carburant & dérives de consommation', 'Fuel tickets & consumption drifts')}
@@ -151,7 +151,7 @@ export default function FuelGuardPage() {
           <h3 className="text-base sm:text-lg font-bold text-slate-100">
             {t('Derniers pleins', 'Latest refuels')}
             <span className="ml-2 text-xs font-mono text-slate-400">
-              ({filtered.length}) • {nbAlertes} {t('au-dessus des seuils', 'above thresholds')}
+              ({filtered.length}) · {nbAlertes} {t('au-dessus des seuils', 'above thresholds')}
             </span>
           </h3>
 

@@ -102,7 +102,7 @@ class ChainOfCustodyTransfer(Base):
 
 
 # ---------------------------------------------------------------------------
-# 3. GÉNÉALOGIE DE LOT (lot parents → lot produit)
+# 3. GÉNÉALOGIE DE LOT (lot parents › lot produit)
 # ---------------------------------------------------------------------------
 
 class BatchGenealogy(Base):
@@ -617,7 +617,7 @@ class RetentionPolicy(Base):
     duree_conservation_ans = Column(Integer, nullable=True, index=True)
     autorite_legale = Column(String(180), nullable=True)                  # ex 'OGIC 2017 / CGI Cameroun / SAT'
     base_texte = Column(String(280), nullable=True)
-    archive_apres_echeance = Column(Boolean, nullable=True)               # true → passage froid MinIO/S3 Glacier
+    archive_apres_echeance = Column(Boolean, nullable=True)               # true › passage froid MinIO/S3 Glacier
     destruction_apres_echeance = Column(Boolean, nullable=True)
     modalite_destruction = Column(String(180), nullable=True)
     destination_archive = Column(String(180), nullable=True)

@@ -90,7 +90,7 @@ export default function ReportsBiFinancialReportsOhadaPage() {
             <div>
               <h1 className="text-2xl font-bold text-on-surface">États Financiers SYSCOHADA Révisé</h1>
               <p className="text-sm text-on-surface-variant">
-                Liasse comptable officielle conforme OHADA • Bilan, Compte de Résultat & Flux de Trésorerie
+                Liasse comptable officielle conforme OHADA · Bilan, Compte de Résultat & Flux de Trésorerie
               </p>
             </div>
           </div>

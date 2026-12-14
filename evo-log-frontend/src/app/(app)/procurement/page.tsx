@@ -233,7 +233,7 @@ export default function ProcurementPage() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold mb-2 border border-emerald-500/20">
             <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-            {t('Achats • Bons de commande fournisseurs', 'Procurement • Supplier purchase orders')}
+            {t('Achats · Bons de commande fournisseurs', 'Procurement · Supplier purchase orders')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight break-words">
             {t('Registre des bons de commande', 'Purchase order register')}

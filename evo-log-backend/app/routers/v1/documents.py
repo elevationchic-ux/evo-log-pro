@@ -95,7 +95,7 @@ def generer_bon_livraison(
     if existant:
         return existant
 
-    itineraire = " → ".join(
+    itineraire = " › ".join(
         p for p in (mission.point_depart, mission.point_arrivee) if p
     )
     titre = f"Bon de Livraison - Mission {mission.reference}"

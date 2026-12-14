@@ -419,7 +419,7 @@ export default function TransportContainersPage() {
                           <span className="font-bold text-cyan-400">{cy.statut}</span>
                           <span className="text-foreground font-mono">{cy.voyage || ""}</span>
                           <span className="text-muted-foreground">{cy.localisation || ""}</span>
-                          <span className="text-muted-foreground">{cy.date_arrivee ? new Date(cy.date_arrivee).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR") : ""}{cy.date_sortie ? ` → ${new Date(cy.date_sortie).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}` : ""}</span>
+                          <span className="text-muted-foreground">{cy.date_arrivee ? new Date(cy.date_arrivee).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR") : ""}{cy.date_sortie ? ` › ${new Date(cy.date_sortie).toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR")}` : ""}</span>
                           {cy.temps_cycle_heures != null && <span className="text-slate-400 font-mono ml-auto">{fmtNum(cy.temps_cycle_heures, lang === "en" ? "en-US" : "fr-FR")} h</span>}
                         </div>
                       ))}

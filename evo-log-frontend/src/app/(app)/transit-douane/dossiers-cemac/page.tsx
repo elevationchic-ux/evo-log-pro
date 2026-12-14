@@ -26,7 +26,7 @@ interface Dossier {
   date_ouverture: string;
 }
 
-// Statut réel du dossier: 'ouvert' par défaut, puis clôture (values non garanties → fallback neutre).
+// Statut réel du dossier: 'ouvert' par défaut, puis clôture (values non garanties › fallback neutre).
 const STATUT_STYLES: Record<string, string> = {
   ouvert: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
   en_cours: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
@@ -49,7 +49,7 @@ function dateCourte(iso: string | null | undefined): string {
 function axe(d: Dossier): string {
   const o = d.pays_origine_code || d.origine || '?';
   const dst = d.pays_destination_code || d.destination || '?';
-  return `${o} → ${dst}`;
+  return `${o} › ${dst}`;
 }
 
 export default function TransitDouaneDossiersCemac() {
@@ -151,7 +151,7 @@ export default function TransitDouaneDossiersCemac() {
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400 font-sans uppercase text-[11px] tracking-wider bg-slate-950">
                   <th className="py-3.5 px-4">N° Dossier</th>
-                  <th className="py-3.5 px-4">Origine → Destination</th>
+                  <th className="py-3.5 px-4">Origine › Destination</th>
                   <th className="py-3.5 px-4">Type / Régime</th>
                   <th className="py-3.5 px-4">Marchandise</th>
                   <th className="py-3.5 px-4 text-right">Montant total</th>

@@ -133,7 +133,7 @@ export default function ReportingPage() {
                 <div key={k.id} className="p-4 flex items-center justify-between hover:bg-slate-800/40 transition-colors">
                   <div>
                     <span className="text-sm font-bold text-white">{k.nom}</span>
-                    <p className="text-xs text-slate-400 mt-0.5">{k.unite || 'N/A'} • Seuil: {k.seuil_alerte}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{k.unite || 'N/A'} · Seuil: {k.seuil_alerte}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-black text-violet-400">{k.valeur_actuelle}</p>

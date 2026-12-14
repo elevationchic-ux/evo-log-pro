@@ -116,7 +116,7 @@ export default function MaintenancePage() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 text-orange-400 text-xs font-semibold mb-2 border border-orange-500/20">
             <Wrench className="w-3.5 h-3.5" />
-            K-Maintenance • Gestion de l'Atelier Logistique & Pneumatiques
+            K-Maintenance · Gestion de l'Atelier Logistique & Pneumatiques
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Maintenance & Ordres de Travail (OT)</h1>
           <p className="text-slate-400 text-sm mt-1">Planification des entretiens préventifs, curatifs et stock de pièces détachees.</p>
@@ -238,8 +238,8 @@ export default function MaintenancePage() {
                     {vehicules.map((v: any) => (
                       <option key={v.id} value={String(v.id)}>
                         {v.immatriculation}
-                        {v.type_vehicule ? ` • ${v.type_vehicule}` : ''}
-                        {v.marque || v.modele ? ` • ${[v.marque, v.modele].filter(Boolean).join(' ')}` : ''}
+                        {v.type_vehicule ? ` · ${v.type_vehicule}` : ''}
+                        {v.marque || v.modele ? ` · ${[v.marque, v.modele].filter(Boolean).join(' ')}` : ''}
                       </option>
                     ))}
                   </select>

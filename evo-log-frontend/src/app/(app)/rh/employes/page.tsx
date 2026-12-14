@@ -565,7 +565,7 @@ export default function EmployesPage() {
                 </span>
                 {e.date_fin_contrat && (
                   <span className="block text-xs text-muted-foreground">
-                    {t('→', 'to')} {dateFr(e.date_fin_contrat)}
+                    {t('›', 'to')} {dateFr(e.date_fin_contrat)}
                   </span>
                 )}
               </td>

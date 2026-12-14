@@ -393,7 +393,7 @@ export default function SecuritySettingsPage() {
               </div>
               <div>
                 <p className="font-bold text-on-surface">Session Actuelle (Ce Navigateur)</p>
-                <p className="text-on-surface-variant">Douala, Cameroun • Chrome sur Windows • IP: 154.72.168.42</p>
+                <p className="text-on-surface-variant">Douala, Cameroun · Chrome sur Windows · IP: 154.72.168.42</p>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600">

@@ -137,7 +137,7 @@ export default function ComplianceAuditsSubPage() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1 break-words">
-                        {c.organisme} • {t('Obtenu le', 'Obtained')} {fmt(c.date_obtention)} • {t('Expire le', 'Expires')} {fmt(c.date_expiration)}
+                        {c.organisme} · {t('Obtenu le', 'Obtained')} {fmt(c.date_obtention)} · {t('Expire le', 'Expires')} {fmt(c.date_expiration)}
                       </p>
                       {c.resultat_audit ? (
                         <p className="text-xs text-slate-400 mt-1 break-words">
@@ -154,7 +154,7 @@ export default function ComplianceAuditsSubPage() {
                         }`}
                     >
                       {(c.statut ?? '').toString().toUpperCase()}
-                      {expireBientot && c.statut === 'actif' ? ' • ' + t('expiration < 90 j', 'expiring < 90 d') : ''}
+                      {expireBientot && c.statut === 'actif' ? ' · ' + t('expiration < 90 j', 'expiring < 90 d') : ''}
                     </span>
                   </li>
                 );

@@ -247,7 +247,7 @@ export const MODULE_PALETTE: Record<string, ModulePaletteEntry> = {
   },
 };
 
-/** Alias legacy → module majeur de la palette (hérite de sa couleur). */
+/** Alias legacy › module majeur de la palette (hérite de sa couleur). */
 export const LEGACY_ALIAS: Record<string, string> = {
   transport: 'transport-flotte',
   finance: 'finance-ohada',

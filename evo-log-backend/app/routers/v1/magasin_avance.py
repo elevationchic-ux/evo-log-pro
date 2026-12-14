@@ -518,7 +518,7 @@ def ajouter_ligne_inventaire(
     """Enregistre un comptage physique ().
 
     Théorique = Stock.quantite_disponible (colonne réelle ; l'ancien code
-    lisait stock.quantite → AttributeError 500). compteur_id (fantôme) →
+    lisait stock.quantite › AttributeError 500). compteur_id (fantôme) ›
     operateur (réel). Un seul comptage par stock et par inventaire : le
     second est refusé, pas fusionné en silence.
     """
@@ -738,7 +738,7 @@ def creer_fournisseur_stock(
     """Enregistre une évaluation fournisseur (modèle réel).
 
     L'ancien code construisait FournisseurStock(delai_livraison_jours=...,
-    qualite=..., fiabilite=...) : aucune de ces colonnes n'existe →
+    qualite=..., fiabilite=...) : aucune de ces colonnes n'existe ›
     TypeError 500 garanti. note_globale : calculée sur les notes 1-10
     réellement fournies, jamais inventée.
     """
@@ -798,8 +798,8 @@ def evaluer_performance_fournisseur(
     """Performance réelle d'après les commandes fournisseur ().
 
     Anciens fantômes : cmd.date_livraison / cmd.date_prevue (réel :
-    date_livraison_reelle / date_livraison_prevue → AttributeError 500) et
-    statut "recu" (réel : "livree" → le compteur ne matchait jamais). Sans
+    date_livraison_reelle / date_livraison_prevue › AttributeError 500) et
+    statut "recu" (réel : "livree" › le compteur ne matchait jamais). Sans
     commande sur la période : note/taux/délai = None + message, plus le faux
     0/100 qui transformait l'absence de mesure en mauvaise note.
     """
@@ -859,7 +859,7 @@ def generer_commande_automatique(
     Anciens fantômes : CommandeFournisseur(reference=..., date_prevue=...)
     et LigneCommandeFournisseur(article_id=stock.article_id)  reference,
     date_prevue et article_id n'existent pas, et Stock n'a pas d'article_id
-    (lien réel : stock_id / code_article) → TypeError avant le premier
+    (lien réel : stock_id / code_article) › TypeError avant le premier
     commit. prix_unitaire est NOT NULL sur le modèle : un stock sans prix
     sur sa fiche est IGNORE et déclaré dans « ignorees », jamais price a 0.0
     invente (Zero-Mock).
@@ -928,10 +928,10 @@ def generer_commande_automatique(
 # commande_fournisseur_id), bon_id (reel: bon_reception_id), article_id /
 # emplacement_id (reels: stock_id / emplacement String), oubliait
 # numero_bon (unique NOT NULL) et ecrivait stock.quantite (reel:
-# quantite_disponible) → TypeError 500 garanti ou succes menteux.
+# quantite_disponible) › TypeError 500 garanti ou succes menteux.
 # Le numero BR-YYYYMMDD-NNNN est genere cote route; un bon recoit
 # obligatoirement un fournisseur ET un entrepot reels (FK SQLite non
-# verifiees → controles explicites).
+# verifiees › controles explicites).
 
 
 @router.get("/receptions", response_model=List[BonReceptionResponse])
@@ -1114,7 +1114,7 @@ def valider_reception(
     """Valide la reception : stock reellement augmente ET journalise.
 
     Ancienne version : lisait LigneBonReception.bon_id et Stock.article_id
-    (AttributError), ecrivait stock.quantite (colonne fantome → perte
+    (AttributError), ecrivait stock.quantite (colonne fantome › perte
     silencieuse de tout l'apport), inventait un Stock(...article_id=...)
     et signait date_validation=utcnow() sur une colonne Date. Ici :
     augmentation de quantite_disponible sur les lignes reellement comptees,
@@ -1241,7 +1241,7 @@ def refuser_reception(
 # PUT /sorties/{id}/valider était du code mort il construisait
 # BonSortie(destinataire_id=...), LigneBonSortie(bon_id=..., quantite=...) et
 # lisait stock.quantite, champs qui n'existent pas sur les modèles
-# (TypeError systématique → 500). Le vrai circuit de bon de sortie (numérotation,
+# (TypeError systématique › 500). Le vrai circuit de bon de sortie (numérotation,
 # stock tout-ou-rien, registre MouvementStock, refus motivé, PDF signé) vit dans
 # app/routers/v1/removal_slip.py, monté sous /api/v1/magasin/removal-slips
 # et connecté au frontend (portail magasinier).
@@ -1479,7 +1479,7 @@ def traiter_retour(
 
 # ============ LITIGES TRANSPORTEURS ============
 # reconstruit sur le modele reel LitigeTransporteur (l'ancien
-# creer_litige passait date_litige=, colonne inexistante → TypeError 500).
+# creer_litige passait date_litige=, colonne inexistante › TypeError 500).
 
 
 @router.get("/litiges", response_model=List[LitigeTransporteurResponse])
@@ -1630,7 +1630,7 @@ def resoudre_litige(
 # date_etiquetage Date, operateur). L'ancien ColisService inventait
 # reference_colis / date_creation (TypeError a la creation), code_barres et
 # palette_id/date_palettisation (ecriture silencieuse sur objets Python sans
-# colonne → perte pure et simple). La palette n'ayant AUCUNE colonne, la
+# colonne › perte pure et simple). La palette n'ayant AUCUNE colonne, la
 # palettisation est tracee dans `emplacement` (seule localisation reelle) et
 # l'etiquetage date reellement (date_etiquetage) rien de plus.
 
@@ -1746,7 +1746,7 @@ def etiqueter_colis(
 ):
     """Étiquette un colis : date_etiquetage (colonne Date reelle) = aujourdhui.
 
-    L'ancien service ecrivait code_barres  colonne inexistante → perte
+    L'ancien service ecrivait code_barres  colonne inexistante › perte
     silencieuse. Un colis deja etiquete ne repond pas deux fois : et
     operateur traces a la premiere etiquette.
     """
@@ -1857,7 +1857,7 @@ def calculer_precision_stock(
     """Exactitude du dernier inventaire TOURNE (statut `termine`) d'un entrepot.
 
     l'ancien code triait sur `date_inventaire` (colonne inexistante
-    → AttributeError 500) et cherchait le statut `valide` qui n'existe pas
+    › AttributeError 500) et cherchait le statut `valide` qui n'existe pas
     dans ce workflow (planifie/en_cours/termine/annule)  il n'aurait donc
     jamais rien trouve. Sans inventaire termine, reponse explicite : la
     precision est `None` (« non mesuree »), pas un 0.0 invente.

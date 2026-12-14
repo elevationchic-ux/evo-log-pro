@@ -309,7 +309,7 @@ export default function FiscaliteCamerounPage() {
                     <tr key={d.id ?? idx}>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">{d.reference_declaration || `DEC-${d.id ?? idx + 1}`}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">{d.type_impot || ''}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">{d.periode_debut || '?'} → {d.periode_fin || '?'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">{d.periode_debut || '?'} › {d.periode_fin || '?'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-100">{typeof d.montant_du === 'number' ? `${d.montant_du.toLocaleString()} FCFA` : ''}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-yellow-600">{d.statut || 'En attente'}</td>
                     </tr>

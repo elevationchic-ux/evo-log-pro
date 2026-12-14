@@ -579,7 +579,7 @@ export default function PortailFraisPage() {
                       </span>
                     </div>
                     <div className="text-xs text-slate-300 font-medium">{f.titre_mission}</div>
-                    <div className="text-[11px] text-slate-500">{f.fournisseur} • {f.ville_lieu}</div>
+                    <div className="text-[11px] text-slate-500">{f.fournisseur} · {f.ville_lieu}</div>
                   </div>
 
                   <div className="flex items-center gap-4">

@@ -8,7 +8,7 @@ import { useSettings } from '@/components/layout/SettingsProvider';
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: 'Supervision Globale',
   global: 'Vue Exécutive',
-  'process-flow': 'Flux Navire ➔ Client',
+  'process-flow': 'Flux Navire › Client',
   transport: 'Transport TMS & Flotte',
   'transport-flotte': 'Flotte & Convois',
   'control-tower': 'Tour de Contrôle',
@@ -47,7 +47,7 @@ const ROUTE_LABELS: Record<string, string> = {
 const ROUTE_LABELS_EN: Record<string, string> = {
   dashboard: 'Global Oversight',
   global: 'Executive View',
-  'process-flow': 'Vessel ➔ Client Flow',
+  'process-flow': 'Vessel › Client Flow',
   transport: 'Transport TMS & Fleet',
   'transport-flotte': 'Fleet & Convoys',
   'control-tower': 'Control Tower',

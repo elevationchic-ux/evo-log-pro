@@ -65,7 +65,7 @@ export default function BiAnalyticsPage() {
       label: t("Chiffre d'affaires facturé", 'Billed turnover'),
       value: s?.finance ? `${nf(s.finance.chiffre_affaires)} XAF` : '',
       hint: s?.finance
-        ? t(`${nf(s.finance.total_factures)} facture(s) • ${nf(s.finance.taux_recouvrement, 1)} % recouvré`, `${nf(s.finance.total_factures)} invoice(s) • ${nf(s.finance.taux_recouvrement, 1)} % collected`)
+        ? t(`${nf(s.finance.total_factures)} facture(s) · ${nf(s.finance.taux_recouvrement, 1)} % recouvré`, `${nf(s.finance.total_factures)} invoice(s) · ${nf(s.finance.taux_recouvrement, 1)} % collected`)
         : t('Finance OHADA : accès ou agrégat indisponible', 'OHADA Finance: aggregate unavailable'),
     },
     {
@@ -73,7 +73,7 @@ export default function BiAnalyticsPage() {
       label: t('Missions de transport', 'Transport missions'),
       value: s?.transport ? nf(s.transport.missions_total) : '',
       hint: s?.transport
-        ? t(`${nf(s.transport.missions_terminees)} clôturées • ${nf(s.transport.missions_en_cours)} en cours`, `${nf(s.transport.missions_terminees)} closed • ${nf(s.transport.missions_en_cours)} in progress`)
+        ? t(`${nf(s.transport.missions_terminees)} clôturées · ${nf(s.transport.missions_en_cours)} en cours`, `${nf(s.transport.missions_terminees)} closed · ${nf(s.transport.missions_en_cours)} in progress`)
         : t('Transport & Flotte : agrégat indisponible', 'Transport & Fleet: aggregate unavailable'),
     },
     {
@@ -81,7 +81,7 @@ export default function BiAnalyticsPage() {
       label: t('Valeur du stock', 'Stock value'),
       value: s?.magasin ? `${nf(s.magasin.valeur_stock)} XAF` : '',
       hint: s?.magasin
-        ? t(`${nf(s.magasin.nb_articles)} article(s) • ${nf(s.magasin.nb_alertes_min)} sous le minimum`, `${nf(s.magasin.nb_articles)} item(s) • ${nf(s.magasin.nb_alertes_min)} below minimum`)
+        ? t(`${nf(s.magasin.nb_articles)} article(s) · ${nf(s.magasin.nb_alertes_min)} sous le minimum`, `${nf(s.magasin.nb_articles)} item(s) · ${nf(s.magasin.nb_alertes_min)} below minimum`)
         : t('Magasin & Stock : agrégat indisponible', 'Warehouse & Stock: aggregate unavailable'),
     },
     {
@@ -89,7 +89,7 @@ export default function BiAnalyticsPage() {
       label: t('Conteneurs traités', 'Containers handled'),
       value: s?.port ? nf(s.port.conteneurs_traites) : '',
       hint: s?.port
-        ? t(`sur ${s.port.periode_jours} j • cycle moyen ${nf(s.port.temps_cycle_moyen_heures, 1)} h`, `over ${s.port.periode_jours} d • average cycle ${nf(s.port.temps_cycle_moyen_heures, 1)} h`)
+        ? t(`sur ${s.port.periode_jours} j · cycle moyen ${nf(s.port.temps_cycle_moyen_heures, 1)} h`, `over ${s.port.periode_jours} d · average cycle ${nf(s.port.temps_cycle_moyen_heures, 1)} h`)
         : t('Opérations portuaires : agrégat indisponible', 'Port operations: aggregate unavailable'),
     },
   ];
@@ -101,7 +101,7 @@ export default function BiAnalyticsPage() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-semibold mb-2 border border-purple-500/20">
             <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-            {t('Reports & BI • Agrégats transversaux', 'Reports & BI • Cross-module aggregates')}
+            {t('Reports & BI · Agrégats transversaux', 'Reports & BI · Cross-module aggregates')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight break-words">
             {t('Tableau de bord décisionnel', 'Executive dashboard')}

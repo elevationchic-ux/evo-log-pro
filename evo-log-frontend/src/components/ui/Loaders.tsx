@@ -62,7 +62,7 @@ export const FullScreenLoader = () => {
 
       {/* Footer */}
       <div className="z-10 pb-4 text-center text-xs text-slate-500 font-mono">
-        Portail Entreprise Certifié • CADC 2026
+        Portail Entreprise Certifié · CADC 2026
       </div>
     </div>
   );

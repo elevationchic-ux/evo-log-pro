@@ -176,15 +176,15 @@ DOMAINS: Dict[str, Dict] = {
                 "towage": ["read", "create", "modify"], "vessel_waste": ["read", "create", "modify"],
                 "yard": ["read", "create", "modify"]}},
  # maintenance industrielle experte (routeur maintenance_deep).
- # Coverage asset-intense: actif technique hiérarchique → composant → BOM →
- # pièce (catalogue OEM/aftermarket/reconditionné) → pièce sérialisée singleton
- # (injecteur common-rail, roulement, courroie) → stock/mouvement → FMEA
- # (G×O×D) → plan préventif/conditionnel/prédictif → OT curatif/évolutif →
- # RCA (5 pourquoi, Ishikawa, arbre de défaut) → révision (overhaul) →
- # graissage → condition monitoring (vibration/thermographie/huile/ultrason) →
- # capteurs IoT (Modbus/MQTT/OPC-UA/LoRa) → modèles prédictifs (Weibull, Bayes,
- # random forest) → KPI fiabilité (MTBF/MTTR/MTTF/OEE) → inspections
- # réglementaires ANINF/Inspection Travail/APN → budget → prestataires habilités.
+ # Coverage asset-intense: actif technique hiérarchique › composant › BOM ›
+ # pièce (catalogue OEM/aftermarket/reconditionné) › pièce sérialisée singleton
+ # (injecteur common-rail, roulement, courroie) › stock/mouvement › FMEA
+ # (G×O×D) › plan préventif/conditionnel/prédictif › OT curatif/évolutif ›
+ # RCA (5 pourquoi, Ishikawa, arbre de défaut) › révision (overhaul) ›
+ # graissage › condition monitoring (vibration/thermographie/huile/ultrason) ›
+ # capteurs IoT (Modbus/MQTT/OPC-UA/LoRa) › modèles prédictifs (Weibull, Bayes,
+ # random forest) › KPI fiabilité (MTBF/MTTR/MTTF/OEE) › inspections
+ # réglementaires ANINF/Inspection Travail/APN › budget › prestataires habilités.
  # CHEF_MAITENANCE (« maintindustrielle.*.* ») pilote, TECHNICIEN
  # saisit ses OT, AUDITEUR (« maintindustrielle.*.read ») lit.
             "maintindustrielle": {"label": "Maintenance industrielle", "sub_modules": {"nomenclature": ["read"],
@@ -685,13 +685,13 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
     ]),
  # ---- maintenance industrielle ------------------------------------
     ("CHEF_MAINTENANCE", 2, "Chef maintenance : pilotage complet du cycle de vie des actifs industriels (FMEA, RCM, TPM)", [
- # Pilote les 25 registres de maintenance (actifs → composants → BOM →
- # catalogue pièce → pièces sérialisées singleton → stock → mouvements →
- # modes FMEA → plans préventifs/conditionnels/prédictifs → tâches →
- # OT curatifs/évolutifs/correctifs → pannes → OT pièces/labour/outils →
- # RCA → campagnes révision → graissage → conditions → capteurs →
- # modèles prédictifs → KPI fiabilité MTBF/MTTR/OEE → inspections
- # réglementaires → budget → prestataires).
+ # Pilote les 25 registres de maintenance (actifs › composants › BOM ›
+ # catalogue pièce › pièces sérialisées singleton › stock › mouvements ›
+ # modes FMEA › plans préventifs/conditionnels/prédictifs › tâches ›
+ # OT curatifs/évolutifs/correctifs › pannes › OT pièces/labour/outils ›
+ # RCA › campagnes révision › graissage › conditions › capteurs ›
+ # modèles prédictifs › KPI fiabilité MTBF/MTTR/OEE › inspections
+ # réglementaires › budget › prestataires).
         "maintindustrielle.*.*",
  # Le chef lit la traçabilité (hash chain) pour auditer les OT, et les
  # actifs opérationnels côté terminal (quay_equipment) et magasin

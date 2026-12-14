@@ -119,7 +119,7 @@ export default function RapprochementsPage() {
     <div className="p-6 space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/comptabilite-ohada/dashboard" className="text-sm text-gray-400 hover:text-gray-600">← Comptabilité OHADA</Link>
+          <Link href="/comptabilite-ohada/dashboard" className="text-sm text-gray-400 hover:text-gray-600">‹ Comptabilité OHADA</Link>
           <h1 className="text-2xl font-bold mt-1">Rapprochements, budget & contre-passations</h1>
         </div>
         <button onClick={load} className="flex items-center gap-2 px-3 py-2 text-sm border rounded-lg hover:bg-gray-50">

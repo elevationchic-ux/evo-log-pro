@@ -130,13 +130,13 @@ class TransfertStockResponse(TransfertStockBase):
 # InventaireTournant schemas ALIGNES SUR LE MODELE REEL
 # (app/models/magasin_avance.InventaireTournant). L'ancien schema inventait
 # date_inventaire / validateur_id / date_validation: colonnes qui n'existent
-# PAS (reel: date_debut, date_fin, responsable, notes) → TypeError 500 garanti
+# PAS (reel: date_debut, date_fin, responsable, notes) › TypeError 500 garanti
 # a la creation. numero_inventaire (unique NOT NULL) est genere cote route.
 class InventaireTournantBase(BaseModel):
     entrepot_id: int
     date_debut: date
     date_fin: Optional[date] = None
- # colonne nullable sur le modèle → None admis à la lecture, jamais
+ # colonne nullable sur le modèle › None admis à la lecture, jamais
  # transformé en chaîne inventée
     type_inventaire: Optional[str] = "tournant"  # partiel, complet, cyclique
     notes: Optional[str] = None
@@ -157,7 +157,7 @@ class InventaireTournantResponse(InventaireTournantBase):
 
 
 class LigneInventaireCreate(BaseModel):
- # compteur_id (fantome) → operateur (colonne reelle)
+ # compteur_id (fantome) › operateur (colonne reelle)
     stock_id: int
     quantite_comptee: float
     operateur: Optional[int] = None
@@ -217,7 +217,7 @@ class FournisseurStockResponse(FournisseurStockCreate):
 # (app/models/magasin_avance.BonReception). L'ancien schema inventait
 # commande_id (reel: commande_fournisseur_id), imposait date_reception et
 # un statut "en_cours" hors workflow reel (en_attente/valide/refuse); le
-# numero_bon (unique NOT NULL) etait oublie → TypeError 500 garanti.
+# numero_bon (unique NOT NULL) etait oublie › TypeError 500 garanti.
 # Numero BR-YYYYMMDD-NNNN genere cote route.
 class BonReceptionCreate(BaseModel):
     fournisseur_id: int
@@ -299,7 +299,7 @@ class RefusBonReception(BaseModel):
 # RetourClient schemas ALIGNES SUR LE MODELE REEL
 # (app/models/magasin_avance.RetourClient). Les anciens squelettes inventaient
 # article_id / etat / action_effectuee / date_traitement: champs qui
-# n'existent PAS sur le modele → TypeError 500 a la creation, perte silencieuse
+# n'existent PAS sur le modele › TypeError 500 a la creation, perte silencieuse
 # au traitement. Le numero de retour est genere cote route (RT-YYYYMMDD-NNNN).
 class RetourClientCreate(BaseModel):
     client_id: int
@@ -348,7 +348,7 @@ class RetourClientResponse(BaseModel):
 
 
 # LitigeTransporteur schemas alignés sur le modèle réel
-# (date_litige → date_incident, statut/colonnes assureur et police reels).
+# (date_litige › date_incident, statut/colonnes assureur et police reels).
 class LitigeTransporteurCreate(BaseModel):
     transporteur_id: int
     mission_id: Optional[int] = None

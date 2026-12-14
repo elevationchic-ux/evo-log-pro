@@ -214,7 +214,7 @@ export default function NotificationsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-sm font-bold text-white">{t.nom}</span>
-                      <p className="text-xs text-slate-400 mt-0.5">Template {t.canal || t.type} • Variables: {(t.variables || []).length}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Template {t.canal || t.type} · Variables: {(t.variables || []).length}</p>
                     </div>
                     <span className="px-2 py-1 rounded-lg text-[11px] font-bold border bg-purple-500/20 text-purple-400 border-purple-500/30">Template</span>
                   </div>
@@ -225,7 +225,7 @@ export default function NotificationsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-sm font-bold text-white">{c.nom}</span>
-                      <p className="text-xs text-slate-400 mt-0.5">Campagne • {c.nb_destinataires || 0} destinataires</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Campagne · {c.nb_destinataires || 0} destinataires</p>
                     </div>
                     <span className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${c.statut === 'envoyée' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}`}>
                       {c.statut || 'Planifiée'}

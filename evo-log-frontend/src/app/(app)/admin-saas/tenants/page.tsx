@@ -109,7 +109,7 @@ export default function AdminSaasTenantsPage() {
       <div className="bg-slate-900/90 border border-purple-500/30 p-6 rounded-3xl shadow-xl backdrop-blur-xl">
         <div className="flex items-center gap-2 mb-2">
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
-            Administration SaaS • Gestion Multi-Tenant
+            Administration SaaS · Gestion Multi-Tenant
           </span>
           <span className="font-mono text-xs text-amber-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
             T-Code : KADM_TNT

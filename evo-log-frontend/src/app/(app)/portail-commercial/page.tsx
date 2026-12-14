@@ -727,8 +727,8 @@ export default function PortailCommercialPage() {
                         <p className="text-slate-200 max-w-[220px] truncate" title={d.client_nom}>{d.client_nom}</p>
                       </td>
                       <td className="px-6 py-4 text-slate-400 max-w-[220px]">
-                        <span className="block truncate" title={`${d.origine} → ${d.destination}`}>
-                          {d.origine} → {d.destination}
+                        <span className="block truncate" title={`${d.origine} › ${d.destination}`}>
+                          {d.origine} › {d.destination}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-slate-400 max-w-[160px]">

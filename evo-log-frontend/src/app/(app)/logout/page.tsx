@@ -54,7 +54,7 @@ export default function LogoutPage() {
 
         <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-          <span className="text-xs text-slate-300 font-mono">Session nettoyée • Redirection dans <b className="text-amber-400 font-bold">{countdown}s</b></span>
+          <span className="text-xs text-slate-300 font-mono">Session nettoyée · Redirection dans <b className="text-amber-400 font-bold">{countdown}s</b></span>
         </div>
 
         <button

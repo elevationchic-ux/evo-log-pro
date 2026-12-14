@@ -144,7 +144,7 @@ export default function ParcCostsConsumptionPage() {
           <div>
             <h1 className="text-2xl font-bold text-on-surface">Coûts de Flotte & Analyse Carburant (TCO)</h1>
             <p className="text-sm text-on-surface-variant">
-              Coût total de possession au km (FCFA/km) • Suivi des consommations et interventions GMAO
+              Coût total de possession au km (FCFA/km) · Suivi des consommations et interventions GMAO
             </p>
           </div>
         </div>

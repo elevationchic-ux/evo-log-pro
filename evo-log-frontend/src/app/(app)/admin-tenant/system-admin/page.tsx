@@ -55,7 +55,7 @@ export default function AdminTenantSystemAdmin() {
           <ShieldAlert className="w-8 h-8" />
         </div>
         <span className="text-xs font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">
-          Accès Restreint • Super Administrateur SaaS
+          Accès Restreint · Super Administrateur SaaS
         </span>
         <h2 className="text-2xl font-black text-slate-100">Zone de Gouvernance Plateforme CADC</h2>
         <p className="text-xs text-slate-400 leading-relaxed max-w-lg mx-auto">

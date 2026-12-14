@@ -498,7 +498,7 @@ export default function PortailMagasinierPage() {
                             {art.designation}
                           </div>
                           <div className="text-[11px] text-slate-500 font-mono">
-                            Emplacement : <strong className="text-indigo-400">{art.emplacement}</strong> • Lot : {art.lot}
+                            Emplacement : <strong className="text-indigo-400">{art.emplacement}</strong> · Lot : {art.lot}
                           </div>
                         </div>
                       </div>

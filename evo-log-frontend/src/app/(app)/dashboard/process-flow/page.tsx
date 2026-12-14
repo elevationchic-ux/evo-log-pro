@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Processus Navire → Client : vue pédagogique du pipeline end-to-end de l'ERP.
+ * Processus Navire › Client : vue pédagogique du pipeline end-to-end de l'ERP.
  * Chaque étape renvoie vers l'écran réel où le processus se déroule.
  * Aucune donnée chiffrée n'est affichée : les compteurs temps réel vivent dans
  * les modules concernés (le backend ne publie pas d'agrégat pipeline global).
@@ -88,7 +88,7 @@ const ETAPES: EtapeProcessus[] = [
 export default function ProcessFlowPage() {
   return (
     <ModuleLayout
-      title="Processus Navire → Client"
+      title="Processus Navire › Client"
       description="Le parcours complet d'une marchandise importée, du déchargement du navire jusqu'à la facture payée. Chaque étape cliquable ouvre l'écran où le travail réel s'effectue."
       help="Cette page est une carte d'orientation : elle explique l'ordre logique des modules de l'ERP. Pour suivre les dossiers en cours, utilisez plutôt les tableaux de bord de chaque module."
     >

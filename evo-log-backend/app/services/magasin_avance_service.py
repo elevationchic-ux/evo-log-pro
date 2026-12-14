@@ -586,7 +586,7 @@ class ReapprovisionnementService:
 # consommateur (le router ne retenait que ColisService, lui-même reconstruit
 # en direct) et écrivaient/isaient des colonnes fantômes:
 # ReceptionService: BonReception(commande_id), LigneBonReception(bon_id,
-# article_id, emplacement_id), Stock.article_id/quantite → TypeError ou
+# article_id, emplacement_id), Stock.article_id/quantite › TypeError ou
 # perte silencieuse.
 # SortieService: BonSortie(destinataire_id), stock.quantite le VRAI
 # circuit de sortie vit dans app/routers/v1/removal_slip.py ().

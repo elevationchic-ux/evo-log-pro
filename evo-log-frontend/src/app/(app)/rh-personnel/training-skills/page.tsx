@@ -241,7 +241,7 @@ export default function RhPersonnelTrainingSkills() {
                   <p className="text-[11px] text-slate-400 font-mono">{s.category || ''} {s.matricule ? `· ${s.matricule}` : ''}</p>
                   <p className="text-[11px] text-slate-400 font-sans">{s.issuingBody || ''}</p>
                   <p className="text-[11px] text-slate-500 font-mono">
-                    {s.issueDate || ''} → <span className="font-bold text-slate-300">{s.expiryDate || ''}</span>
+                    {s.issueDate || ''} › <span className="font-bold text-slate-300">{s.expiryDate || ''}</span>
                   </p>
                 </div>
               ))}

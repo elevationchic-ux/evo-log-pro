@@ -1291,7 +1291,7 @@ async def root_gateway():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EVO-LOG EM-ERP • Passerelle API & Système Portuaire CADC</title>
+    <title>EVO-LOG EM-ERP · Passerelle API & Système Portuaire CADC</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1434,7 +1434,7 @@ async def root_gateway():
         </div>
 
         <div class="footer">
-            CADC • Code Axis Digital Cameroun • Port de Douala • v2.0.0
+            CADC · Code Axis Digital Cameroun · Port de Douala · v2.0.0
         </div>
     </div>
 </body>
