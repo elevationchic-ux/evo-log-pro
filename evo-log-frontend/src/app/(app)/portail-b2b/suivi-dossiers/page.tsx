@@ -5,26 +5,19 @@ import { useSearchParams } from 'next/navigation';
 import {
   Package,
   Search,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  FileText,
-  Download,
   Calendar,
-  Truck,
-  Anchor,
-  ShieldCheck,
   Plus,
   MapPin,
-  X,
-  ExternalLink
+  X
 } from 'lucide-react';
 import { b2bPortalAPI } from '@/lib/api-client';
+import { useB2bClient } from '@/hooks/useB2bClient';
 import { toast } from 'sonner';
 
 export default function SuiviDossiersPortailB2B() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('q') || 'MSKU9823412';
+  const { clients, clientId, setClientId, clientLabel } = useB2bClient();
+  const initialQuery = searchParams.get('q') || '';
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
@@ -34,36 +27,41 @@ export default function SuiviDossiersPortailB2B() {
 
  // E-Booking Modal
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
-  const [bookingTerminal, setBookingTerminal] = useState('DIT Terminal Port Douala');
-  const [bookingDate, setBookingDate] = useState('2026-09-15');
-  const [bookingSlot, setBookingSlot] = useState('08:00 - 12:00');
-  const [bookingContainer, setBookingContainer] = useState('MSKU9823412');
+  const [bookingTerminal, setBookingTerminal] = useState('');
+  const [bookingDate, setBookingDate] = useState(new Date().toISOString().slice(0, 10));
+  const [bookingSlot, setBookingSlot] = useState('');
+  const [bookingContainer, setBookingContainer] = useState('');
+  const [bookingDest, setBookingDest] = useState('');
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
 
  // Quote Modal
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+  const [quoteService, setQuoteService] = useState('');
+  const [quoteCount, setQuoteCount] = useState('1');
   const [quoteTcType, setQuoteTcType] = useState('40FT');
-  const [quoteDest, setQuoteDest] = useState('Yaoundé Nsam');
-  const [quoteWeight, setQuoteWeight] = useState('28000');
+  const [quoteDest, setQuoteDest] = useState('');
+  const [quoteUrgence, setQuoteUrgence] = useState(false);
   const [calculatedQuote, setCalculatedQuote] = useState<any | null>(null);
 
   useEffect(() => {
-    loadDossiers();
+    if (!clientId) return;
+    loadDossiers(clientId);
     if (initialQuery) {
       handleSearch(initialQuery);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId]);
 
-  const loadDossiers = async () => {
+  const loadDossiers = async (cid: number) => {
     try {
-      const res = await b2bPortalAPI.getDossiers(1);
-      const data = res.data || (Array.isArray(res) ? res : []);
+      const res = await b2bPortalAPI.getDossiers(cid);
+      const d = res.data;
+      const data = Array.isArray(d) ? d : (d?.dossiers || []);
       setDossiersList(data);
-      if (data.length > 0) {
-        setSelectedDossier(data[0]);
-      }
+      setSelectedDossier(data[0] || null);
     } catch (err) {
       console.error('Erreur chargement dossiers B2B', err);
+      toast.error('Erreur de chargement des dossiers');
     }
   };
 
@@ -73,11 +71,10 @@ export default function SuiviDossiersPortailB2B() {
     setLoading(true);
     try {
       const res = await b2bPortalAPI.trackCargo(q);
-      const data = res.data || res;
-      setTrackingResult(data);
-      toast.success(`Tracking actualisé pour ${q}`);
-    } catch (err) {
-      toast.error('Erreur lors de la recherche du conteneur.');
+      setTrackingResult(res.data || res);
+      toast.success(`Suivi actualisé pour ${q}`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Aucune marchandise trouvée pour cette référence.');
     } finally {
       setLoading(false);
     }
@@ -85,19 +82,27 @@ export default function SuiviDossiersPortailB2B() {
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!clientId) { toast.error('Sélectionnez d\'abord un compte client.'); return; }
+    if (!bookingTerminal || !bookingDate || !bookingSlot) {
+      toast.error('Terminal, date et créneau sont requis.');
+      return;
+    }
     setIsSubmittingBooking(true);
     try {
+      const creneau = bookingSlot.replace(' - ', '-').replace(/\s/g, '');
       const res = await b2bPortalAPI.createBooking({
+        client_id: clientId,
         terminal: bookingTerminal,
         date_enlevement: bookingDate,
-        creneau_horaire: bookingSlot,
-        conteneur_no: bookingContainer
+        creneau_horaire: creneau,
+        numero_conteneur: bookingContainer || undefined,
+        destination: bookingDest || undefined
       });
       const data = res.data || res;
-      toast.success(data.message || 'Réservation e-Booking confirmée avec succès !');
+      toast.success(data.message || 'Réservation e-Booking enregistrée.');
       setIsBookingModalOpen(false);
-    } catch (err) {
-      toast.error('Erreur lors de la création de la réservation e-Booking');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Erreur lors de la réservation e-Booking.');
     } finally {
       setIsSubmittingBooking(false);
     }
@@ -105,18 +110,21 @@ export default function SuiviDossiersPortailB2B() {
 
   const handleCalculateQuote = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!quoteService.trim()) { toast.error('Le service demandé est requis.'); return; }
     try {
       const res = await b2bPortalAPI.createQuote({
-        type_fret: 'MARITIME',
-        tc_type: quoteTcType,
-        destination: quoteDest,
-        poids_estime_kg: parseFloat(quoteWeight) || 20000
+        client_id: clientId ?? undefined,
+        service_type: quoteService.trim().toUpperCase(),
+        container_count: parseInt(quoteCount, 10) || 1,
+        container_type: quoteTcType,
+        destination: quoteDest || undefined,
+        urgence: quoteUrgence
       });
       const data = res.data || res;
       setCalculatedQuote(data);
-      toast.success('Devis instantané calculé !');
-    } catch (err) {
-      toast.error('Erreur lors du calcul du devis');
+      toast.success('Devis calculé depuis la grille tarifaire.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Erreur lors du calcul du devis.');
     }
   };
 
@@ -161,6 +169,21 @@ export default function SuiviDossiersPortailB2B() {
 
         {/* Search Bar */}
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
+          {clients.length > 0 && (
+            <select
+              value={clientId ?? ''}
+              onChange={(e) => {
+                setClientId(e.target.value ? Number(e.target.value) : null);
+                setDossiersList([]);
+                setSelectedDossier(null);
+                setTrackingResult(null);
+              }}
+              className="px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-violet-500"
+            >
+              <option value="">-- Compte client --</option>
+              {clients.map(c => <option key={c.id} value={c.id}>{clientLabel(c)}</option>)}
+            </select>
+          )}
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-violet-400" />
             <input
@@ -186,194 +209,199 @@ export default function SuiviDossiersPortailB2B() {
         <div className="bg-slate-900/90 border border-violet-500/30 rounded-3xl p-6 shadow-xl space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-5">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-lg font-black text-violet-400">{trackingResult.query}</span>
-                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-violet-500/10 text-violet-300 border border-violet-500/20">
-                  {trackingResult.type_recherche}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-lg font-black text-violet-400">
+                  {trackingResult.ancre?.numero_conteneur || trackingResult.ancre?.numero_bl || searchQuery}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  {trackingResult.statut_actuel}
+                {trackingResult.ancre?.numero_bl && trackingResult.ancre?.numero_conteneur && (
+                  <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                    BL : {trackingResult.ancre.numero_bl}
+                  </span>
+                )}
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1.5 ${
+                  trackingResult.ancre?.conteneur_resolu
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                }`}>
+                  <span className={`w-2 h-2 rounded-full ${trackingResult.ancre?.conteneur_resolu ? 'bg-emerald-400' : 'bg-amber-400'} animate-pulse`} />
+                  {trackingResult.ancre?.conteneur_resolu ? 'Conteneur identifié' : 'Référence BL seule'}
                 </span>
               </div>
-              <div className="text-xs text-slate-400 flex items-center gap-2 mt-1.5">
-                <MapPin className="w-3.5 h-3.5 text-violet-400" /> Position : <span className="text-slate-200 font-semibold">{trackingResult.position_actuelle}</span>
-                · Navire : <span className="text-slate-200 font-semibold">{trackingResult.navire}</span>
-              </div>
-            </div>
-
-            {/* Franchise Surestaries Banner */}
-            <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-bold text-slate-400 uppercase">Franchise Surestaries Armateur</div>
-                <div className="text-sm font-black font-mono text-slate-200">
-                  <span className="text-emerald-400">{trackingResult.franchise_surestaries.jours_restants} jours restants</span> / {trackingResult.franchise_surestaries.jours_accordes} j accordés
+              {trackingResult.conteneur && (
+                <div className="text-xs text-slate-400 flex items-center gap-2 mt-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-violet-400" />
+                  Type : <span className="text-slate-200 font-semibold">{trackingResult.conteneur.type} {trackingResult.conteneur.taille_pieds} pieds</span>
+                  · Compagnie : <span className="text-slate-200 font-semibold">{trackingResult.conteneur.compagnie || 'N/A'}</span>
+                  · État : <span className="text-slate-200 font-semibold">{trackingResult.conteneur.etat}</span>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
-          {/* Stepper Multi-Jalons */}
+          {/* Étapes réelles issues de la base */}
           <div>
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Jalons & Chaîne Logistique</h3>
             <div className="space-y-3">
-              {trackingResult.jalons.map((step: any, index: number) => (
+              {(trackingResult.etapes || []).map((step: any, index: number) => (
                 <div
-                  key={index}
+                  key={step.cle || index}
                   className={`flex items-start gap-4 p-3 rounded-2xl border transition-all ${
-                    step.statut === 'DONE'
+                    step.etat === 'reel'
                       ? 'bg-slate-950/40 border-emerald-500/20 text-slate-300'
-                      : step.statut === 'IN_PROGRESS'
-                      ? 'bg-violet-950/20 border-violet-500/40 text-slate-100 shadow-md shadow-violet-950/50'
                       : 'bg-slate-950/20 border-slate-800/60 text-slate-400'
                   }`}
                 >
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 text-xs font-black mt-0.5 ${
-                      step.statut === 'DONE'
-                        ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20'
-                        : step.statut === 'IN_PROGRESS'
-                        ? 'bg-violet-600 text-white animate-pulse'
-                        : 'bg-slate-800 text-slate-400'
+                      step.etat === 'reel' ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'
                     }`}
                   >
-                    {step.statut === 'DONE' ? '✓' : index + 1}
+                    {step.etat === 'reel' ? '✓' : index + 1}
                   </div>
                   <div className="flex-1">
-                    <div className="text-xs font-bold font-sans flex items-center justify-between">
-                      <span>{step.etape}</span>
-                      <span className="font-mono text-[11px] text-slate-400">{step.date}</span>
+                    <div className="text-xs font-bold font-sans">{step.libelle}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {step.etat === 'reel'
+                        ? `${step.enregistrements?.length || 0} enregistrement(s) réel(s)`
+                        : step.etat === 'absent'
+                        ? 'Aucune donnée enregistrée'
+                        : 'Étape non corrélable en base'}
+                      {step.note ? ` · ${step.note}` : ''}
                     </div>
+                    {(step.enregistrements || []).slice(0, 3).map((r: any, i: number) => (
+                      <div key={i} className="text-[11px] font-mono text-slate-400 mt-1 truncate">
+                        {Object.entries(r).filter(([k]) => !['id'].includes(k)).slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(' · ')}
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
             </div>
           </div>
+
+          {(trackingResult.avertissements || []).length > 0 && (
+            <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4">
+              <div className="text-[11px] font-bold text-amber-400 uppercase mb-2">Avertissements</div>
+              <ul className="text-xs text-slate-400 space-y-1 list-disc list-inside">
+                {trackingResult.avertissements.map((a: string, i: number) => <li key={i}>{a}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
       {/* Dossiers Actifs & Documents Téléchargeables */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1 space-y-4">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Mes Dossiers Actifs</h3>
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Mes Dossiers</h3>
           <div className="space-y-3">
+            {dossiersList.length === 0 && (
+              <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs text-slate-500">
+                {clientId ? 'Aucun dossier pour ce compte.' : 'Sélectionnez un compte client.'}
+              </div>
+            )}
             {dossiersList.map((d) => (
               <div
-                key={d.dossier_id}
+                key={d.id}
                 onClick={() => setSelectedDossier(d)}
                 className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                  selectedDossier?.dossier_id === d.dossier_id
+                  selectedDossier?.id === d.id
                     ? 'bg-violet-950/30 border-violet-500 text-white shadow-lg'
                     : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-xs font-bold text-violet-400">{d.dossier_id}</span>
+                  <span className="font-mono text-xs font-bold text-violet-400">{d.reference || d.id}</span>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-950 text-slate-300">
                     {d.statut}
                   </span>
                 </div>
-                <div className="text-xs font-semibold line-clamp-2">{d.description}</div>
+                <div className="text-xs font-semibold line-clamp-2">{d.description || d.type || d.reference}</div>
                 <div className="text-[11px] text-slate-400 mt-2 flex items-center justify-between">
-                  <span>Conteneur: {d.conteneur_no}</span>
-                  <span className="font-mono text-emerald-400">{d.montant_ht_xaf.toLocaleString()} XAF</span>
+                  <span>{d.origine === 'TRANSPORT' ? 'Mission' : 'Transit'}{d.conteneur ? ` · ${d.conteneur}` : (d.numero_connaisse ? ` · BL ${d.numero_connaisse}` : '')}</span>
+                  {d.montant_total_xaf != null && (
+                    <span className="font-mono text-emerald-400">{Number(d.montant_total_xaf).toLocaleString('fr-FR')} XAF</span>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Détail Dossier Sélectionné + GED + e-POD */}
+        {/* Détail Dossier Sélectionné */}
         {selectedDossier && (
           <div className="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-base font-black text-slate-100">{selectedDossier.description}</h3>
-                <div className="text-xs text-slate-400 mt-0.5">
-                  Commercial référent : {selectedDossier.commercial} · {selectedDossier.contact_tel}
+                <h3 className="text-base font-black text-slate-100">{selectedDossier.description || selectedDossier.type || selectedDossier.reference}</h3>
+                <div className="text-xs text-slate-400 mt-0.5 font-mono">
+                  {selectedDossier.reference} · {selectedDossier.origine === 'TRANSPORT' ? 'Mission de transport' : 'Dossier transit'}
+                  {selectedDossier.type ? ` · ${selectedDossier.type}` : ''}
                 </div>
               </div>
               <span className="px-3 py-1 bg-violet-500/10 text-violet-300 border border-violet-500/20 rounded-xl text-xs font-bold font-mono">
-                {selectedDossier.progression_pct}% COMPLET
+                {selectedDossier.statut}
               </span>
             </div>
 
-            {/* Documents GED Associés */}
-            <div>
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Documents Officiels Téléchargeables</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(selectedDossier.documents || []).map((doc: any, i: number) => {
-                  const docName = typeof doc === 'string' ? doc : doc.nom;
-                  const docSize = typeof doc === 'string' ? 'PDF' : doc.taille;
-                  return (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-violet-500/40 transition-all"
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <FileText className="w-4 h-4 text-violet-400 shrink-0" />
-                        <div className="truncate">
-                          <div className="text-xs font-mono font-bold text-slate-200 truncate">{docName}</div>
-                          <div className="text-[11px] text-slate-500">{docSize} · Certifié EVO-LOG</div>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => toast.success(`Téléchargement sécurisé : ${docName}`)}
-                        className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-violet-300 rounded-lg cursor-pointer"
-                      >
-                        <Download className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Preuve de livraison e-POD */}
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" /> Preuve de Livraison Dématérialisée (e-POD)
-                </h4>
-                {selectedDossier.epod?.signed ? (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    SIGNÉ ÉLECTRONIQUEMENT
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                    LIVRAISON EN ATTENTE
-                  </span>
-                )}
-              </div>
-
-              {selectedDossier.epod?.signed ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-500">Réceptionnaire :</span>{' '}
-                    <span className="font-bold text-slate-200">{selectedDossier.epod.recipient}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Horodatage certifié :</span>{' '}
-                    <span className="font-mono text-slate-200">{new Date(selectedDossier.epod.timestamp).toLocaleString()}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Plombs de sécurité :</span>{' '}
-                    <span className="font-bold text-emerald-400">{selectedDossier.epod.plomb_status}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Position GPS :</span>{' '}
-                    <span className="font-mono text-slate-300">{selectedDossier.epod.geoloc}</span>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {selectedDossier.numero_connaisse && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Connaissement</div>
+                  <div className="text-xs font-mono text-slate-200">{selectedDossier.numero_connaisse}</div>
+                </div>
+              )}
+              {(selectedDossier.conteneur || selectedDossier.numero_bl) && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Conteneur / BL</div>
+                  <div className="text-xs font-mono text-slate-200">{selectedDossier.conteneur || selectedDossier.numero_bl}</div>
+                </div>
+              )}
+              {selectedDossier.regime_douanier && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Régime douanier</div>
+                  <div className="text-xs text-slate-200">{selectedDossier.regime_douanier}</div>
+                </div>
+              )}
+              {selectedDossier.poids_brut_kg != null && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Poids brut</div>
+                  <div className="text-xs font-mono text-slate-200">{Number(selectedDossier.poids_brut_kg).toLocaleString('fr-FR')} kg</div>
+                </div>
+              )}
+              {selectedDossier.distance_km != null && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Distance</div>
+                  <div className="text-xs font-mono text-slate-200">{Number(selectedDossier.distance_km).toLocaleString('fr-FR')} km</div>
+                </div>
+              )}
+              {selectedDossier.montant_total_xaf != null && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Montant</div>
+                  <div className="text-xs font-mono text-emerald-400">{Number(selectedDossier.montant_total_xaf).toLocaleString('fr-FR')} XAF</div>
+                </div>
+              )}
+              {(selectedDossier.date_ouverture || selectedDossier.date_debut_prevue) && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Ouverture / Début</div>
+                  <div className="text-xs font-mono text-slate-200">
+                    {new Date(selectedDossier.date_ouverture || selectedDossier.date_debut_prevue).toLocaleDateString('fr-FR')}
                   </div>
                 </div>
-              ) : (
-                <p className="text-xs text-slate-500">
-                  La signature et les photos de plombage s'afficheront automatiquement dès remise physique par le chauffeur EVO-LOG.
-                </p>
+              )}
+              {(selectedDossier.date_cloture || selectedDossier.date_fin_reelle) && (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[10px] text-slate-500 uppercase">Clôture / Fin</div>
+                  <div className="text-xs font-mono text-slate-200">
+                    {new Date(selectedDossier.date_cloture || selectedDossier.date_fin_reelle).toLocaleDateString('fr-FR')}
+                  </div>
+                </div>
               )}
             </div>
+
+            <p className="text-[11px] text-slate-500">
+              Documents et preuve de livraison : non exposés par ce portail pour le moment. Utilisez la recherche par référence ci-dessus pour suivre les jalons réels.
+            </p>
           </div>
         )}
       </div>
@@ -397,8 +425,10 @@ export default function SuiviDossiersPortailB2B() {
                 <select
                   value={bookingTerminal}
                   onChange={(e) => setBookingTerminal(e.target.value)}
+                  required
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-100 focus:outline-none focus:border-violet-500"
                 >
+                  <option value="">-- Sélectionner --</option>
                   <option value="DIT Terminal Port Douala">DIT Terminal Port Autonome de Douala</option>
                   <option value="KMT Terminal Port de Kribi">Kribi Multipurpose Terminal (KMT)</option>
                   <option value="MAD EVO-LOG Bassa">Magasin MAD Sous Douane EVO-LOG Bassa</option>
@@ -420,8 +450,10 @@ export default function SuiviDossiersPortailB2B() {
                   <select
                     value={bookingSlot}
                     onChange={(e) => setBookingSlot(e.target.value)}
+                    required
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-100 focus:outline-none focus:border-violet-500"
                   >
+                    <option value="">-- Sélectionner --</option>
                     <option value="08:00 - 12:00">Matin (08:00 - 12:00)</option>
                     <option value="12:00 - 16:00">Après-midi (12:00 - 16:00)</option>
                     <option value="16:00 - 20:00">Soir (16:00 - 20:00)</option>
@@ -435,8 +467,20 @@ export default function SuiviDossiersPortailB2B() {
                   type="text"
                   value={bookingContainer}
                   onChange={(e) => setBookingContainer(e.target.value)}
-                  placeholder="ex: MSKU9823412"
+                  placeholder="ex: MSKU1234567"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-violet-500"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">Optionnel. Permet de vérifier que le conteneur existe.</p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Destination (optionnel)</label>
+                <input
+                  type="text"
+                  value={bookingDest}
+                  onChange={(e) => setBookingDest(e.target.value)}
+                  placeholder="ex: Yaoundé"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-100 focus:outline-none focus:border-violet-500"
                 />
               </div>
 
@@ -475,7 +519,29 @@ export default function SuiviDossiersPortailB2B() {
             </div>
 
             <form onSubmit={handleCalculateQuote} className="py-4 space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Service demandé *</label>
+                <input
+                  type="text"
+                  value={quoteService}
+                  onChange={(e) => setQuoteService(e.target.value)}
+                  placeholder="ex: TRANSIT, MANUTENTION, ACHEMINEMENT..."
+                  required
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-violet-500"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">Le prix vient de la grille tarifaire du compte - un service non tarifé sera refusé.</p>
+              </div>
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Nb conteneurs</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={quoteCount}
+                    onChange={(e) => setQuoteCount(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-violet-500"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Type Conteneur</label>
                   <select
@@ -488,15 +554,6 @@ export default function SuiviDossiersPortailB2B() {
                     <option value="CONVENTIONNEL">Marchandises diverses</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Poids Brut (kg)</label>
-                  <input
-                    type="number"
-                    value={quoteWeight}
-                    onChange={(e) => setQuoteWeight(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-violet-500"
-                  />
-                </div>
               </div>
 
               <div>
@@ -505,9 +562,20 @@ export default function SuiviDossiersPortailB2B() {
                   type="text"
                   value={quoteDest}
                   onChange={(e) => setQuoteDest(e.target.value)}
+                  placeholder="ex: Yaoundé"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-violet-500"
                 />
               </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={quoteUrgence}
+                  onChange={(e) => setQuoteUrgence(e.target.checked)}
+                  className="accent-violet-500"
+                />
+                Traitement urgent
+              </label>
 
               <button
                 type="submit"
@@ -520,20 +588,21 @@ export default function SuiviDossiersPortailB2B() {
                 <div className="mt-4 p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-400">Devis N° :</span>
-                    <span className="font-mono text-xs font-bold text-violet-400">{calculatedQuote.reference_devis}</span>
+                    <span className="font-mono text-xs font-bold text-violet-400">{calculatedQuote.reference || calculatedQuote.id}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-400">Total Hors Taxes :</span>
-                    <span className="font-mono font-bold">{calculatedQuote.total_ht_xaf.toLocaleString()} XAF</span>
+                    <span className="font-mono font-bold">{(calculatedQuote.total_ht ?? 0).toLocaleString('fr-FR')} XAF</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-400">TVA 19.25% Cameroun :</span>
-                    <span className="font-mono text-blue-400">{calculatedQuote.tva_19_25_xaf.toLocaleString()} XAF</span>
+                    <span className="text-slate-400">TVA :</span>
+                    <span className="font-mono text-blue-400">{(calculatedQuote.total_tva ?? 0).toLocaleString('fr-FR')} XAF</span>
                   </div>
                   <div className="flex items-center justify-between text-sm pt-2 border-t border-slate-800">
                     <span className="font-bold text-slate-200">Total TTC :</span>
-                    <span className="font-mono font-black text-emerald-400">{calculatedQuote.total_ttc_xaf.toLocaleString()} XAF</span>
+                    <span className="font-mono font-black text-emerald-400">{(calculatedQuote.total_ttc ?? 0).toLocaleString('fr-FR')} XAF</span>
                   </div>
+                  <div className="text-[10px] text-slate-500">{calculatedQuote.valabilite || 'Devis soumis, non contractuel.'}</div>
                 </div>
               )}
             </form>

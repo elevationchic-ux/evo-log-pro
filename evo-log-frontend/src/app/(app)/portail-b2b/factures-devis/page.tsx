@@ -3,27 +3,38 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Download, CheckCircle2, Clock, CreditCard, Smartphone, ShieldCheck, X, ArrowRight } from 'lucide-react';
 import { b2bPortalAPI } from '@/lib/api-client';
+import { useB2bClient } from '@/hooks/useB2bClient';
 import { toast } from 'sonner';
 
+const MODES_PAIEMENT = [
+  { id: 'MTN_MOMO', label: 'MTN Mobile Money', icon: Smartphone },
+  { id: 'ORANGE_MONEY', label: 'Orange Money', icon: Smartphone },
+  { id: 'VIREMENT', label: 'Virement bancaire', icon: CreditCard },
+  { id: 'CHEQUE', label: 'Chèque', icon: CreditCard },
+  { id: 'ESPECE', label: 'Espèces', icon: CreditCard },
+];
+
 export default function PortailB2BFacturesPage() {
+  const { clients, clientId, setClientId, clientLabel } = useB2bClient();
   const [loading, setLoading] = useState(true);
   const [factures, setFactures] = useState<any[]>([]);
   const [selectedFacture, setSelectedFacture] = useState<any | null>(null);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [paymentMode, setPaymentMode] = useState<'MOMO_MTN' | 'MOMO_ORANGE' | 'CB_VISA' | 'CB_MASTERCARD'>('MOMO_MTN');
-  const [telephone, setTelephone] = useState('+237 6 70 00 12 34');
+  const [paymentMode, setPaymentMode] = useState<string>('MTN_MOMO');
+  const [telephone, setTelephone] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
-    loadFactures();
-  }, []);
+    if (clientId) loadFactures(clientId);
+    else setLoading(false);
+  }, [clientId]);
 
-  const loadFactures = async () => {
+  const loadFactures = async (cid: number) => {
     setLoading(true);
     try {
-      const res = await b2bPortalAPI.getFactures(1);
-      const data = res.data || (Array.isArray(res) ? res : []);
-      setFactures(data);
+      const res = await b2bPortalAPI.getFactures(cid);
+      const d = res.data;
+      setFactures(Array.isArray(d) ? d : (d?.factures || []));
     } catch (err) {
       console.error('Erreur chargement factures', err);
       toast.error('Erreur de chargement des factures');
@@ -33,12 +44,35 @@ export default function PortailB2BFacturesPage() {
   };
 
   const totalTTC = factures.reduce((s, f) => s + (f.montant_ttc || 0), 0);
-  const enAttente = factures.filter(f => f.statut === 'EN_ATTENTE').reduce((s, f) => s + (f.montant_ttc || 0), 0);
-  const totalTVA = factures.reduce((s, f) => s + (f.tva_19_25_pct || f.tva || 0), 0);
+  const enAttente = factures.reduce((s, f) => s + (f.solde_du_xaf || 0), 0);
+  const totalTVA = factures.reduce((s, f) => s + (f.montant_tva || 0), 0);
 
   const handleOpenPayment = (facture: any) => {
     setSelectedFacture(facture);
+    setPaymentMode('MTN_MOMO');
+    setTelephone('');
     setPaymentModalOpen(true);
+  };
+
+  const isPayee = (f: any) => (f.solde_du_xaf ?? f.montant_ttc ?? 0) <= 0;
+
+  const downloadPdf = async (f: any) => {
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`/api/v1/finance/factures/${f.id}/pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('PDF indisponible');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `facture-${f.numero_facture || f.id}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Impossible de télécharger la facture PDF');
+    }
   };
 
   const handlePayCheckout = async (e: React.FormEvent) => {
@@ -46,20 +80,19 @@ export default function PortailB2BFacturesPage() {
     if (!selectedFacture) return;
     setIsProcessing(true);
     try {
+      const solde = selectedFacture.solde_du_xaf ?? selectedFacture.montant_ttc;
       const res = await b2bPortalAPI.processPayment({
         facture_id: selectedFacture.id,
         mode_paiement: paymentMode,
-        montant_xaf: selectedFacture.montant_ttc,
-        telephone: telephone
+        montant_xaf: solde,
+        phone: telephone
       });
       const data = res.data || res;
-      toast.success(data.message || 'Paiement en ligne validé avec succès ! Bon de Sortie débloqué.');
+      toast.success(data.message || 'Paiement enregistré. Il sera confirmé après validation.');
       setPaymentModalOpen(false);
-
- // Local state update
-      setFactures(prev => prev.map(f => f.id === selectedFacture.id ? { ...f, statut: 'PAYEE', reference_paiement: data.transaction_id } : f));
-    } catch (err) {
-      toast.error('Erreur lors du traitement du paiement en ligne.');
+      if (clientId) loadFactures(clientId);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Erreur lors du traitement du paiement.');
     } finally {
       setIsProcessing(false);
     }
@@ -68,10 +101,20 @@ export default function PortailB2BFacturesPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <div className="bg-slate-900/90 border border-violet-500/30 p-6 rounded-3xl shadow-xl backdrop-blur-xl">
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex items-center gap-2 mb-2 flex-wrap">
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase bg-violet-500/20 text-violet-300 border border-violet-500/30">
             Portail Client · Facturation & Règlements
           </span>
+          {clients.length > 0 && (
+            <select
+              value={clientId ?? ''}
+              onChange={e => setClientId(e.target.value ? Number(e.target.value) : null)}
+              className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-violet-500"
+            >
+              <option value="">-- Choisir un compte --</option>
+              {clients.map(c => <option key={c.id} value={c.id}>{clientLabel(c)}</option>)}
+            </select>
+          )}
           <span className="font-mono text-xs text-amber-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
             T-Code : KB2B_FCT
           </span>
@@ -80,15 +123,15 @@ export default function PortailB2BFacturesPage() {
           <FileText className="w-7 h-7 text-violet-400" /> Factures & Règlements en Ligne
         </h1>
         <p className="text-xs text-slate-400 mt-1">
-          Réglez directement vos débours et factures de transit via MTN MoMo, Orange Money ou Carte Bancaire pour libérer instantanément vos bons de sortie.
+          Réglez vos factures de transit via Mobile Money, virement ou espèces. Le paiement est enregistré puis confirmé par le service financier.
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total Facturé TTC (2026)', value: `${(totalTTC / 1000000).toFixed(2)} M XAF`, color: 'text-violet-400' },
-          { label: 'En attente de règlement', value: `${(enAttente / 1000000).toFixed(2)} M XAF`, color: 'text-amber-400' },
-          { label: 'TVA 19.25% Déductible', value: `${(totalTVA / 1000000).toFixed(2)} M XAF`, color: 'text-blue-400' },
+          { label: 'Total Facturé TTC', value: `${(totalTTC / 1000000).toFixed(2)} M XAF`, color: 'text-violet-400' },
+          { label: 'Reste à payer', value: `${(enAttente / 1000000).toFixed(2)} M XAF`, color: 'text-amber-400' },
+          { label: 'TVA totale', value: `${(totalTVA / 1000000).toFixed(2)} M XAF`, color: 'text-blue-400' },
         ].map((k, i) => (
           <div key={i} className="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl">
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">{k.label}</div>
@@ -119,46 +162,51 @@ export default function PortailB2BFacturesPage() {
                     Chargement des factures en direct...
                   </td>
                 </tr>
+              ) : factures.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-8 text-center text-slate-500 font-sans">
+                    Aucune facture pour ce compte.
+                  </td>
+                </tr>
               ) : factures.map((f) => (
                 <tr key={f.id} className="hover:bg-slate-800/40 transition-colors">
                   <td className="py-3.5 px-4">
-                    <div className="font-bold text-violet-400">{f.id}</div>
-                    <div className="text-[11px] text-slate-500">{f.dossier}</div>
+                    <div className="font-bold text-violet-400">{f.numero_facture || f.id}</div>
+                    <div className="text-[11px] text-slate-500">{f.date_facture ? new Date(f.date_facture).toLocaleDateString('fr-FR') : ''}</div>
                   </td>
-                  <td className="py-3.5 px-4 font-sans text-slate-300 max-w-[200px]">{f.desc}</td>
-                  <td className="py-3.5 px-4 text-right">{f.montant_ht.toLocaleString()}</td>
-                  <td className="py-3.5 px-4 text-right text-blue-400">{(f.tva_19_25_pct || f.tva || 0).toLocaleString()}</td>
-                  <td className="py-3.5 px-4 text-right font-bold text-slate-100">{f.montant_ttc.toLocaleString()}</td>
-                  <td className="py-3.5 px-4 text-slate-400">{f.echeance}</td>
+                  <td className="py-3.5 px-4 font-sans text-slate-300 max-w-[200px]">{f.notes || f.reference || '-'}</td>
+                  <td className="py-3.5 px-4 text-right">{(f.montant_ht ?? 0).toLocaleString()}</td>
+                  <td className="py-3.5 px-4 text-right text-blue-400">{(f.montant_tva ?? 0).toLocaleString()}</td>
+                  <td className="py-3.5 px-4 text-right font-bold text-slate-100">{(f.montant_ttc ?? 0).toLocaleString()}</td>
+                  <td className="py-3.5 px-4 text-slate-400">{f.date_echeance ? new Date(f.date_echeance).toLocaleDateString('fr-FR') : 'N/A'}</td>
                   <td className="py-3.5 px-4 text-center">
-                    {f.statut === 'PAYEE' ? (
+                    {isPayee(f) ? (
                       <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1 w-fit mx-auto">
                         <CheckCircle2 className="w-3 h-3" /> PAYÉE
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center gap-1 w-fit mx-auto animate-pulse">
-                        <Clock className="w-3 h-3" /> EN ATTENTE
+                        <Clock className="w-3 h-3" /> {(f.solde_du_xaf ?? 0).toLocaleString()} dû
                       </span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-center">
                     <div className="flex items-center justify-center gap-2">
-                      {f.statut === 'EN_ATTENTE' ? (
+                      {!isPayee(f) ? (
                         <button
                           onClick={() => handleOpenPayment(f)}
                           className="px-2.5 py-1 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-[11px] font-sans font-bold flex items-center gap-1.5 shadow-md shadow-violet-600/20 transition-all cursor-pointer"
                         >
                           <CreditCard className="w-3.5 h-3.5" /> Payer
                         </button>
-                      ) : (
-                        <button
-                          onClick={() => toast.info(`Téléchargement de la Quittance Officielle ${f.id}.pdf`)}
-                          className="p-1.5 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                          title="Télécharger la facture"
-                        >
-                          <Download className="w-4 h-4 text-slate-400 hover:text-violet-400" />
-                        </button>
-                      )}
+                      ) : null}
+                      <button
+                        onClick={() => downloadPdf(f)}
+                        className="p-1.5 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                        title="Télécharger la facture PDF"
+                      >
+                        <Download className="w-4 h-4 text-slate-400 hover:text-violet-400" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -185,29 +233,29 @@ export default function PortailB2BFacturesPage() {
             <div className="py-4 space-y-3">
               <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
                 <div className="text-xs text-slate-400">Facture à régler :</div>
-                <div className="font-mono text-sm font-bold text-violet-400">{selectedFacture.id} ({selectedFacture.desc})</div>
+                <div className="font-mono text-sm font-bold text-violet-400">{selectedFacture.numero_facture || selectedFacture.id} ({selectedFacture.notes || '-'})</div>
                 <div className="text-2xl font-black font-mono text-emerald-400 mt-1">
-                  {selectedFacture.montant_ttc.toLocaleString()} XAF
+                  {(selectedFacture.solde_du_xaf ?? selectedFacture.montant_ttc ?? 0).toLocaleString()} XAF
                 </div>
+                {(selectedFacture.montant_ttc ?? 0) !== (selectedFacture.solde_du_xaf ?? 0) && (
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    TTC {(selectedFacture.montant_ttc ?? 0).toLocaleString()} - déjà payé {((selectedFacture.montant_ttc ?? 0) - (selectedFacture.solde_du_xaf ?? 0)).toLocaleString()}
+                  </div>
+                )}
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-400 uppercase mb-2">Choisir le mode de paiement :</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'MOMO_MTN', label: 'MTN Mobile Money', icon: Smartphone, bg: 'hover:border-yellow-400/50' },
-                    { id: 'MOMO_ORANGE', label: 'Orange Money CM', icon: Smartphone, bg: 'hover:border-orange-400/50' },
-                    { id: 'CB_VISA', label: 'Carte Visa', icon: CreditCard, bg: 'hover:border-blue-400/50' },
-                    { id: 'CB_MASTERCARD', label: 'Mastercard', icon: CreditCard, bg: 'hover:border-red-400/50' },
-                  ].map((mode) => (
+                  {MODES_PAIEMENT.map((mode) => (
                     <button
                       key={mode.id}
                       type="button"
-                      onClick={() => setPaymentMode(mode.id as any)}
+                      onClick={() => setPaymentMode(mode.id)}
                       className={`p-3 rounded-xl border text-left flex items-center gap-2.5 text-xs font-bold transition-all ${
                         paymentMode === mode.id
                           ? 'border-violet-500 bg-violet-500/20 text-white'
-                          : `border-slate-800 bg-slate-950/60 text-slate-400 ${mode.bg}`
+                          : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
                       }`}
                     >
                       <mode.icon className="w-4 h-4 text-violet-400" />
@@ -217,43 +265,31 @@ export default function PortailB2BFacturesPage() {
                 </div>
               </div>
 
-              {paymentMode.startsWith('MOMO') && (
+              {(paymentMode === 'MTN_MOMO' || paymentMode === 'ORANGE_MONEY') && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Numéro Téléphone Cameroun :</label>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Numéro Téléphone :</label>
                   <input
-                    type="text"
+                    type="tel"
                     value={telephone}
                     onChange={(e) => setTelephone(e.target.value)}
                     placeholder="+237 6 XX XX XX XX"
+                    required
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-violet-500"
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">Un prompt USSD de confirmation sera envoyé sur votre téléphone.</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Un prompt USSD de confirmation sera envoyé sur ce numéro.</p>
                 </div>
               )}
 
-              {paymentMode.startsWith('CB') && (
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    placeholder="Numéro de carte (16 chiffres)"
-                    defaultValue="4500 •••• •••• 9842"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-violet-500"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="MM/AA"
-                      defaultValue="08/28"
-                      className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-violet-500"
-                    />
-                    <input
-                      type="password"
-                      placeholder="CVV"
-                      defaultValue="•••"
-                      className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm font-mono text-slate-100 focus:outline-none focus:border-violet-500"
-                    />
-                  </div>
-                </div>
+              {(paymentMode === 'VIREMENT' || paymentMode === 'CHEQUE') && (
+                <p className="text-[11px] text-slate-500">
+                  {paymentMode === 'VIREMENT'
+                    ? 'Le virement sera confirmé par le service financier après réception.'
+                    : 'Le paiement par chèque sera enregistré et confirmé à l’encaissement.'}
+                </p>
+              )}
+
+              {paymentMode === 'ESPECE' && (
+                <p className="text-[11px] text-slate-500">Le paiement en espèces sera enregistré et confirmé à la réception.</p>
               )}
             </div>
 
