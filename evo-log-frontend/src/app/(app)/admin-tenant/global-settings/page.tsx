@@ -1,53 +1,71 @@
 'use client';
 
-import React, { useState } from 'react';
-import { 
-  Building2, 
-  Save, 
-  Globe, 
-  DollarSign, 
-  Mail, 
-  ShieldCheck, 
-  MapPin, 
+import React, { useEffect, useState } from 'react';
+import {
+  Building2,
+  Save,
   FileText,
-  Percent,
-  CheckCircle2
+  ShieldCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient } from '@/lib/api-client';
+
+interface CompanyProfile {
+  raison_sociale?: string;
+  sigle?: string;
+  forme_juridique?: string;
+  capital_social?: string;
+  nif?: string;
+  rccm?: string;
+  agrement_douane?: string;
+  agrement_pad?: string;
+  agrement_pak?: string;
+  adresse?: string;
+  ville?: string;
+  pays?: string;
+  telephone?: string;
+  email?: string;
+  site_web?: string;
+  rib?: string;
+}
 
 export default function AdminTenantGlobalSettingsPage() {
-  const [settings, setSettings] = useState({
-    raisonSociale: 'CADC LOGISTICS & SHIPPING SA',
-    sigle: 'CADC-ERP',
-    nif: 'M051812749812P',
-    rccm: 'RC/DLA/2018/B/4521',
-    capitalSocial: '150000000',
-    devise: 'XAF',
-    tauxTva: '19.25',
-    tauxPrecompte: '2.2',
-    tauxCentimesAdditionnels: '10',
-    adresseSiege: 'Rue Koumassi, Bonanjo, BP 4512 Douala - Cameroun',
-    telephone: '+237 233 42 18 90',
-    emailContact: 'direction@cadc-logistics.cm',
-    agrementDouane: 'AGR-CEMAC-DLA-2021-089',
-    agrementPortuairePad: 'PAD-CONC-2019-33',
-    smtpHost: 'smtp.cadc-logistics.cm',
-    smtpPort: '587',
-    smtpUser: 'notifications@cadc-logistics.cm',
-    enableSmsAlerts: true,
-    enableAutoBaeSync: true
-  });
-
+  const [settings, setSettings] = useState<CompanyProfile>({});
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    apiClient.get('/api/v1/tenant/company-profile')
+      .then(res => setSettings(res.data || {}))
+      .catch(() => toast.error('Impossible de charger la fiche entreprise.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setTimeout(() => {
+    try {
+      const res = await apiClient.put('/api/v1/tenant/company-profile', settings);
+      toast.success(res.data?.message || 'Fiche d\'entreprise mise à jour.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Erreur lors de l\'enregistrement.');
+    } finally {
       setSaving(false);
-      toast.success('Paramètres d\'entreprise et configurations fiscales enregistrés avec succès.');
-    }, 600);
+    }
   };
+
+  const field = (key: keyof CompanyProfile, label: string, opts?: { mono?: boolean; type?: string; placeholder?: string }) => (
+    <div>
+      <label className="block text-on-surface-variant font-medium mb-1">{label} :</label>
+      <input
+        type={opts?.type || 'text'}
+        value={settings[key] || ''}
+        placeholder={opts?.placeholder}
+        onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+        className={`w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface ${opts?.mono ? 'font-mono' : 'font-semibold'}`}
+      />
+    </div>
+  );
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
@@ -60,14 +78,15 @@ export default function AdminTenantGlobalSettingsPage() {
           <div>
             <h1 className="text-2xl font-bold text-on-surface">Configuration Générale de l'Entreprise</h1>
             <p className="text-sm text-on-surface-variant">
-              Raison sociale, identifiants légaux CEMAC, fiscalité DGI et paramètres de diffusion
+              Raison sociale, identifiants légaux CEMAC et coordonnées officielles
             </p>
           </div>
         </div>
 
         <button
-          onClick={handleSave}
-          disabled={saving}
+          type="submit"
+          form="company-profile-form"
+          disabled={saving || loading}
           className="flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-xl bg-primary text-on-primary hover:opacity-95 transition-opacity shadow-sm disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
@@ -75,179 +94,66 @@ export default function AdminTenantGlobalSettingsPage() {
         </button>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Identité Légale */}
-        <div className="bg-surface border border-outline rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 border-b border-outline pb-3">
-            <FileText className="w-5 h-5 text-primary" />
-            <h2 className="font-bold text-base text-on-surface">1. Identification Fiscale & Juridique</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Raison Sociale Officielle :</label>
-              <input
-                type="text"
-                value={settings.raisonSociale}
-                onChange={(e) => setSettings({ ...settings, raisonSociale: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-semibold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Sigle / Nom Commercial :</label>
-              <input
-                type="text"
-                value={settings.sigle}
-                onChange={(e) => setSettings({ ...settings, sigle: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-semibold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Numéro d'Identifiant Fiscal (NIF Cameroun) :</label>
-              <input
-                type="text"
-                value={settings.nif}
-                onChange={(e) => setSettings({ ...settings, nif: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono font-bold uppercase"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Registre du Commerce (RCCM) :</label>
-              <input
-                type="text"
-                value={settings.rccm}
-                onChange={(e) => setSettings({ ...settings, rccm: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Agrément Douane CEMAC :</label>
-              <input
-                type="text"
-                value={settings.agrementDouane}
-                onChange={(e) => setSettings({ ...settings, agrementDouane: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Capital Social Souscrit (FCFA) :</label>
-              <input
-                type="text"
-                value={settings.capitalSocial}
-                onChange={(e) => setSettings({ ...settings, capitalSocial: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono"
-              />
-            </div>
-          </div>
+      {loading ? (
+        <div className="bg-surface border border-outline rounded-2xl p-10 text-center text-sm text-on-surface-variant">
+          Chargement de la fiche entreprise...
         </div>
-
-        {/* Paramètres Fiscaux */}
-        <div className="bg-surface border border-outline rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 border-b border-outline pb-3">
-            <Percent className="w-5 h-5 text-primary" />
-            <h2 className="font-bold text-base text-on-surface">2. Barème Fiscal & Monétaire OHADA</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Devise de Tenue des Comptes :</label>
-              <input
-                type="text"
-                value={settings.devise}
-                disabled
-                className="w-full p-2.5 bg-surface-container border border-outline rounded-xl text-on-surface font-bold font-mono"
-              />
+      ) : (
+        <form id="company-profile-form" onSubmit={handleSave} className="space-y-6">
+          {/* Identité Légale */}
+          <div className="bg-surface border border-outline rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-outline pb-3">
+              <FileText className="w-5 h-5 text-primary" />
+              <h2 className="font-bold text-base text-on-surface">1. Identification Fiscale & Juridique</h2>
             </div>
 
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Taux de TVA Normal (%) :</label>
-              <input
-                type="text"
-                value={settings.tauxTva}
-                onChange={(e) => setSettings({ ...settings, tauxTva: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono font-bold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Taux Précompte sur Achat (%) :</label>
-              <input
-                type="text"
-                value={settings.tauxPrecompte}
-                onChange={(e) => setSettings({ ...settings, tauxPrecompte: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono font-bold"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Notifications & Relais SMTP */}
-        <div className="bg-surface border border-outline rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 border-b border-outline pb-3">
-            <Mail className="w-5 h-5 text-primary" />
-            <h2 className="font-bold text-base text-on-surface">3. Relais Notifications & Alertes Automatiques</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Serveur SMTP Émetteur :</label>
-              <input
-                type="text"
-                value={settings.smtpHost}
-                onChange={(e) => setSettings({ ...settings, smtpHost: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Port SMTP :</label>
-              <input
-                type="text"
-                value={settings.smtpPort}
-                onChange={(e) => setSettings({ ...settings, smtpPort: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="block text-on-surface-variant font-medium mb-1">Adresse Email Expéditeur :</label>
-              <input
-                type="email"
-                value={settings.smtpUser}
-                onChange={(e) => setSettings({ ...settings, smtpUser: e.target.value })}
-                className="w-full p-2.5 bg-surface-container-low border border-outline rounded-xl text-on-surface"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              {field('raison_sociale', 'Raison Sociale Officielle')}
+              {field('sigle', 'Sigle / Nom Commercial')}
+              {field('forme_juridique', 'Forme Juridique', { placeholder: 'SA, SARL, SAS...' })}
+              {field('nif', 'Numéro d\'Identifiant Fiscal (NIF)', { mono: true })}
+              {field('rccm', 'Registre du Commerce (RCCM)', { mono: true })}
+              {field('capital_social', 'Capital Social', { placeholder: 'Ex: 150 000 000 FCFA', mono: true })}
             </div>
           </div>
 
-          <div className="pt-2 space-y-2">
-            <label className="flex items-center gap-2.5 text-xs text-on-surface cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.enableSmsAlerts}
-                onChange={(e) => setSettings({ ...settings, enableSmsAlerts: e.target.checked })}
-                className="rounded text-primary focus:ring-primary"
-              />
-              <span className="font-medium">Activer les alertes SMS instantanées aux chauffeurs lors de l'affectation de mission</span>
-            </label>
+          {/* Agréments & coordination */}
+          <div className="bg-surface border border-outline rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-outline pb-3">
+              <ShieldCheck className="w-5 h-5 text-primary" />
+              <h2 className="font-bold text-base text-on-surface">2. Agréments Officiels</h2>
+            </div>
 
-            <label className="flex items-center gap-2.5 text-xs text-on-surface cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.enableAutoBaeSync}
-                onChange={(e) => setSettings({ ...settings, enableAutoBaeSync: e.target.checked })}
-                className="rounded text-primary focus:ring-primary"
-              />
-              <span className="font-medium">Synchroniser immédiatement la délivrance du BAE Douane avec les autorisations de sortie quai</span>
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              {field('agrement_douane', 'Agrément Douane', { mono: true })}
+              {field('agrement_pad', 'Agrément Port Autonome de Douala (PAD)', { mono: true })}
+              {field('agrement_pak', 'Agrément Port Autonome de Kribi (PAK)', { mono: true })}
+            </div>
           </div>
-        </div>
-      </form>
+
+          {/* Coordonnées */}
+          <div className="bg-surface border border-outline rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 border-b border-outline pb-3">
+              <Building2 className="w-5 h-5 text-primary" />
+              <h2 className="font-bold text-base text-on-surface">3. Coordonnées Officielles</h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              {field('adresse', 'Adresse du Siège')}
+              {field('ville', 'Ville')}
+              {field('pays', 'Pays', { placeholder: 'Cameroun' })}
+              {field('telephone', 'Téléphone', { mono: true })}
+              {field('email', 'Email de Contact', { type: 'email' })}
+              {field('site_web', 'Site Web', { placeholder: 'https://...' })}
+              {field('rib', 'RIB / Coordonnées Bancaires', { mono: true })}
+            </div>
+          </div>
+
+          <p className="text-[11px] text-on-surface-variant text-center">
+            Seules les informations déclarées sur la fiche entreprise sont enregistrées. Les paramètres SMTP, les taux de TVA et les intégrations BAE ne sont pas encore configurables ici.
+          </p>
+        </form>
+      )}
     </div>
   );
 }

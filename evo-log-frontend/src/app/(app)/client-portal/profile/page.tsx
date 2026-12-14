@@ -133,14 +133,6 @@ export default function ClientProfilePage() {
 
       await tiersAPI.updateTiers(profile.id, updateData);
 
- // Also update user info if needed
-      const userUpdateData = {
-        prenom: formData.prenom,
-        email: formData.email
-      };
-      await authAPI.logout(); // This might not be right, but we need to check auth API
- // Actually, let's just update what we can
-
       setSuccessMessage('Profil mis à jour avec succès !');
       setEditing(false);
 
