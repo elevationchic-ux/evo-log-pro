@@ -124,13 +124,27 @@ class CotationOut(BaseModel):
     titre_besoin: str
     description_besoin: str
     urgence: str
+    date_intervention_souhaitee: Optional[str] = None
     lieu_intervention: str
     statut: str
     budget_max_estime: Optional[float]
+    reponse_montant: Optional[float] = None
+    commentaires_prestataire: Optional[str] = None
+    prestataire_id: Optional[int] = None
+    prestataire_nom: Optional[str] = None
     created_at: Optional[datetime]
 
     class Config:
         from_attributes = True
+
+
+def _cotation_out(c: DemandeCotation) -> "CotationOut":
+    """Sérialise une demande de cotation en enrichissant le nom du
+    prestataire (relation ORM) — le registre achats doit afficher à qui la
+    consultation a été transmise, pas un identifiant nu."""
+    out = CotationOut.model_validate(c)
+    out.prestataire_nom = c.prestataire.raison_sociale if c.prestataire else None
+    return out
 
 
 @router.get("", response_model=List[PrestataireOut])
@@ -236,7 +250,7 @@ def soumettre_demande_cotation(
     db.add(cotation)
     db.commit()
     db.refresh(cotation)
-    return cotation
+    return _cotation_out(cotation)
 
 
 @router.get("/cotations", response_model=List[CotationOut])
@@ -248,7 +262,8 @@ def get_mes_cotations(
     query = db.query(DemandeCotation)
     if not current_user.is_superuser and current_user.company_id is not None:
         query = query.filter(DemandeCotation.company_id == current_user.company_id)
-    return query.order_by(DemandeCotation.created_at.desc()).limit(50).all()
+    cotations = query.order_by(DemandeCotation.created_at.desc()).limit(50).all()
+    return [_cotation_out(c) for c in cotations]
 
 
 # ============ DÉPANNAGE D'URGENCE : PRESTATAIRES RÉELS ============

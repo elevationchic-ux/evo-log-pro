@@ -593,8 +593,9 @@ class PortAdvancedTOSService:
                 current_container = {
                     "container_no": cntr_id,
                     "iso_code": iso_code,
-                    "is_20ft": "2" in iso_code[:2],
-                    "weight_kg": 24000.0,
+ # Code taille ISO 6346 : 1er caractere = longueur en pieds ('2'=20', '4'=40', 'L'=45').
+                    "is_20ft": iso_code[:1] == "2",
+                    "weight_kg": None,  # renseigné uniquement par le segment MEA
                     "bay": "01",
                     "row": "02",
                     "tier": "82",
@@ -623,13 +624,10 @@ class PortAdvancedTOSService:
         if current_container and "container_no" in current_container:
             containers.append(current_container)
 
- # Fallback if text was not strictly EDIFACT
-        if not containers:
-            containers = [
-                {"container_no": "MSCU7829102", "iso_code": "42G1", "bay": "03", "row": "04", "tier": "84", "weight_kg": 28400.0, "imdg_class": None, "reefer": False},
-                {"container_no": "CMAU9102834", "iso_code": "22R1", "bay": "05", "row": "02", "tier": "82", "weight_kg": 21300.0, "imdg_class": None, "reefer": True},
-                {"container_no": "TGHU4451092", "iso_code": "22G1", "bay": "07", "row": "06", "tier": "86", "weight_kg": 18200.0, "imdg_class": "3.1", "reefer": False},
-            ]
+ # Aucun segment EQD exploitable -> aucun conteneur n'est renvoyé. L'ancienne
+ # version injectait 3 conteneurs entièrement fabriqués (MSCU7829102,
+ # CMAU9102834, TGHU4451092) comme faux plan de chargement : supprimé.
+        parsed_any = bool(containers)
 
  # Check IMDG segregation rules
         for c in containers:
@@ -638,9 +636,10 @@ class PortAdvancedTOSService:
 
         return {
             "escale_id": escale_id,
-            "status": "VALIDATED" if not imdg_violations else "WARNING_IMDG",
+            "status": ("NO_EQD_SEGMENT" if not parsed_any
+                       else "VALIDATED" if not imdg_violations else "WARNING_IMDG"),
             "containers_count": len(containers),
-            "total_weight_tonnes": sum(c.get("weight_kg", 0) for c in containers) / 1000.0,
+            "total_weight_tonnes": sum((c.get("weight_kg") or 0) for c in containers) / 1000.0,
             "containers": containers,
             "imdg_violations": imdg_violations,
             "edi_standard": "SMDG BAPLIE 2.2 / EDIFACT D95B",

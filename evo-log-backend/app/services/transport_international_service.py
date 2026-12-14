@@ -703,34 +703,140 @@ class TransportInternationalReportingService:
         }
 
 
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Distance à vol d'oiseau en km (approximation route : x1.3)."""
+    import math
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
 class TMSAdvancedOptimizerService:
     """Advanced TMS algorithms: VRP Tour Optimization, CEMAC Corridors, and TCO Fleet analytics"""
 
     @staticmethod
-    def optimiser_tournees_vrp(payload: Dict[str, Any]) -> Dict[str, Any]:
-        """Vehicle Routing Problem (VRP) heuristic optimizer with backhaul reduction"""
-        stops = payload.get("stops", [
-            {"nom": "Terminal Portuaire Douala (RTC-PAD)", "action": "CHARGEMENT", "poids_kg": 24000, "creneau": "08:00-10:00"},
-            {"nom": "Zone Industrielle Bassa (Douala)", "action": "LIVRAISON_PARTIELLE", "poids_kg": 10000, "creneau": "11:30-13:00"},
-            {"nom": "Dépôt Magzi Bonabéri", "action": "LIVRAISON_SOLDE", "poids_kg": 14000, "creneau": "14:30-16:00"},
-            {"nom": "Usine Cacao Douala-Sud", "action": "BACKHAUL_FRET_RETOUR", "poids_kg": 22000, "creneau": "16:30-18:00"},
-        ])
+    def _stops_from_payload(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Valide les étapes fournies : chaque stop doit porter des coordonnées réelles."""
+        stops = []
+        for s in (payload.get("stops") or []):
+            try:
+                lat = float(s.get("lat", s.get("latitude")))
+                lng = float(s.get("lng", s.get("longitude")))
+            except (TypeError, ValueError):
+                raise ValueError("Chaque étape VRP exige lat/lng (ou latitude/longitude) réels.")
+            stops.append({
+                "nom": s.get("nom") or s.get("point_arret") or "Étape",
+                "lat": lat,
+                "lng": lng,
+                "action": s.get("action"),
+            })
+        return stops
 
-        total_kms = 112.4
-        kms_a_vide_economises = 43.8
-        carburant_economise_litres = round(kms_a_vide_economises * 0.38, 1)
+    @staticmethod
+    def _stops_from_db(db: Session, company_id: Optional[int]) -> List[Dict[str, Any]]:
+        """Étapes géolocalisées réelles : trajets des missions actives du tenant."""
+        from app.models.transport import Trajet, Mission
+        q = (
+            db.query(Trajet, Mission)
+            .join(Mission, Trajet.mission_id == Mission.id)
+            .filter(Trajet.latitude.isnot(None), Trajet.longitude.isnot(None))
+            .filter(Mission.statut.in_(["en_cours", "planifiee", "en_retard"]))
+            .order_by(Mission.id, Trajet.sequence)
+        )
+        if company_id is not None:
+            q = q.filter(Mission.company_id == company_id)
+        out = []
+        for t, m in q.limit(50).all():
+            out.append({
+                "nom": t.point_arret or f"Mission {m.reference}",
+                "lat": float(t.latitude),
+                "lng": float(t.longitude),
+                "mission_id": m.id,
+                "mission_reference": m.reference,
+                "action": None,
+            })
+        return out
+
+    @staticmethod
+    def _ordre_nn(stops: List[Dict[str, Any]], depart: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Tri du plus proche voisin depuis le point de départ (ou la 1re étape)."""
+        restants = list(stops)
+        ordre: List[Dict[str, Any]] = []
+        courant = depart
+        while restants:
+            def dist(s):
+                if courant is None:
+                    return 0.0
+                return _haversine_km(courant["lat"], courant["lng"], s["lat"], s["lng"])
+            suivant = min(restants, key=dist)
+            restants.remove(suivant)
+            km = dist(suivant) * 1.3  #-route réelle ~30 % > vol d'oiseau
+            ordre.append({**suivant, "distance_km": round(km, 1)})
+            courant = suivant
+        return ordre
+
+    @staticmethod
+    def optimiser_tournees_vrp(payload: Dict[str, Any], db: Optional[Session] = None,
+                              company_id: Optional[int] = None) -> Dict[str, Any]:
+        """Optimisation VRP honnête : étapes réelles (payload ou trajets géolocalisés
+        en base), ordre plus-proche-voisin, distances haversine.
+
+        L'ancienne version renvoyait une tournée entièrement fabriquée (4 arrêts
+        codés en dur, 112,4 km, 43,8 km « économisés », CO2 et carburant inventés)
+        même sans aucune donnée d'entrée. Désormais : sans étapes géolocalisées
+        ni fournies ni en base, la réponse le dit ; les métriques carburant/CO2
+        ne sont calculées que si ``conso_l_100km`` est fourni.
+        """
+        stops: List[Dict[str, Any]] = []
+        source = "payload"
+        if payload.get("stops"):
+            stops = TMSAdvancedOptimizerService._stops_from_payload(payload)
+        elif db is not None:
+            stops = TMSAdvancedOptimizerService._stops_from_db(db, company_id)
+            source = "trajets_missions"
+
+        if len(stops) < 2:
+            return {
+                "statut": "DONNEES_INSUFFISANTES",
+                "message": (
+                    "Moins de 2 étapes géolocalisées disponibles : fournir 'stops' "
+                    "avec lat/lng, ou renseigner latitude/longitude sur les trajets "
+                    "des missions actives. Aucune optimisation n'est simulée."
+                ),
+                "nb_etapes": len(stops),
+                "source": source,
+                "etapes_ordonnees": [],
+            }
+
+        depart = None
+        if payload.get("depot_lat") is not None and payload.get("depot_lng") is not None:
+            depart = {"lat": float(payload["depot_lat"]), "lng": float(payload["depot_lng"]), "nom": "Dépôt"}
+
+        ordre = TMSAdvancedOptimizerService._ordre_nn(stops, depart)
+        total_km = round(sum(s["distance_km"] for s in ordre), 1)
+
+        conso = payload.get("conso_l_100km")
+        carburant = co2 = cout = None
+        if conso:
+            litres = round(total_km * float(conso) / 100, 1)
+            carburant = litres
+            co2 = round(litres * 2.68, 1)   # ~2,68 kg CO2 / litre gasoil
+            prix_l = payload.get("prix_litre_xaf")
+            cout = round(litres * float(prix_l), 0) if prix_l else None
 
         return {
-            "tournee_id": f"VRP-{datetime.now().strftime('%Y%m%d%H%M')}",
-            "statut_optimisation": "OPTIMISE_AVEC_BACKHAUL",
-            "distance_totale_km": total_kms,
-            "kms_a_vide_economises": kms_a_vide_economises,
-            "fret_retour_capte": "BACKHAUL_ACTIF (Usine Cacao -> Port)",
-            "reduction_co2_kg": round(carburant_economise_litres * 2.68, 1),
-            "carburant_economise_xaf": round(carburant_economise_litres * 828),
-            "etapes_ordonnees": stops,
-            "duree_estimee_heures": 7.5,
-            "respect_fenetres_quai": "100% CONFORME CRENEAUX PAD"
+            "statut": "CALCULE",
+            "source": source,
+            "nb_etapes": len(ordre),
+            "distance_totale_km": total_km,
+            "distance_methode": "haversine x1.3 (approximation routière, sans trafic)",
+            "carburant_estime_litres": carburant,
+            "co2_estime_kg": co2,
+            "cout_carburant_estime_xaf": cout,
+            "etapes_ordonnees": ordre,
         }
 
     @staticmethod

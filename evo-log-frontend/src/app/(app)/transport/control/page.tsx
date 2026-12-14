@@ -95,13 +95,19 @@ export default function TransportControlPage() {
   });
 
  // VRP Optimization mutation
-  const vrpMutation = useMutation<{ kms_a_vide_economises?: number } | null>({
+  const vrpMutation = useMutation<Record<string, unknown> | null>({
     mutationFn: async () => {
       const res = await transportAPI.optimizeVRP({});
       return res.data || res;
     },
     onSuccess: (data) => {
-      toast.success(`Optimisation VRP réussie : ${data?.kms_a_vide_economises ?? 0} km économisés.`);
+ // Réponse honnête du backend : CALCULE (trajets géolocalisés réels) ou
+ // DONNEES_INSUFFISANTES (aucune étape avec coordonnées en base).
+      if (data?.statut === 'CALCULE') {
+        toast.success(`Tournée calculée : ${data.distance_totale_km ?? '—'} km sur ${data.nb_etapes ?? '—'} étapes.`);
+      } else {
+        toast.info((data?.message as string) || "Aucune étape géolocalisée disponible pour l'optimisation.");
+      }
       queryClient.invalidateQueries({ queryKey: ['transport-missions'] });
     },
     onError: () => {

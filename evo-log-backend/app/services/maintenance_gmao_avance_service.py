@@ -84,140 +84,151 @@ class MaintenancePreventiveService:
 
 
 class AnalyticsMaintenanceService:
-    """Calcul des KPIs de fiabilité MTBF, MTTR et Coût Total de Détention TCO"""
-    
+    """KPIs de fiabilité MTBF/MTTR et TCO calculés depuis les ordres de
+    maintenance réellement enregistrés (table ``maintenance``). Aucune valeur
+    n'est inventée : sans données suffisantes, les métriques sont nulles et la
+    réponse le signale."""
+
+    @staticmethod
+    def _maintenances_periode(db: Session, vehicule_id: int, periode_mois: int):
+        from app.models.parc import Maintenance
+        since = datetime.now(timezone.utc) - timedelta(days=int(periode_mois) * 30.44)
+        return (
+            db.query(Maintenance)
+            .filter(Maintenance.vehicule_id == vehicule_id)
+            .filter(Maintenance.date_debut >= since)
+            .order_by(Maintenance.date_debut)
+            .all()
+        )
+
+    @staticmethod
+    def _est_corrective(m: Any) -> bool:
+        t = (m.type_maintenance or "").lower()
+        return "correct" in t or "panne" in t or "curatif" in t
+
     @staticmethod
     def calculer_mtbf_mttr(db: Session, vehicule_id: int, periode_mois: int = 12) -> Dict[str, Any]:
+        from app.models.parc import Vehicule
+        vehicule = db.get(Vehicule, vehicule_id)
+        if vehicule is None:
+            return {"vehicule_id": vehicule_id, "erreur": "Véhicule introuvable"}
+
+        rows = AnalyticsMaintenanceService._maintenances_periode(db, vehicule_id, periode_mois)
+        correctives = [m for m in rows if AnalyticsMaintenanceService._est_corrective(m)]
+
+ # MTTR : durée moyenne des interventions correctives terminées (heures).
+        durees_h = []
+        for m in correctives:
+            if m.date_debut and m.date_fin:
+                d0 = m.date_debut if m.date_debut.tzinfo else m.date_debut.replace(tzinfo=timezone.utc)
+                d1 = m.date_fin if m.date_fin.tzinfo else m.date_fin.replace(tzinfo=timezone.utc)
+                durees_h.append(max((d1 - d0).total_seconds() / 3600.0, 0.0))
+        mttr_h = round(sum(durees_h) / len(durees_h), 2) if durees_h else None
+
+ # MTBF : moyenne calendaire (jours) entre deux pannes consécutives sur toute
+ # l'historique du véhicule (pas seulement la fenêtre) - le découpage par
+ # période fausserait la mesure.
+        from app.models.parc import Maintenance
+        historique = (
+            db.query(Maintenance)
+            .filter(Maintenance.vehicule_id == vehicule_id)
+            .filter(Maintenance.date_debut.isnot(None))
+            .order_by(Maintenance.date_debut)
+            .all()
+        )
+        dates_pannes = []
+        for m in historique:
+            if AnalyticsMaintenanceService._est_corrective(m):
+                d = m.date_debut
+                dates_pannes.append(d if d.tzinfo else d.replace(tzinfo=timezone.utc))
+        ecarts_jours = [
+            (dates_pannes[i] - dates_pannes[i - 1]).total_seconds() / 86400.0
+            for i in range(1, len(dates_pannes))
+        ]
+        mtbf_jours = round(sum(ecarts_jours) / len(ecarts_jours), 1) if ecarts_jours else None
+
+ # Disponibilité : MTBF / (MTBF + MTTR) - approximation calendaire, pas un
+ # compteur d'heures d'utilisation (aucune source d'heures moteur en base).
+        dispo = None
+        if mtbf_jours is not None and mttr_h is not None:
+            mttr_j = mttr_h / 24.0
+            dispo = round(100.0 * mtbf_jours / (mtbf_jours + mttr_j), 1) if (mtbf_jours + mttr_j) > 0 else None
+
         return {
             "vehicule_id": vehicule_id,
+            "immatriculation": vehicule.immatriculation,
             "periode_analyse_mois": periode_mois,
-            "pannes_enregistrees": 4,
-            "mtbf_heures": 720,
-            "mttr_heures": 8.5,
-            "disponibilite_pct": 98.8,
-            "taux_fiabilite": "EXCELLENT",
-            "devise": "XAF"
+            "pannes_enregistrees": len(correctives),
+            "mtbf_jours": mtbf_jours,
+            "mtbf_heures": round(mtbf_jours * 24, 1) if mtbf_jours is not None else None,
+            "mttr_heures": mttr_h,
+            "disponibilite_pct": dispo,
+            "disponibilite_methode": "estimation calendaire MTBF/(MTBF+MTTR) - pas d'heures moteur en base",
+            "devise": "XAF",
         }
 
     @staticmethod
     def calculer_tco_vehicule(db: Session, vehicule_id: int) -> Dict[str, Any]:
+        """TCO partiel et honnête : seules les composantes réellement mesurables
+        en base sont sommées (maintenance, amortissement linéaire sur valeur
+        d'acquisition). Carburant, pneumatiques, assurance : absents -> null,
+        jamais estimés."""
+        from app.models.parc import Vehicule, Maintenance
+
+        vehicule = db.get(Vehicule, vehicule_id)
+        if vehicule is None:
+            return {"vehicule_id": vehicule_id, "erreur": "Véhicule introuvable"}
+
+        maintenances = (
+            db.query(Maintenance)
+            .filter(Maintenance.vehicule_id == vehicule_id)
+            .all()
+        )
+        cout_maint = sum(float(m.cout or 0) for m in maintenances)
+        cout_prev = sum(float(m.cout or 0) for m in maintenances
+                        if "prev" in (m.type_maintenance or "").lower())
+        cout_corr = cout_maint - cout_prev
+
+        amortissement = None
+        if vehicule.valeur_acquisition is not None:
+            acquisition = float(vehicule.valeur_acquisition)
+            actuelle = float(vehicule.valeur_actuelle) if vehicule.valeur_actuelle is not None else 0.0
+            ref = vehicule.date_acquisition or vehicule.date_mise_service
+            if ref:
+                ref = ref if ref.tzinfo else ref.replace(tzinfo=timezone.utc)
+                annees = max((datetime.now(timezone.utc) - ref).days / 365.25, 0.04)
+                # Amortissement linéaire restant, ramené au mois.
+                amortissement = round(max(acquisition - actuelle, 0.0) / annees / 12.0, 2)
+
+ # Moyenne mensuelle de maintenance sur la période couverte par les OT.
+        dates = sorted(m.date_debut for m in maintenances if m.date_debut)
+        total_connu_mensuel = 0.0
+        if dates and len(dates) > 1:
+            d0 = dates[0] if dates[0].tzinfo else dates[0].replace(tzinfo=timezone.utc)
+            d1 = dates[-1] if dates[-1].tzinfo else dates[-1].replace(tzinfo=timezone.utc)
+            mois_couverts = max((d1 - d0).days / 30.44, 1.0)
+            total_connu_mensuel = round(cout_maint / mois_couverts, 2)
+        elif dates:
+            total_connu_mensuel = round(cout_maint, 2)
+
         return {
             "vehicule_id": vehicule_id,
+            "immatriculation": vehicule.immatriculation,
+            "periode": "depuis la mise en service",
             "couts": {
-                "amortissement": 4500000,
-                "carburant": 2800000,
-                "maintenance_preventive": 650000,
-                "maintenance_corrective": 350000,
-                "pneumatiques": 480000,
-                "assurance_et_taxes": 380000,
-                "autres": 120000
+                "maintenance_cumule_xaf": round(cout_maint, 2),
+                "maintenance_preventive_xaf": round(cout_prev, 2),
+                "maintenance_corrective_xaf": round(cout_corr, 2),
+                "amortissement_mensuel_xaf": amortissement,
+                "carburant": None,
+                "pneumatiques": None,
+                "assurance_et_taxes": None,
             },
-            "tco_mensuel_xaf": 9280000,
-            "tco_km_xaf": 320,
-            "devise": "XAF"
+            "total_connu_mensuel_xaf": total_connu_mensuel,
+            "nb_ordres_maintenance": len(maintenances),
+            "note": ("Composantes non mesurables en base (carburant, pneus, assurance, "
+                     "taxes) renvoyées null : le TCO affiché est partiel, pas estimé."),
+            "devise": "XAF",
         }
 
-
-class GestionPiecesRechangeService:
-    """Gestion des Pièces de Rechange (PDR) & Déstockage automatique WMS sur Ordre de Travail"""
-
-    @staticmethod
-    def destocker_pieces_ot(ordre_id: str, pieces: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """Déstocke les pièces consommées lors d'une intervention atelier directement dans le stock WMS"""
-        pieces_traitees = []
-        total_cout_pieces = 0.0
-
-        for p in pieces:
-            pu = float(p.get("prix_unitaire_xaf", 45000))
-            qte = float(p.get("quantite", 1))
-            st = pu * qte
-            total_cout_pieces += st
-            pieces_traitees.append({
-                "article_code": p.get("article_code", "PDR-FLTR-01"),
-                "designation": p.get("designation", "Filtre à gasoil haute pression"),
-                "quantite_consommee": qte,
-                "prix_unitaire_xaf": pu,
-                "total_ligne_xaf": st,
-                "statut_destockage": "IMPUTÉ_WMS_MAGASIN_ATELIER"
-            })
-
-        return {
-            "ordre_id": ordre_id,
-            "statut": "PIECES_DESTOCKEES_AVEC_SUCCES",
-            "bon_sortie_magasin_ref": f"BS-GMAO-{datetime.now().strftime('%Y%m%d%H%M')}",
-            "cout_total_pieces_xaf": total_cout_pieces,
-            "nb_references": len(pieces_traitees),
-            "pieces": pieces_traitees,
-            "imputation_analytique": "Compte 602 OHADA - Fournitures d'atelier"
-        }
-
-
-class CarnetEntretienNumeriqueService:
-    """Passeport et historique de vie numérique des véhicules & équipements portuaires"""
-
-    @staticmethod
-    def get_carnet_entretien(vin_ou_chassis: str) -> Dict[str, Any]:
-        """Historique complet de vie de l'organe, garanties et interventions passées"""
-        organes = [
-            {"organe": "Moteur V8 OM502LA", "etat": "BON", "km_dernier_echange": 0, "date_pose": "2022-04-15", "garantie_valide": True},
-            {"organe": "Boîte de vitesses PowerShift 3", "etat": "EXCELLENT", "km_dernier_echange": 185000, "date_pose": "2024-11-10", "garantie_valide": True},
-            {"organe": "Turbo Holset HX55W", "etat": "SURVEILLANCE", "km_dernier_echange": 240000, "date_pose": "2025-08-20", "garantie_valide": True},
-            {"organe": "Pneumatiques Essieu Directeur", "etat": "NEUF (Michelin X Multi)", "km_dernier_echange": 280000, "date_pose": "2026-02-01", "garantie_valide": True}
-        ]
-
-        historique = [
-            {"date": "2026-01-15", "type": "PREVENTIF", "km": 280000, "libelle": "Grande révision 280k km (Vidange moteur, pont, boite + tous filtres)", "intervenant": "Atelier Central Douala Bassa"},
-            {"date": "2025-08-20", "type": "CURATIF", "km": 240000, "libelle": "Remplacement préventif turbocompresseur suite baisse de pression", "intervenant": "Garage Partenaire Agréé SOGAC"},
-            {"date": "2025-03-10", "type": "REGLEMENTAIRE", "km": 210000, "libelle": "Visite technique annuelle conforme CEMAC / Ministère des Transports", "intervenant": "Centre de Contrôle Technique Agréé"}
-        ]
-
-        return {
-            "vin_chassis": vin_ou_chassis,
-            "immatriculation": "LT-TR-4021",
-            "marque_modele": "Mercedes-Benz Actros 3340 6x4",
-            "annee_mise_en_circulation": 2022,
-            "km_actuel": 284500,
-            "statut_general": "PARFAIT_ETAT_DE_MARCHE",
-            "organes_critiques": organes,
-            "historique_interventions": historique,
-            "prochaine_echeance_preventive": "290 000 km ou 15/04/2026"
-        }
-
-
-class TelematicsOBD2IoTService:
-    """Remontée des codes défauts moteur OBD2 / CAN-Bus et alertes prédictives anti-casse"""
-
-    @staticmethod
-    def diagnostiquer_defauts_canbus(immatriculation: str = "LT-TR-4021") -> Dict[str, Any]:
-        """Scan télématique temps réel des capteurs moteur et codes défauts DTC"""
-        dtc_codes = [
-            {
-                "code": "P0521",
-                "systeme": "Pression Huile Moteur",
-                "gravite": "HAUTE",
-                "valeur_lue": "1.2 bar à 1800 rpm (Seuil min: 1.8 bar)",
-                "recommandation": "Remplacement capteur ou vérification niveau huile immédiate",
-                "risque_casse": "Moyen - Arrêt requis sous 48h"
-            },
-            {
-                "code": "P0128",
-                "systeme": "Refroidissement Moteur",
-                "gravite": "MOYENNE",
-                "valeur_lue": "82°C (Thermostat bloqué ouvert)",
-                "recommandation": "Contrôle thermostat au prochain arrêt quai",
-                "risque_casse": "Faible - Surconsommation gasoil +4%"
-            }
-        ]
-
-        return {
-            "immatriculation": immatriculation,
-            "bus_systeme": "J1939 / CAN-Bus 2.0B",
-            "statut_sante_moteur": "AVERTISSEMENT_MAINTENANCE",
-            "nb_defauts_actifs": len(dtc_codes),
-            "codes_dtc": dtc_codes,
-            "pression_turbo_bar": 2.1,
-            "temperature_liquide_celsius": 88.5,
-            "tension_batterie_volts": 24.8,
-            "derniere_remontee": datetime.now().isoformat()
-        }
 

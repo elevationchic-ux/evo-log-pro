@@ -3,6 +3,7 @@ Router Chef du Personnel - Supervision N+1 des Rôles Passifs
 (Secrétaires, Gardiens, Agents d'Entretien, Support IT)
 Contrôle d'accès strict : CHEF_PERSONNEL, RH, ADMIN, SUPER_ADMIN
 """
+import re
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, desc, func
@@ -16,7 +17,7 @@ from app.core.security import get_current_user
 from app.models.user import User, Role
 from app.models.agency import Agency
 from app.models.chef_personnel import PlanningGarde, PointageVacation, DotationEPI
-from app.models.rh import Conge, TypeConge, StatutConge
+from app.models.rh import Conge, TypeConge, StatutConge, EvaluationPerformance
 
 router = APIRouter()
 
@@ -648,54 +649,183 @@ def attribuer_dotation(
 
 
 # ============ PASSERELLE POINTEUSE BIOMETRIQUE / RFID QUAI ============
-@router.post("/pointage-biometrique")
+@router.post("/pointage-biometrique", status_code=status.HTTP_201_CREATED)
 def enregistrer_pointage_biometrique(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(require_chef_personnel_access)):
-    """Enregistre un pointage biométrique/RFID et calcule automatiquement les heures normales et majorations"""
-    badge_id = payload.get("badge_rfid", "BADGE-PAD-042")
-    type_event = payload.get("type_event", "ENTREE") # ENTREE / SORTIE
-    terminal_id = payload.get("terminal_id", "POINTEUSE-GUERITE-QUAI-14")
-    heures_travaillees = float(payload.get("heures_effectives", 8.0))
-    est_nuit = payload.get("travail_nuit", False)
-    est_dimanche = payload.get("dimanche_ou_ferie", False)
+    """Enregistre une vacation pointée (badge/RFID) dans ``pointages_vacation``.
 
- # Calculs légaux selon Convention Collective Transports Cameroun
+    L'ancienne version ne persistait RIEN et renvoyait des valeurs par défaut
+    fabriquées (badge ``BADGE-PAD-042``, terminal ``POINTEUSE-GUERITE-QUAI-14``,
+    8 h effectives) présentées comme synchronisées paie - une fausse donnée.
+    Désormais : l'employé, la date et l'arrivée sont exigés ; les heures sont
+    calculées depuis les horaires réels ou fournies explicitement ; le badge et
+    le terminal sont conservés dans ``remarques`` à titre d'audit ; le pointage
+    reste ``est_valide=False`` jusqu'à validation par le Chef du Personnel.
+    """
+    employe_id = payload.get("employe_id")
+    try:
+        employe_id = int(employe_id)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="employe_id requis (entier).")
+    employe = db.query(User).filter(User.id == employe_id).first()
+    if not employe:
+        raise HTTPException(status_code=404, detail=f"Employé {employe_id} introuvable.")
+
+    date_pointage = payload.get("date_pointage") or datetime.now().date().isoformat()
+    try:
+        date_pointage = date.fromisoformat(str(date_pointage)[:10])
+    except ValueError:
+        raise HTTPException(status_code=400, detail="date_pointage doit être au format AAAA-MM-JJ.")
+
+    heure_arrivee = (payload.get("heure_arrivee") or "").strip()
+    if not re.match(r"^\d{1,2}:\d{2}$", heure_arrivee):
+        raise HTTPException(status_code=400, detail="heure_arrivee requise au format HH:MM.")
+    heure_depart = (payload.get("heure_depart") or "").strip() or None
+    if heure_depart and not re.match(r"^\d{1,2}:\d{2}$", heure_depart):
+        raise HTTPException(status_code=400, detail="heure_depart invalide : format HH:MM attendu.")
+
+    heures_travaillees = None
+    if heure_arrivee and heure_depart:
+        try:
+            h0, m0 = map(int, heure_arrivee.split(":"))
+            h1, m1 = map(int, heure_depart.split(":"))
+            heures_travaillees = round(((h1 * 60 + m1) - (h0 * 60 + m0)) / 60.0, 2)
+            if heures_travaillees < 0:
+                heures_travaillees += 24.0  # vacation de nuit
+        except (ValueError, TypeError):
+            heures_travaillees = None
+    if heures_travaillees is None:
+        try:
+            heures_travaillees = float(payload.get("heures_effectives"))
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=400,
+                detail="Fournir heure_depart ou heures_effectives : les heures travaillées ne peuvent pas être devinées.")
+        if heures_travaillees <= 0:
+            raise HTTPException(status_code=400, detail="heures_effectives doit être > 0.")
+
+    badge_id = (payload.get("badge_rfid") or "").strip() or None
+    terminal_id = (payload.get("terminal_id") or "").strip() or None
+    est_nuit = bool(payload.get("travail_nuit", False))
+    est_dimanche = bool(payload.get("dimanche_ou_ferie", False))
+    droit_panier_nuit = bool(payload.get("droit_panier_nuit", est_nuit))
+
+ # Calculs indicatifs selon Convention Collective Transports Cameroun -
+ # valeurs de majoration légales, pas des données persistées.
     heures_normales = min(heures_travaillees, 8.0)
     heures_suppl = max(0.0, heures_travaillees - 8.0)
     taux_majoration_nuit = 0.50 if est_nuit else 0.0
     taux_majoration_ferie = 1.00 if est_dimanche else (0.20 if heures_suppl > 0 else 0.0)
 
+    remarques = "; ".join(filter(None, [
+        f"Pointage {payload.get('type_event', 'ENTREE')}",
+        f"badge={badge_id}" if badge_id else None,
+        f"terminal={terminal_id}" if terminal_id else None,
+        "En attente de validation RH",
+    ]))[:200]
+
+    pointage = PointageVacation(
+        company_id=current_user.company_id,
+        employe_id=employe_id,
+        valide_par_id=None,
+        date_pointage=date_pointage,
+        heure_arrivee=heure_arrivee,
+        heure_depart=heure_depart,
+        heures_effectives=heures_travaillees,
+        droit_panier_nuit=droit_panier_nuit,
+        montant_panier=0,
+        est_valide=False,
+        remarques=remarques,
+    )
+    db.add(pointage)
+    db.commit()
+    db.refresh(pointage)
+
     return {
+        "id": pointage.id,
+        "employe_id": employe_id,
+        "employe_nom": employe.full_name or employe.username,
+        "date_pointage": pointage.date_pointage.isoformat(),
+        "heure_arrivee": heure_arrivee,
+        "heure_depart": heure_depart,
+        "heures_travaillees": heures_travaillees,
         "badge_rfid": badge_id,
         "terminal_pointage": terminal_id,
-        "type_evenement": type_event,
+        "type_evenement": payload.get("type_event", "ENTREE"),
         "horodatage": datetime.now().isoformat(),
         "heures_normales": heures_normales,
         "heures_supplementaires": heures_suppl,
         "majoration_nuit_pct": int(taux_majoration_nuit * 100),
         "majoration_dimanche_ferie_pct": int(taux_majoration_ferie * 100),
-        "statut_validation": "SYNCHRONISE_PAIE_OHADA"
+        "est_valide": False,
+        "statut": "ENREGISTRE_A_VALIDER",
     }
 
 
 # ============ ENTRETIENS ANNUELS & EVALUATION DES COMPETENCES GPEC ============
-@router.post("/evaluations/entretien-annuel")
+@router.post("/evaluations/entretien-annuel", status_code=status.HTTP_201_CREATED)
 def enregistrer_entretien_annuel(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(require_chef_personnel_access)):
-    """Enregistre l'évaluation annuelle, les objectifs et le suivi des habilitations de sécurité (CACES, IMDG)"""
-    employe_id = payload.get("employe_id", 1)
-    note_globale = payload.get("note_globale", 4.5) # sur 5
-    habilitations = payload.get("habilitations_valides", [
-        {"permis": "CACES R489 Chariots élévateurs", "echeance": "2028-06-30", "conforme": True},
-        {"permis": "Habilitation Matières Dangereuses IMDG", "echeance": "2027-12-31", "conforme": True},
-        {"permis": "Brevet Sauveteur Secouriste du Travail (SST)", "echeance": "2026-11-15", "conforme": True}
-    ])
+    """Enregistre un entretien annuel dans ``evaluations_performance``.
+
+    L'ancienne version renvoyait une évaluation entièrement fabriquée : note
+    4.5/5 par défaut, habilitations CACES/IMDG/SST inventées, appréciation
+    direction rédigée par le code. Désormais tout ce qui est persisté provient
+    de la saisie ; les habilitations déclarées sont renvoyées comme données
+    *déclarées* (aucune table ne les certifie) et ne sont jamais complétées
+    par des valeurs par défaut.
+    """
+    employe_id = payload.get("employe_id")
+    try:
+        employe_id = int(employe_id)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="employe_id requis (entier).")
+    employe = db.query(User).filter(User.id == employe_id).first()
+    if not employe:
+        raise HTTPException(status_code=404, detail=f"Employé {employe_id} introuvable.")
+
+    note = payload.get("note_globale")
+    try:
+        note = float(note)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="note_globale requise (nombre, ex. 4.5 sur 5).")
+    if not (0 <= note <= 5):
+        raise HTTPException(status_code=400, detail="note_globale doit être comprise entre 0 et 5.")
+
+    try:
+        objectifs_atteints = int(payload.get("objectifs_atteints") or 0)
+        objectifs_total = int(payload.get("objectifs_total") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="objectifs_atteints/objectifs_total doivent être entiers.")
+    if objectifs_atteints < 0 or objectifs_total < 0 or objectifs_atteints > objectifs_total:
+        raise HTTPException(status_code=400, detail="Compteurs d'objectifs incohérents.")
+
+    annee = int(payload.get("annee") or datetime.now().year)
+    evaluation = EvaluationPerformance(
+        company_id=current_user.company_id,
+        employe_id=employe_id,
+        evaluateur_id=current_user.id,
+        periode_debut=date(annee, 1, 1),
+        periode_fin=date(annee, 12, 31),
+        note_globale=note,
+        objectifs_atteints=objectifs_atteints,
+        objectifs_total=objectifs_total,
+        commentaires=(payload.get("commentaires") or payload.get("appreciation_direction") or "")[:4000] or None,
+    )
+    db.add(evaluation)
+    db.commit()
+    db.refresh(evaluation)
 
     return {
-        "evaluation_id": f"EVAL-{datetime.now().strftime('%Y')}-{employe_id:04d}",
+        "id": evaluation.id,
+        "evaluation_id": f"EVAL-{annee}-{employe_id:04d}",
         "employe_id": employe_id,
-        "annee": datetime.now().year,
-        "note_performance": note_globale,
-        "appreciation_direction": "Excellente maitrise des cadences quai et respect rigoureux des consignes de sécurité.",
-        "habilitations_certifiees": habilitations,
-        "besoins_formation_gpec": payload.get("formations_souhaitees", ["Formation perfectionnement conduite portique STS"]),
-        "date_validation": datetime.now().isoformat()
+        "employe_nom": employe.full_name or employe.username,
+        "annee": annee,
+        "note_performance": note,
+        "objectifs_atteints": objectifs_atteints,
+        "objectifs_total": objectifs_total,
+        "commentaires": evaluation.commentaires,
+        "date_evaluation": evaluation.date_evaluation.isoformat() if evaluation.date_evaluation else None,
+        "habilitations_declarees": payload.get("habilitations_valides") or [],
+        "formations_souhaitees": payload.get("formations_souhaitees") or [],
+        "note_habilitations": "Habilitations déclarées par le déclarant : aucune certification n'est vérifiée par la plateforme.",
     }

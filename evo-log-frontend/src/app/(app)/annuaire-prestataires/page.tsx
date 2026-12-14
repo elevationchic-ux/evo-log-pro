@@ -30,7 +30,7 @@ export interface PrestataireItem {
   raison_sociale: string;
   sigle?: string;
   logo_url?: string;
-  type_entite: 'PRESTATAIRE' | 'GARAGE' | 'TRANSPORTEUR';
+  type_entite?: 'PRESTATAIRE' | 'GARAGE' | 'TRANSPORTEUR';
   specialite: string;
   tax_id?: string;
   rccm?: string;
@@ -63,9 +63,13 @@ export interface CotationItem {
   titre_besoin: string;
   description_besoin: string;
   urgence: string;
+  date_intervention_souhaitee?: string | null;
   lieu_intervention: string;
   statut: string;
   budget_max_estime?: number;
+  reponse_montant?: number | null;
+  commentaires_prestataire?: string | null;
+  prestataire_id?: number;
   created_at: string;
   prestataire_nom?: string;
 }
@@ -131,6 +135,7 @@ export default function AnnuairePrestatairesPage() {
   const [selectedPrestataireForRfq, setSelectedPrestataireForRfq] = useState<PrestataireItem | null>(null);
   const [isNewPrestataireModalOpen, setIsNewPrestataireModalOpen] = useState(false);
   const [rfqSuccess, setRfqSuccess] = useState(false);
+  const [expandedCotationId, setExpandedCotationId] = useState<number | null>(null);
 
  // RFQ Form state
   const [rfqTitle, setRfqTitle] = useState('');
@@ -152,7 +157,6 @@ export default function AnnuairePrestatairesPage() {
   const [newNif, setNewNif] = useState('');
   const [newRccm, setNewRccm] = useState('');
   const [newAgrement, setNewAgrement] = useState('');
-  const [newLogoUrl, setNewLogoUrl] = useState('');
   const [newForfaitNom, setNewForfaitNom] = useState('');
   const [newForfaitTarif, setNewForfaitTarif] = useState('');
   const [newVehiculeType, setNewVehiculeType] = useState('');
@@ -164,10 +168,19 @@ export default function AnnuairePrestatairesPage() {
   const isSuperUser = Boolean((user as any)?.is_superuser);
  // Only SuperAdmin can add/edit/delete from the B2B Directory
   const isSuperAdmin = isSuperUser || userRoles.some(r => ['SUPER_ADMIN', 'SUPERADMIN'].includes(r));
- // Authorized to consult and send RFQ
+ // Authorized to consult and send RFQ — aligné sur AUTHORIZED_PURCHASE_ROLES du backend
   const isAuthorized = isSuperAdmin || userRoles.some(r =>
-    ['ACHATS', 'DIRECTEUR_TRANSPORT', 'CHEF_PARC', 'ADMIN', 'DAF', 'CHEF_COMPTABLE', 'EXPLOITATION'].includes(r)
+    ['ACHATS', 'DIRECTEUR_TRANSPORT', 'CHEF_PARC', 'ADMIN', 'DAF', 'MANAGER'].includes(r)
   );
+
+ // Le backend ne stocke pas de colonne `type_entite` : on la déduit de la
+ // spécialité déclarée (donnée réelle), jamais inventée.
+  const typeEntiteOf = (p: PrestataireItem): 'GARAGE' | 'TRANSPORTEUR' | 'PRESTATAIRE' => {
+    const s = (p.specialite || '').toUpperCase();
+    if (s.includes('GARAGE') || s.includes('MECANIQUE') || s.includes('PNEU') || s.includes('DEPANNAGE')) return 'GARAGE';
+    if (s.includes('TRANSPORT') || s.includes('FLOTTE') || s.includes('AFFRETEMENT') || s.includes('LOGISTIQUE')) return 'TRANSPORTEUR';
+    return 'PRESTATAIRE';
+  };
 
  // Fetch from FastAPI backend NO mock fallback
   const fetchPrestataires = async () => {
@@ -189,8 +202,25 @@ export default function AnnuairePrestatairesPage() {
     }
   };
 
+  const fetchCotations = async () => {
+    try {
+      const res = await fetch('/api/v1/prestataires/cotations', {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCotations(Array.isArray(data) ? data : []);
+      } else {
+        setCotations([]);
+      }
+    } catch {
+      setCotations([]);
+    }
+  };
+
   useEffect(() => {
     fetchPrestataires();
+    fetchCotations();
   }, []);
 
  // Filtered list
@@ -212,7 +242,7 @@ export default function AnnuairePrestatairesPage() {
 
  // Garages spécifiques
   const garagesPrestataires = prestataires.filter(p => {
-    const isGarage = p.type_entite === 'GARAGE' || p.specialite.includes('GARAGE') || (p.specialites_panne && p.specialites_panne.length > 0);
+    const isGarage = typeEntiteOf(p) === 'GARAGE' || (p.specialites_panne && p.specialites_panne.length > 0);
     const matchesPanne = selectedPanne === 'Toutes les Pannes' || (p.specialites_panne && p.specialites_panne.some(panne => panne.toLowerCase().includes(selectedPanne.toLowerCase())));
     const matchesSearch = p.raison_sociale.toLowerCase().includes(searchQuery.toLowerCase()) || p.ville.toLowerCase().includes(searchQuery.toLowerCase());
     return isGarage && matchesPanne && matchesSearch;
@@ -220,7 +250,7 @@ export default function AnnuairePrestatairesPage() {
 
  // Transporteurs avec véhicules disponibles
   const transporteursAvecVehicules = prestataires.filter(p => {
-    const hasVehicules = (p.vehicules_disponibles && p.vehicules_disponibles.length > 0) || p.type_entite === 'TRANSPORTEUR';
+    const hasVehicules = (p.vehicules_disponibles && p.vehicules_disponibles.length > 0) || typeEntiteOf(p) === 'TRANSPORTEUR';
     const matchesSearch = p.raison_sociale.toLowerCase().includes(searchQuery.toLowerCase()) || p.ville.toLowerCase().includes(searchQuery.toLowerCase());
     return hasVehicules && matchesSearch;
   });
@@ -231,102 +261,110 @@ export default function AnnuairePrestatairesPage() {
     setIsRfqModalOpen(true);
   };
 
-  const handleSubmitRfq = (e: React.FormEvent) => {
+  const handleSubmitRfq = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPrestataireForRfq) return;
 
-    const newRfq: CotationItem = {
-      id: cotations.length + 1,
-      numero_dossier: `RFQ-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${Math.floor(Math.random() * 900 + 100)}`,
-      titre_besoin: rfqTitle,
-      description_besoin: rfqDesc,
-      urgence: rfqUrgence,
-      lieu_intervention: rfqLieu,
-      statut: 'TRANSMIS',
-      budget_max_estime: rfqBudget ? parseFloat(rfqBudget) : undefined,
-      created_at: new Date().toISOString(),
-      prestataire_nom: selectedPrestataireForRfq.raison_sociale
-    };
-
-    setCotations([newRfq, ...cotations]);
-    setRfqSuccess(true);
-    setTimeout(() => {
-      setRfqSuccess(false);
-      setIsRfqModalOpen(false);
-      setRfqTitle('');
-      setRfqDesc('');
-      setRfqBudget('');
-    }, 1200);
+    try {
+      const res = await fetch('/api/v1/prestataires/cotations', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          prestataire_id: selectedPrestataireForRfq.id,
+          titre_besoin: rfqTitle,
+          description_besoin: rfqDesc,
+          urgence: rfqUrgence,
+          lieu_intervention: rfqLieu,
+          budget_max_estime: rfqBudget ? parseFloat(rfqBudget) : null
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err?.detail || "La demande de cotation n'a pas pu être transmise.");
+        return;
+      }
+      const created: CotationItem = await res.json();
+      setCotations([created, ...cotations]);
+      setRfqSuccess(true);
+      setTimeout(() => {
+        setRfqSuccess(false);
+        setIsRfqModalOpen(false);
+        setRfqTitle('');
+        setRfqDesc('');
+        setRfqBudget('');
+      }, 1200);
+    } catch {
+      alert("La demande de cotation n'a pas pu être transmise (réseau).");
+    }
   };
 
-  const handleCreatePrestataire = (e: React.FormEvent) => {
+  const [isCreatingPrestataire, setIsCreatingPrestataire] = useState(false);
+
+  const handleCreatePrestataire = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRaisonSociale || !newTel) return;
 
-    const forfaits: ForfaitPropose[] = [];
-    if (newForfaitNom && newForfaitTarif) {
-      forfaits.push({
-        libelle: newForfaitNom,
-        tarif: parseFloat(newForfaitTarif),
-        unite: 'Intervention'
+    // Les champs sans colonne backend (type_entite, logo, forfaits,
+    // vehicules) sont condensés dans `observations` — aucune donnée saisie
+    // n'est perdue silencieusement.
+    const observations = [
+      newTypeEntite !== 'PRESTATAIRE' ? `Type d'entité : ${newTypeEntite}` : null,
+      newForfaitNom && newForfaitTarif ? `Forfait : ${newForfaitNom} — ${newForfaitTarif} XAF` : null,
+      newVehiculeType && newVehiculeQte ? `Véhicule : ${newVehiculeType} × ${newVehiculeQte}${newVehiculeTarifJour ? ` (forfait ${newVehiculeTarifJour} XAF/j)` : ''}` : null,
+    ].filter(Boolean).join(' | ') || undefined;
+
+    setIsCreatingPrestataire(true);
+    try {
+      const res = await fetch('/api/v1/prestataires', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token') || ''}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          raison_sociale: newRaisonSociale,
+          sigle: newSigle || null,
+          specialite: newSpecialite,
+          tax_id: newNif || null,
+          rccm: newRccm || null,
+          agrement_portuaire: newAgrement || null,
+          ville: newVille,
+          contact_nom: newContact || null,
+          contact_telephone: newTel,
+          telephone_astreinte_24h: newTelAstreinte || null,
+          contact_email: newEmail || null,
+          observations,
+        })
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err?.detail || "Le prestataire n'a pas pu être enregistré.");
+        return;
+      }
+      await fetchPrestataires();
+      setIsNewPrestataireModalOpen(false);
+      setNewRaisonSociale('');
+      setNewSigle('');
+      setNewTel('');
+      setNewTelAstreinte('');
+      setNewContact('');
+      setNewEmail('');
+      setNewNif('');
+      setNewRccm('');
+      setNewAgrement('');
+      setNewForfaitNom('');
+      setNewForfaitTarif('');
+      setNewVehiculeType('');
+      setNewVehiculeQte('');
+      setNewVehiculeTarifJour('');
+    } catch {
+      alert("Le prestataire n'a pas pu être enregistré (réseau).");
+    } finally {
+      setIsCreatingPrestataire(false);
     }
-
-    const vehicules: VehiculeDisponible[] = [];
-    if (newVehiculeType && newVehiculeQte) {
-      vehicules.push({
-        type: newVehiculeType,
-        quantite: parseInt(newVehiculeQte, 10),
-        tarif_journalier: newVehiculeTarifJour ? parseFloat(newVehiculeTarifJour) : undefined
-      });
-    }
-
-    const newP: PrestataireItem = {
-      id: prestataires.length + 1,
-      code: `PREST-${newSpecialite.substring(0, 3)}-${Math.floor(Math.random() * 9000 + 1000)}`,
-      raison_sociale: newRaisonSociale,
-      sigle: newSigle || undefined,
-      logo_url: newLogoUrl || undefined,
-      type_entite: newTypeEntite,
-      specialite: newSpecialite,
-      ville: newVille,
-      tax_id: newNif || 'En cours d attribution',
-      rccm: newRccm || undefined,
-      agrement_portuaire: newAgrement || `PAD-AGR-${new Date().getFullYear()}-${Math.floor(Math.random() * 800 + 100)}`,
-      est_homologue: true,
-      statut_agrement: 'VALIDE',
-      contact_nom: newContact,
-      contact_telephone: newTel,
-      telephone_astreinte_24h: newTelAstreinte || undefined,
-      contact_email: newEmail,
-      specialites_panne: newTypeEntite === 'GARAGE' ? ['Moteur / Culasse', 'Pneumatique PL', 'Remorquage Lourd 24/7'] : undefined,
-      forfaits_proposes: forfaits.length > 0 ? forfaits : undefined,
-      vehicules_disponibles: vehicules.length > 0 ? vehicules : undefined,
-      note_globale: 4.9,
-      nb_missions_realisees: 0,
-      taux_ponctualite: 98.5,
-      taux_conformite_qhse: 100.0,
-      devise: 'XAF',
-      conditions_reglement: 'Virement 30j fin de mois'
-    };
-
-    setPrestataires([newP, ...prestataires]);
-    setIsNewPrestataireModalOpen(false);
-    setNewRaisonSociale('');
-    setNewSigle('');
-    setNewTel('');
-    setNewTelAstreinte('');
-    setNewContact('');
-    setNewEmail('');
-    setNewNif('');
-    setNewRccm('');
-    setNewAgrement('');
-    setNewLogoUrl('');
-    setNewForfaitNom('');
-    setNewForfaitTarif('');
-    setNewVehiculeType('');
-    setNewVehiculeQte('');
-    setNewVehiculeTarifJour('');
   };
 
  // Restrict screen for unauthorized users
@@ -407,7 +445,7 @@ export default function AnnuairePrestatairesPage() {
           </div>
           <div className="text-3xl font-black text-white mt-2">{prestataires.length}</div>
           <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1 mt-1">
-            <CheckCircle2 className="w-3 h-3" /> 100% Homologués & Vérifiés
+            <CheckCircle2 className="w-3 h-3" /> {prestataires.filter(p => p.est_homologue).length} homologués
           </span>
         </div>
 
@@ -419,7 +457,7 @@ export default function AnnuairePrestatairesPage() {
             </div>
           </div>
           <div className="text-3xl font-black text-white mt-2">
-            {prestataires.filter(p => p.type_entite === 'GARAGE' || p.telephone_astreinte_24h).length}
+            {prestataires.filter(p => typeEntiteOf(p) === 'GARAGE' || p.telephone_astreinte_24h).length}
           </div>
           <span className="text-[11px] text-red-400 font-semibold mt-1 block">
             Dépannage & Remorquage Urgent
@@ -428,16 +466,16 @@ export default function AnnuairePrestatairesPage() {
 
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-md">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase">Véhicules Disponibles</span>
+            <span className="text-xs font-bold text-slate-400 uppercase">Transporteurs Référencés</span>
             <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
               <Truck className="w-5 h-5" />
             </div>
           </div>
           <div className="text-3xl font-black text-white mt-2">
-            {prestataires.reduce((acc, p) => acc + (p.vehicules_disponibles?.reduce((sum, v) => sum + v.quantite, 0) || 0), 0)}
+            {prestataires.filter(p => typeEntiteOf(p) === 'TRANSPORTEUR').length}
           </div>
           <span className="text-[11px] text-blue-400 font-semibold mt-1 block">
-            Tracteurs, Bennes & Porte-chars
+            Entreprises de transport &amp; logistique
           </span>
         </div>
 
@@ -785,7 +823,7 @@ export default function AnnuairePrestatairesPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="px-2 py-0.5 text-[11px] font-black rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
-                            GARAGE AGRÉÉ
+                            {g.est_homologue ? 'GARAGE AGRÉÉ' : 'GARAGE'}
                           </span>
                           <span className="text-xs text-slate-400 font-mono">{g.ville}</span>
                         </div>
@@ -802,7 +840,9 @@ export default function AnnuairePrestatairesPage() {
                     <div className="mt-3">
                       <div className="text-[11px] font-bold text-slate-400 uppercase mb-1">Spécialités de Dépannage</div>
                       <div className="flex flex-wrap gap-1.5">
-                        {(g.specialites_panne || ['Moteur PL', 'Pneumatique', 'Électricité', 'Remorquage']).map(spec => (
+                        {(g.specialites_panne && g.specialites_panne.length > 0
+                          ? g.specialites_panne
+                          : [g.specialite.replace(/_/g, ' ').toLowerCase()]).map(spec => (
                           <span key={spec} className="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-semibold text-slate-300">
                             {spec}
                           </span>
@@ -892,7 +932,7 @@ export default function AnnuairePrestatairesPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="px-2 py-0.5 text-[11px] font-black rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                          TRANSPORTEUR AFFRÉTÉ
+                          {t.est_homologue ? 'TRANSPORTEUR HOMOLOGUÉ' : 'TRANSPORTEUR'}
                         </span>
                         <h3 className="text-base font-black text-white mt-1">{t.raison_sociale}</h3>
                         <p className="text-xs text-slate-400 font-mono">{t.ville}</p>
@@ -906,21 +946,13 @@ export default function AnnuairePrestatairesPage() {
                       )}
                     </div>
 
-                    {/* Véhicules Disponibles par Entreprise */}
-                    <div className="mt-3 space-y-2">
-                      <div className="text-[11px] font-bold text-blue-300 uppercase flex items-center justify-between">
-                        <span>Parc Disponible Actuel</span>
-                        <span className="font-mono text-emerald-400">
-                          {t.vehicules_disponibles?.reduce((sum, v) => sum + v.quantite, 0) || 0} engin(s)
-                        </span>
-                      </div>
-
-                      <div className="divide-y divide-slate-800 bg-slate-950 rounded-2xl p-3 border border-slate-800">
-                        {(t.vehicules_disponibles || [
-                          { type: 'Tracteur 6x4 Routier', quantite: 3, tarif_journalier: 120000 },
-                          { type: 'Plateau Conteneur 40ft', quantite: 5, tarif_journalier: 85000 }
-                        ]).map(v => (
-                          <div key={v.type} className="py-1.5 flex items-center justify-between text-xs">
+                    {/* Capacité déclarée — le parc détaillé n'est pas encore un
+                        référentiel backend : on affiche uniquement les champs réels. */}
+                    <div className="mt-3 p-3 bg-slate-950 rounded-2xl border border-slate-800/80 space-y-1.5">
+                      <div className="text-[11px] font-bold text-blue-300 uppercase">Capacité déclarée</div>
+                      {t.vehicules_disponibles && t.vehicules_disponibles.length > 0 ? (
+                        t.vehicules_disponibles.map(v => (
+                          <div key={v.type} className="flex items-center justify-between text-xs">
                             <div>
                               <div className="font-bold text-slate-200">{v.type}</div>
                               <div className="text-[11px] text-slate-500">
@@ -931,8 +963,17 @@ export default function AnnuairePrestatairesPage() {
                               x{v.quantite} dispo
                             </span>
                           </div>
-                        ))}
-                      </div>
+                        ))
+                      ) : (
+                        <div className="text-xs text-slate-400">
+                          {t.taux_journalier_indicatif != null
+                            ? `Tarif indicatif : ${t.taux_journalier_indicatif.toLocaleString('fr-FR')} XAF / jour`
+                            : 'Parc non détaillé — devis sur demande'}
+                        </div>
+                      )}
+                      {t.conditions_reglement && (
+                        <div className="text-[11px] text-slate-500">{t.conditions_reglement}</div>
+                      )}
                     </div>
 
                     {/* Legal Info */}
@@ -991,7 +1032,8 @@ export default function AnnuairePrestatairesPage() {
           ) : (
             <div className="divide-y divide-slate-800">
               {cotations.map(c => (
-                <div key={c.id} className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div key={c.id} className="py-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-mono font-bold text-amber-400">{c.numero_dossier}</span>
@@ -1017,10 +1059,40 @@ export default function AnnuairePrestatairesPage() {
                     <span className="text-[11px] font-mono text-slate-500">
                       {new Date(c.created_at).toLocaleDateString('fr-FR')}
                     </span>
-                    <button className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-lg text-slate-200 flex items-center gap-1">
-                      Détails <ChevronRight className="w-3.5 h-3.5" />
+                    <button
+                      onClick={() => setExpandedCotationId(expandedCotationId === c.id ? null : c.id)}
+                      className="px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold rounded-lg text-slate-200 flex items-center gap-1"
+                    >
+                      {expandedCotationId === c.id ? 'Réduire' : 'Détails'} <ChevronRight className={`w-3.5 h-3.5 transition-transform ${expandedCotationId === c.id ? 'rotate-90' : ''}`} />
                     </button>
                   </div>
+                </div>
+                {expandedCotationId === c.id && (
+                  <div className="mt-4 pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <p className="text-slate-500 font-semibold uppercase mb-1">Description complète</p>
+                      <p className="text-slate-300 leading-relaxed">{c.description_besoin}</p>
+                    </div>
+                    <div className="space-y-2">
+                      <div>
+                        <p className="text-slate-500 font-semibold uppercase mb-1">Intervention souhaitée</p>
+                        <p className="text-slate-300">{c.date_intervention_souhaitee || 'Non précisée'}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500 font-semibold uppercase mb-1">Réponse prestataire</p>
+                        <p className="text-slate-300">
+                          {c.reponse_montant != null
+                            ? `${Number(c.reponse_montant).toLocaleString('fr-FR')} XAF`
+                            : 'En attente de chiffrage'}
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 font-semibold uppercase mb-1">Commentaires prestataire</p>
+                      <p className="text-slate-300 leading-relaxed">{c.commentaires_prestataire || '—'}</p>
+                    </div>
+                  </div>
+                )}
                 </div>
               ))}
             </div>
@@ -1076,7 +1148,7 @@ export default function AnnuairePrestatairesPage() {
                       </td>
                       <td className="py-3.5 px-4 text-slate-300 font-sans">
                         <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[11px]">
-                          {p.type_entite}
+                          {typeEntiteOf(p)}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-amber-400">{p.tax_id || '-'}</td>
@@ -1400,16 +1472,8 @@ export default function AnnuairePrestatairesPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase mb-1">URL du Logo Officiel</label>
-                <input
-                  type="url"
-                  placeholder="https://.../logo.png"
-                  value={newLogoUrl}
-                  onChange={e => setNewLogoUrl(e.target.value)}
-                  className="w-full h-10 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
-                />
-              </div>
+              {/* Pas de colonne logo_url en base : le champ a été retiré
+                  plutôt que de promettre une persistance inexistante. */}
 
               {/* Forfait ou Véhicule initial */}
               {newTypeEntite === 'GARAGE' && (
@@ -1473,10 +1537,11 @@ export default function AnnuairePrestatairesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20"
+                  disabled={isCreatingPrestataire}
+                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Homologuer & Référencer Partenaire
+                  {isCreatingPrestataire ? 'Enregistrement…' : 'Homologuer & Référencer Partenaire'}
                 </button>
               </div>
             </form>

@@ -311,8 +311,12 @@ async def importer_plan_baplie(payload: dict, db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("acconage.manifeste.create"))):
     """Import and validate BAPLIE EDIFACT message with IMDG segregation check"""
     from app.services.acconage_service import PortAdvancedTOSService
+    if payload.get("escale_id") in (None, ""):
+        raise HTTPException(status_code=400, detail="escale_id requis : le plan BAPLIE doit être rattaché à une escale réelle.")
     edi_text = payload.get("edi_content", "")
-    escale_id = int(payload.get("escale_id", 1))
+    if not edi_text.strip():
+        raise HTTPException(status_code=400, detail="edi_content requis : aucun message BAPLIE à parser.")
+    escale_id = int(payload["escale_id"])
     return PortAdvancedTOSService.parse_baplie_edi(edi_text, escale_id)
 
 

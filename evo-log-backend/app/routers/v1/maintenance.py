@@ -16,10 +16,7 @@ from app.models.user import User
 from app.core.security import get_current_user
 from app.models.parc import Maintenance, Vehicule
 from app.schemas.parc import MaintenanceCreate
-from app.services.maintenance_gmao_avance_service import (
-    GestionPiecesRechangeService, CarnetEntretienNumeriqueService,
-    TelematicsOBD2IoTService
-)
+from app.services.maintenance_gmao_avance_service import AnalyticsMaintenanceService
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -146,12 +143,17 @@ async def mettre_a_jour_ordre(
 @router.post("/destockage-pieces")
 async def destocker_pieces_intervention(payload: dict,
     current_user: User = Depends(require_perm("maintindustrielle.spare_parts.modify"))):
-    """Consume spare parts directly onto work order from WMS warehouse"""
-    ordre_id = payload.get("ordre_id")
-    pieces = payload.get("pieces")
-    if not ordre_id or not pieces:
-        raise HTTPException(status_code=400, detail="ordre_id et pieces requis")
-    return GestionPiecesRechangeService.destocker_pieces_ot(ordre_id, pieces)
+    """Déstockage WMS des pièces sur ordre de travail : NON IMPLÉMENTÉ.
+
+    L'ancienne version renvoyait un bon de sortie fabriqué (référence
+    ``BS-GMAO-…`` sans écriture stock), des articles et prix par défaut
+    inventés et le statut ``IMPUTÉ_WMS_MAGASIN_ATELIER`` sans qu'aucun
+    mouvement n'ait touché le magasin. Refus honnête : la pièce doit être
+    sortie via le circuit magasin existant (mouvements de stock).
+    """
+    raise HTTPException(
+        status_code=501,
+        detail="Le déstockage direct de pièces sur ordre de travail n'est pas implémenté. Utilisez le module magasin (sortie de stock) puis référencez le mouvement dans l'ordre de travail.")
 
 
 # ============ CARNET D'ENTRETIEN NUMERIQUE PASSEPORT ============
@@ -177,8 +179,16 @@ async def obtenir_carnet_entretien(vin_chassis: str, db: Session = Depends(get_d
 @router.get("/telematics/obd2/{immatriculation}")
 async def diagnostiquer_telematics_obd2(immatriculation: str,
     current_user: User = Depends(require_perm("maintindustrielle.work_orders.read"))):
-    """Real-time CAN-Bus / OBD2 engine diagnostics and DTC codes"""
-    return TelematicsOBD2IoTService.diagnostiquer_defauts_canbus(immatriculation)
+    """Diagnostic OBD2/CAN-Bus : NON IMPLÉMENTÉ.
+
+    L'ancienne version renvoyait deux codes défauts DTC entièrement fabriqués
+    (P0521, P0128) avec des valeurs capteurs inventées pour N'IMPORTE quelle
+    immatriculation - une fausse alerte de panne moteur. Aucun flux
+    télématique/OBD2 n'est raccordé : refus honnête.
+    """
+    raise HTTPException(
+        status_code=501,
+        detail="Le diagnostic OBD2/CAN-Bus n'est pas implémenté : aucun boîtier télématique n'est raccordé à la plateforme. Les positions GPS flotte restent disponibles via le module transport.")
 
 
 # ============ ANALYTICS RELIABILITY MTBF / MTTR & TCO ============

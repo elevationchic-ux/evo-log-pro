@@ -156,10 +156,14 @@ async def list_missions_root(skip: int = 0, limit: int = 100, db: Session = Depe
 
 # ============ TMS VRP ROUTE OPTIMIZER ============
 @router.post("/vrp-optimize")
-async def optimiser_tournees_vrp(payload: dict = None, current_user: User = Depends(require_perm("transport.dispatch.read"))):
+async def optimiser_tournees_vrp(payload: dict = None, db: Session = Depends(get_db), current_user: User = Depends(require_perm("transport.dispatch.read"))):
     """Run VRP route optimizer with backhaul reduction and quai time-window constraints"""
     from app.services.transport_international_service import TMSAdvancedOptimizerService
-    return TMSAdvancedOptimizerService.optimiser_tournees_vrp(payload or {})
+    try:
+        return TMSAdvancedOptimizerService.optimiser_tournees_vrp(
+            payload or {}, db=db, company_id=current_user.company_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 # ============ CORRIDORS INTERNATIONAUX CEMAC ============
