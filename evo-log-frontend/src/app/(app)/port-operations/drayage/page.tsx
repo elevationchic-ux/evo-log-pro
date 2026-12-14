@@ -41,6 +41,7 @@ export default function PortOperationsDrayagePage() {
 
   const [formData, setFormData] = useState({
     numero_conteneur: '',
+    numero_navette: '',
     type_conteneur: 'dry_20',
     provenance_quai: 'Poste 14 (Terre-plein Sous-douane)',
     destination_mad: 'Entrepôt MAD Bonabéri (Douala)',
@@ -64,13 +65,15 @@ export default function PortOperationsDrayagePage() {
         (Array.isArray(d.cycles) ? d.cycles : []).forEach((cy: any) => {
  // Un transfert drayage = un cycle documenté avec une localisation (mouvement quai ↔ MAD)
           if (!cy.localisation) return;
+          const loc = cy.localisation || '';
+          const [prov, dest] = loc.includes('→') ? loc.split('→').map((s: string) => s.trim()) : [loc, loc];
           rows.push({
             id: cy.id,
             conteneur_id: d.id,
             numero_navette: cy.voyage || '',
             numero_conteneur: d.numero,
-            provenance_quai: cy.localisation,
-            destination_mad: cy.localisation,
+            provenance_quai: prov,
+            destination_mad: dest || prov,
             tracteur_parc: cy.operateur_manutention || '',
             chauffeur_navette: cy.operateur_dechargement || '',
             heure_chargement: cy.date_arrivee || cy.date_sortie || null,
@@ -111,17 +114,16 @@ export default function PortOperationsDrayagePage() {
     setSaving(true);
     try {
       const conteneurId = await resolveConteneurId(numero, formData.type_conteneur);
-      const navette = `NAV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 900) + 100)}`;
       await apiClient.post(`/api/v1/container-lifecycle/${conteneurId}/cycle`, {
-        voyage: navette,
+        voyage: formData.numero_navette.trim() || undefined,
         statut: 'quai',
-        localisation: formData.provenance_quai,
+        localisation: `${formData.provenance_quai} → ${formData.destination_mad}`.slice(0, 100),
         operateur_dechargement: formData.chauffeur_navette || undefined,
         operateur_manutention: formData.tracteur_parc || undefined,
       });
       toast.success(t('Bon de navette enregistré.', 'Shuttle order recorded.'));
       setIsModalOpen(false);
-      setFormData(f => ({ ...f, numero_conteneur: '', chauffeur_navette: '' }));
+      setFormData(f => ({ ...f, numero_conteneur: '', numero_navette: '', chauffeur_navette: '' }));
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || t('Échec de l\'enregistrement du transfert.', 'Failed to save transfer.'));
@@ -136,7 +138,7 @@ export default function PortOperationsDrayagePage() {
       await apiClient.post(`/api/v1/container-lifecycle/${tr.conteneur_id}/cycle`, {
         voyage: tr.numero_navette !== '' ? tr.numero_navette : undefined,
         statut: 'stocke',
-        localisation: tr.destination_mad,
+        localisation: `${tr.provenance_quai} → ${tr.destination_mad}`.slice(0, 100),
         operateur_dechargement: tr.chauffeur_navette !== '' ? tr.chauffeur_navette : undefined,
         operateur_manutention: tr.tracteur_parc !== '' ? tr.tracteur_parc : undefined,
       });
@@ -352,6 +354,16 @@ export default function PortOperationsDrayagePage() {
                   >
                     {TYPES_CONTENEUR.map(tt => <option key={tt} value={tt}>{tt}</option>)}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1">{t('N° Navette / OT', 'Shuttle No. / WO')}</label>
+                  <input
+                    type="text"
+                    value={formData.numero_navette}
+                    onChange={e => setFormData({ ...formData, numero_navette: e.target.value })}
+                    placeholder="NAV-2026-001"
+                    className="w-full px-3 py-2 text-sm bg-slate-800 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-amber-500 font-mono"
+                  />
                 </div>
               </div>
 

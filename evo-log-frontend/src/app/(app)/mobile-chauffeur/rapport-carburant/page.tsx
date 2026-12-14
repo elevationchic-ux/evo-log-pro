@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Fuel, AlertTriangle, Camera, CheckCircle2, Send, Loader2 } from 'lucide-react';
+import { Fuel, AlertTriangle, CheckCircle2, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { transportAPI } from '@/lib/api-client';
 
@@ -217,12 +217,7 @@ export default function MobileChauffeurCarburantPage() {
           )}
         </div>
 
-        {/* Photo bon */}
-        <button onClick={() => toast.info('Ouverture de la caméra pour photographier le ticket')}
-          disabled={submitted}
-          className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50">
-          <Camera className="w-4 h-4 text-blue-400" /> Photographier le ticket de caisse
-        </button>
+        {/* Photo bon : aucun champ piece jointe n'existe cote API tickets carburant */}
 
         {!submitted ? (
           <button onClick={handleSubmit} disabled={submitting}
