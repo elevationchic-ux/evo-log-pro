@@ -94,7 +94,7 @@ export default function MissionsPage() {
   };
 
   const getStatutColor = (statut: string) => {
- // Valeurs reelles de MissionStatus (minuscules) — l'ancien switch testait
+ // Valeurs reelles de MissionStatus (minuscules) - l'ancien switch testait
  // BROUILLON/EN_ROUTE/FACTUREE qui n'existent pas : chaque ligne tombait
  // dans le fallback gris.
     switch ((statut || '').toLowerCase()) {
@@ -261,11 +261,11 @@ export default function MissionsPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-sm font-bold text-slate-200">{mission.type_mission || '—'}</div>
+                    <div className="text-sm font-bold text-slate-200">{mission.type_mission || 'N/A'}</div>
                     <div className="text-xs font-medium text-slate-500 mt-1">
                       {mission.montant_fret != null ? `${Number(mission.montant_fret).toLocaleString('fr-FR')} XAF` : ''}
                       {mission.distance_km != null ? ` • ${mission.distance_km} km` : ''}
-                      {!mission.montant_fret && !mission.distance_km ? '—' : ''}
+                      {!mission.montant_fret && !mission.distance_km ? 'N/A' : ''}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -324,19 +324,19 @@ export default function MissionsPage() {
                 </label>
                 <label className="text-xs text-slate-400">Camion
                   <select value={form.camion_id} onChange={e => setF('camion_id', e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm">
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {camions.map(c => <option key={c.id} value={c.id}>{c.immatriculation || `Camion #${c.id}`}</option>)}
                   </select>
                 </label>
                 <label className="text-xs text-slate-400">Chauffeur
                   <select value={form.conducteur_id} onChange={e => setF('conducteur_id', e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm">
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {chauffeurs.map(c => <option key={c.id} value={c.id}>{`${c.nom || ''} ${c.prenom || ''}`.trim() || `Chauffeur #${c.id}`}</option>)}
                   </select>
                 </label>
                 <label className="text-xs text-slate-400">Client
                   <select value={form.client_id} onChange={e => setF('client_id', e.target.value)} className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm">
-                    <option value="">—</option>
+                    <option value="">-</option>
                     {clients.map(c => <option key={c.id} value={c.id}>{c.name || c.raison_sociale || `Client #${c.id}`}</option>)}
                   </select>
                 </label>

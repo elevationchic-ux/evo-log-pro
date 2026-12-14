@@ -17,7 +17,7 @@ import { apiClient } from '@/lib/api-client';
 //   MTBF/MTTR   <- GET /api/v1/maintenance-gmao-avance/analytics/mtbf-mttr/{id}
 //   TCO partiel<- GET /api/v1/maintenance-gmao-avance/analytics/tco/{id}
 // Aucune disponibilité/prochaine échéance n'est inventée : les champs non
-// mesurables en base sont absents ou affichés « — ».
+// mesurables en base sont absents ou affichés « - ».
 
 interface Vehicule {
   id: number;
@@ -104,10 +104,10 @@ const statutColors: Record<string, string> = {
 };
 
 const fmtXaf = (v?: number | null) =>
-  v == null ? '—' : `${Number(v).toLocaleString('fr-FR')} XAF`;
+  v == null ? 'N/A' : `${Number(v).toLocaleString('fr-FR')} XAF`;
 
 const fmtDate = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('fr-FR') : '—';
+  iso ? new Date(iso).toLocaleDateString('fr-FR') : 'N/A';
 
 export default function MaintenanceGMAODashboardPage() {
   const router = useRouter();
@@ -148,7 +148,7 @@ export default function MaintenanceGMAODashboardPage() {
   const fleet = vehicules.map(v => ({
     id: v.id,
     immat: v.immatriculation,
-    model: [v.marque, v.modele, v.type_vehicule].filter(Boolean).join(' ') || '—',
+    model: [v.marque, v.modele, v.type_vehicule].filter(Boolean).join(' ') || 'N/A',
     statut: statutVehicle(v.statut),
     km: v.kilometrage ?? null,
     alertes: (openCorrectivesByVeh.get(v.id) || []).map(o =>
@@ -300,10 +300,10 @@ export default function MaintenanceGMAODashboardPage() {
                 {/* KPIs réels : MTBF/MTTR backend + TCO partiel */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { label: 'Km Total', value: selected.km != null ? selected.km.toLocaleString('fr-FR') + ' km' : '—', icon: Activity },
-                    { label: 'MTBF', value: mtbf?.mtbf_heures != null ? `${mtbf.mtbf_heures} h` : '—', icon: Shield },
-                    { label: 'MTTR', value: mtbf?.mttr_heures != null ? `${mtbf.mttr_heures} h` : '—', icon: Wrench },
-                    { label: 'Disponibilité', value: mtbf?.disponibilite_pct != null ? `${mtbf.disponibilite_pct}%` : '—', icon: CheckCircle2 },
+                    { label: 'Km Total', value: selected.km != null ? selected.km.toLocaleString('fr-FR') + ' km' : 'N/A', icon: Activity },
+                    { label: 'MTBF', value: mtbf?.mtbf_heures != null ? `${mtbf.mtbf_heures} h` : 'N/A', icon: Shield },
+                    { label: 'MTTR', value: mtbf?.mttr_heures != null ? `${mtbf.mttr_heures} h` : 'N/A', icon: Wrench },
+                    { label: 'Disponibilité', value: mtbf?.disponibilite_pct != null ? `${mtbf.disponibilite_pct}%` : 'N/A', icon: CheckCircle2 },
                   ].map((m, i) => {
                     const Icon = m.icon;
                     return (

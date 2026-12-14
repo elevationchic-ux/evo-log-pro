@@ -168,7 +168,7 @@ export default function AnnuairePrestatairesPage() {
   const isSuperUser = Boolean((user as any)?.is_superuser);
  // Only SuperAdmin can add/edit/delete from the B2B Directory
   const isSuperAdmin = isSuperUser || userRoles.some(r => ['SUPER_ADMIN', 'SUPERADMIN'].includes(r));
- // Authorized to consult and send RFQ — aligné sur AUTHORIZED_PURCHASE_ROLES du backend
+ // Authorized to consult and send RFQ - aligné sur AUTHORIZED_PURCHASE_ROLES du backend
   const isAuthorized = isSuperAdmin || userRoles.some(r =>
     ['ACHATS', 'DIRECTEUR_TRANSPORT', 'CHEF_PARC', 'ADMIN', 'DAF', 'MANAGER'].includes(r)
   );
@@ -308,11 +308,11 @@ export default function AnnuairePrestatairesPage() {
     if (!newRaisonSociale || !newTel) return;
 
     // Les champs sans colonne backend (type_entite, logo, forfaits,
-    // vehicules) sont condensés dans `observations` — aucune donnée saisie
+    // vehicules) sont condensés dans `observations` - aucune donnée saisie
     // n'est perdue silencieusement.
     const observations = [
       newTypeEntite !== 'PRESTATAIRE' ? `Type d'entité : ${newTypeEntite}` : null,
-      newForfaitNom && newForfaitTarif ? `Forfait : ${newForfaitNom} — ${newForfaitTarif} XAF` : null,
+      newForfaitNom && newForfaitTarif ? `Forfait : ${newForfaitNom} - ${newForfaitTarif} XAF` : null,
       newVehiculeType && newVehiculeQte ? `Véhicule : ${newVehiculeType} × ${newVehiculeQte}${newVehiculeTarifJour ? ` (forfait ${newVehiculeTarifJour} XAF/j)` : ''}` : null,
     ].filter(Boolean).join(' | ') || undefined;
 
@@ -946,7 +946,7 @@ export default function AnnuairePrestatairesPage() {
                       )}
                     </div>
 
-                    {/* Capacité déclarée — le parc détaillé n'est pas encore un
+                    {/* Capacité déclarée - le parc détaillé n'est pas encore un
                         référentiel backend : on affiche uniquement les champs réels. */}
                     <div className="mt-3 p-3 bg-slate-950 rounded-2xl border border-slate-800/80 space-y-1.5">
                       <div className="text-[11px] font-bold text-blue-300 uppercase">Capacité déclarée</div>
@@ -968,7 +968,7 @@ export default function AnnuairePrestatairesPage() {
                         <div className="text-xs text-slate-400">
                           {t.taux_journalier_indicatif != null
                             ? `Tarif indicatif : ${t.taux_journalier_indicatif.toLocaleString('fr-FR')} XAF / jour`
-                            : 'Parc non détaillé — devis sur demande'}
+                            : 'Parc non détaillé - devis sur demande'}
                         </div>
                       )}
                       {t.conditions_reglement && (
@@ -1089,7 +1089,7 @@ export default function AnnuairePrestatairesPage() {
                     </div>
                     <div>
                       <p className="text-slate-500 font-semibold uppercase mb-1">Commentaires prestataire</p>
-                      <p className="text-slate-300 leading-relaxed">{c.commentaires_prestataire || '—'}</p>
+                      <p className="text-slate-300 leading-relaxed">{c.commentaires_prestataire || 'N/A'}</p>
                     </div>
                   </div>
                 )}

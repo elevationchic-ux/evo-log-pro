@@ -106,7 +106,7 @@ export default function TransportControlPage() {
  // Réponse honnête du backend : CALCULE (trajets géolocalisés réels) ou
  // DONNEES_INSUFFISANTES (aucune étape avec coordonnées en base).
       if (data?.statut === 'CALCULE') {
-        toast.success(`Tournée calculée : ${data.distance_totale_km ?? '—'} km sur ${data.nb_etapes ?? '—'} étapes.`);
+        toast.success(`Tournée calculée : ${data.distance_totale_km ?? 'N/A'} km sur ${data.nb_etapes ?? 'N/A'} étapes.`);
       } else {
         toast.info((data?.message as string) || "Aucune étape géolocalisée disponible pour l'optimisation.");
       }
