@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { transportAPI } from '@/lib/api-client';
 import { KPICard, StatCard, Card, CardHeader, CardContent, DataTable, StatusBadge, PageHeader } from '@/components/ui';
@@ -14,6 +15,7 @@ import type {
 } from '@/types/transport';
 
 export default function TransportControlPage() {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const queryClient = useQueryClient();
 
@@ -212,7 +214,7 @@ export default function TransportControlPage() {
               {vrpMutation.isPending ? 'Optimisation en cours...' : 'Optimiser Tournées VRP'}
             </button>
             <button
-              onClick={() => toast.info('Formulaire de création de mission de transport')}
+              onClick={() => router.push('/transport/missions')}
               className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:opacity-90 flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
