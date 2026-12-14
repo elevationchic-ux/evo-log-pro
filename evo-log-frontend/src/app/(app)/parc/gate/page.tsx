@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Mouvements de parc — Gate In / Gate Out (saisie manuelle).
+ * Mouvements de parc - Gate In / Gate Out (saisie manuelle).
  *
  * Honnêteté (règle Zéro-Mock) : le bloc « Reconnaissance OCR / IA » a été
  * RETIRÉ. Le backend ne publie plus aucune route d'extraction optique

@@ -157,7 +157,7 @@ export default function TenantPage() {
         </div>
       </div>
 
-      {/* Rapport Stats — toutes dérivées de la liste réelle / du rapport SQL */}
+      {/* Rapport Stats - toutes dérivées de la liste réelle / du rapport SQL */}
       {!loading && !error && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
@@ -177,7 +177,7 @@ export default function TenantPage() {
         </div>
       )}
 
-      {/* Company Profile Card — clés réelles de /company-profile */}
+      {/* Company Profile Card - clés réelles de /company-profile */}
       {companyProfile && Object.keys(companyProfile).length > 0 && (
         <div className="bg-slate-900/80 border border-emerald-500/20 p-6 rounded-3xl">
           <div className="flex items-center gap-3 mb-4">
@@ -193,7 +193,7 @@ export default function TenantPage() {
             ].map(f => (
               <div key={f.label}>
                 <span className="text-[11px] font-semibold text-slate-500 block">{f.label}</span>
-                <span className="text-slate-100 font-bold">{f.value || '—'}</span>
+                <span className="text-slate-100 font-bold">{f.value || '-'}</span>
               </div>
             ))}
           </div>
@@ -286,9 +286,9 @@ export default function TenantPage() {
                 {companies.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="px-5 py-4 font-bold text-white">{c.nom}</td>
-                    <td className="px-5 py-4 text-slate-300">{c.pays || '—'}</td>
-                    <td className="px-5 py-4 text-slate-300 text-xs">{c.email || '—'}</td>
-                    <td className="px-5 py-4 text-slate-300">{c.subscription_plan_id ?? '—'}</td>
+                    <td className="px-5 py-4 text-slate-300">{c.pays || '-'}</td>
+                    <td className="px-5 py-4 text-slate-300 text-xs">{c.email || '-'}</td>
+                    <td className="px-5 py-4 text-slate-300">{c.subscription_plan_id ?? '-'}</td>
                     <td className="px-5 py-4">
                       <span className={`px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase border ${
                         c.is_active ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'

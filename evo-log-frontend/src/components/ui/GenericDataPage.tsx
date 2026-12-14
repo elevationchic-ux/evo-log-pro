@@ -509,7 +509,7 @@ export default function GenericDataPage({
               <span className="text-xs text-on-surface-variant">
                 {t.common.showing}{' '}
                 <span className="font-semibold text-on-surface">{(currentPage - 1) * pageSize + 1}</span>
-                {' – '}
+                {' - '}
                 <span className="font-semibold text-on-surface">
                   {Math.min(currentPage * pageSize, totalResults)}
                 </span>

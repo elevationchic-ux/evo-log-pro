@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis collaborateur_d_deep — ne pas editer a la main.
+// Genere depuis collaborateur_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Assignment records', listUrl: '/api/v1/portail-collaborateur/coll-assignment-records', createUrl: '/api/v1/portail-collaborateur/coll-assignment-records', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'collaborateur', label: 'Collaborateur', type: 'text', required: false}, {name: 'mission', label: 'Mission', type: 'text', required: false}, {name: 'site', label: 'Site', type: 'text', required: false}, {name: 'debut', label: 'Debut', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Daily activity logs', listUrl: '/api/v1/portail-collaborateur/coll-daily-activity-logs', createUrl: '/api/v1/portail-collaborateur/coll-daily-activity-logs', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'collaborateur', label: 'Collaborateur', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'heures', label: 'Heures', type: 'number', required: false}, {name: 'activite', label: 'Activite', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis technicien_d_deep — ne pas editer a la main.
+// Genere depuis technicien_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Work orders', listUrl: '/api/v1/portail-technicien/tech-work-orders', createUrl: '/api/v1/portail-technicien/tech-work-orders', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'vehicule', label: 'Vehicule', type: 'text', required: false}, {name: 'type_travaux', label: 'Type travaux', type: 'text', required: false}, {name: 'description', label: 'Description', type: 'text', required: false}, {name: 'ouverture', label: 'Ouverture', type: 'date', required: false}, {name: 'cloture', label: 'Cloture', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Intervention sheets', listUrl: '/api/v1/portail-technicien/tech-intervention-sheets', createUrl: '/api/v1/portail-technicien/tech-intervention-sheets', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'ordre_travail', label: 'Ordre travail', type: 'text', required: false}, {name: 'technicien', label: 'Technicien', type: 'text', required: false}, {name: 'duree_min', label: 'Duree min', type: 'number', required: false}, {name: 'main_oeuvre', label: 'Main oeuvre', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

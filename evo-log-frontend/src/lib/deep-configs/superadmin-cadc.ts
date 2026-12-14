@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis superadmin_deep — ne pas editer a la main.
+// Genere depuis superadmin_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Platform audits', listUrl: '/api/v1/superadmin-cadc/platform-audits', createUrl: '/api/v1/superadmin-cadc/platform-audits', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'periode_debut', label: 'Periode debut', type: 'date', required: false}, {name: 'periode_fin', label: 'Periode fin', type: 'date', required: false}, {name: 'nb_tenants_audites', label: 'Nb tenants audites', type: 'number', required: false}, {name: 'constats', label: 'Constats', type: 'text', required: false}, {name: 'recommandations', label: 'Recommandations', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Compliance dashboards', listUrl: '/api/v1/superadmin-cadc/compliance-dashboards', createUrl: '/api/v1/superadmin-cadc/compliance-dashboards', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'domaine', label: 'Domaine', type: 'text', required: false}, {name: 'nb_tenants_conformes', label: 'Nb tenants conformes', type: 'number', required: false}, {name: 'nb_tenants_hors', label: 'Nb tenants hors', type: 'number', required: false}, {name: 'score_global_pct', label: 'Score global pct', type: 'number', required: false}, {name: 'date_revue', label: 'Date revue', type: 'date', required: false}] },

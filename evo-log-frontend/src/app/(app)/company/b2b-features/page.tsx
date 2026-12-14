@@ -156,7 +156,10 @@ export default function B2BFeaturesPage() {
         <div className="bg-slate-900 rounded-lg shadow-sm border border-slate-700 p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-slate-100">Chat Support</h2>
-            <button className="flex items-center gap-2 px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800">
+            <button
+              onClick={() => queryClient.invalidateQueries({ queryKey: ['b2b-chat', companyId] })}
+              className="flex items-center gap-2 px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800"
+            >
               <RefreshCw className="w-4 h-4" />
               Actualiser
             </button>

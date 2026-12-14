@@ -6,7 +6,7 @@ import { apiClient } from '@/lib/api-client';
 import { ArrowLeft } from 'lucide-react';
 
 // ============================================================================
-// Opérations transport avancées — endpoints d'écriture de
+// Opérations transport avancées - endpoints d'écriture de
 // /api/v1/transport-avance (tournées, livraisons, frais, carburant,
 // temps de conduite, sous-traitance, accidents, maintenance, GPS,
 // géofencing) + /api/v1/transport-avance-complete (dispatch, arrêts,
@@ -75,7 +75,7 @@ function Form({ titre, champs, onSubmit, result, loading, error }: {
                 onChange={(e) => setVals({ ...vals, [c.name]: e.target.value })}
                 className="w-full border rounded px-2 py-1.5 text-sm"
               >
-                <option value="">—</option>
+                <option value="">-</option>
                 {(c.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             ) : (

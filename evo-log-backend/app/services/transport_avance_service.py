@@ -10,7 +10,7 @@ from app.models.transport import Mission, MissionStatus, Camion, CamionStatus, C
 
 
 def _ressources_disponibles(db: Session):
-    """Conducteurs actifs et camions actifs — seuls champs réels des modèles."""
+    """Conducteurs actifs et camions actifs - seuls champs réels des modèles."""
     conducteurs = db.query(Conducteur).filter(Conducteur.is_active == True).all()  # noqa: E712
     camions = db.query(Camion).filter(Camion.status == CamionStatus.ACTIVE).all()
     return conducteurs, camions
@@ -45,7 +45,7 @@ class DispatchIntelligentService:
             "mission_id": m.id,
             "depart": m.point_depart,
             "arrivee": m.point_arrivee,
-            "priorite": 5  # Mission n'a pas de colonne priorité — valeur neutre
+            "priorite": 5  # Mission n'a pas de colonne priorité - valeur neutre
         } for m in missions]
         points.sort(key=lambda x: x["mission_id"])
 
@@ -282,7 +282,7 @@ class EPODService:
         db: Session,
         pod_id: int
     ) -> Dict[str, Any]:
-        """Intégration avec la facturation — non implémentée côté backend.
+        """Intégration avec la facturation - non implémentée côté backend.
 
         Retourne un état honnête : la facture n'est PAS générée
         automatiquement pour l'instant.
@@ -308,7 +308,7 @@ class EPODService:
         db: Session,
         pod_id: int
     ) -> Dict[str, Any]:
-        """Archivage légal des preuves — calcul de la fenêtre de conservation.
+        """Archivage légal des preuves - calcul de la fenêtre de conservation.
 
         Ne crée pas d'enregistrement d'archivage : le module documents
         (ArchivageLegal) reste la voie officielle. Réponse honnête.
@@ -328,7 +328,7 @@ class EPODService:
 
 
 class AnalyticsTransportService:
-    """Service d'analytics transport — calculs réels, aucune valeur inventée"""
+    """Service d'analytics transport - calculs réels, aucune valeur inventée"""
 
     @staticmethod
     def tableau_bord_transport(
@@ -402,7 +402,7 @@ class AnalyticsTransportService:
         conducteur_id: Optional[int] = None,
         camion_id: Optional[int] = None
     ) -> Dict[str, Any]:
-        """Calculer les KPIs transport sur une période 'YYYY-MM' — données réelles"""
+        """Calculer les KPIs transport sur une période 'YYYY-MM' - données réelles"""
         from app.models.transport_avance import KPIPerformance, TempsConduite, AccidentTransport
 
         try:
@@ -410,7 +410,7 @@ class AnalyticsTransportService:
             debut = date(annee, mois, 1)
             fin = (date(annee + 1, 1, 1) - timedelta(days=1)) if mois == 12 else (date(annee, mois + 1, 1) - timedelta(days=1))
         except (ValueError, IndexError):
-            raise ValueError("Période invalide — format attendu 'YYYY-MM'")
+            raise ValueError("Période invalide - format attendu 'YYYY-MM'")
 
         q = db.query(Mission).filter(
             and_(
@@ -482,7 +482,7 @@ class AnalyticsTransportService:
         db: Session,
         seuils: Optional[Dict[str, Any]] = None
     ) -> List[Dict[str, Any]]:
-        """Générer les alertes de performance — seuils réels"""
+        """Générer les alertes de performance - seuils réels"""
         from app.models.transport_avance import AlertPerformance
 
         seuil_retard = (seuils or {}).get("missions_en_retard", 5)

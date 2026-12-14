@@ -17,7 +17,7 @@ FOREIGN KEY constraint failed. Cette migration recrée les deux tables
 avec les colonnes existantes (union ancienne + nouvelle génération,
 données préservées) et les FK conformes aux modèles.
 
-SQLite : rebuild table (create/insert/drop/rename) — seul moyen de
+SQLite : rebuild table (create/insert/drop/rename) - seul moyen de
 changer une FK. PostgreSQL : DROP/ADD CONSTRAINT par nom conventionnel.
 Idempotent : les rebuilds vérifient d'abord la cible actuelle des FK.
 """

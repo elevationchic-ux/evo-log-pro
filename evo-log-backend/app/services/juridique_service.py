@@ -1,7 +1,7 @@
 """Service du domaine juridique : contrats, contentieux, echeances.
 
 Regles metier :
-  * Un contrat sans date de fin est un contrat a duree indeterminee — il
+  * Un contrat sans date de fin est un contrat a duree indeterminee - il
     n'apparait pas dans les echeances.
   * L'echeance tient compte du preavis : l'alerte arrive `preavis_jours`
     avant la date de fin pour les reconductions tacites/automatiques.

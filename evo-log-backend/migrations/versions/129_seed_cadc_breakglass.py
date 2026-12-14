@@ -1,11 +1,11 @@
 """129 Compte break-glass CADC : super-admin de secours documente.
 
 Cree (idempotent) le compte plateforme ``CADC`` / ``cadc@codeaxis.cm``
-avec le role systeme ``CADC`` (level 0, bypass RBAC) — le meme role que
+avec le role systeme ``CADC`` (level 0, bypass RBAC) - le meme role que
 le compte ``CADC TECH`` de la migration 025. Le mot de passe n'est
 JAMAIS ecrit en clair : seul le hash bcrypt est persiste.
 
-Visibilite : le compte est une ligne ``users`` normale — il apparait
+Visibilite : le compte est une ligne ``users`` normale - il apparait
 dans les listes d'utilisateurs et ses actions passent par l'audit log
 existant. Rien n'est masque.
 
@@ -42,7 +42,7 @@ def _seed_cadc():
     if "users" not in tables or "roles" not in tables:
         return
 
-    # 1. Role systeme CADC (level 0) — cree par 025, recree ici par
+    # 1. Role systeme CADC (level 0) - cree par 025, recree ici par
     #    securite si la base n'a pas joue cette migration.
     role_id = bind.execute(
         sa.text("SELECT id FROM roles WHERE name = :n"), {"n": "CADC"}
@@ -118,7 +118,7 @@ def _seed_cadc():
 
 def upgrade():
     # Meme precaution que 025 : le seed ne doit jamais bloquer un
-    # deploiement — savepoint pour ne pas avorter la transaction.
+    # deploiement - savepoint pour ne pas avorter la transaction.
     import logging
     bind = op.get_bind()
     nested = bind.begin_nested()

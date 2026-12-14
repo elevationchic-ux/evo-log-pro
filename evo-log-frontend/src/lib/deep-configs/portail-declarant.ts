@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis declarant_d_deep — ne pas editer a la main.
+// Genere depuis declarant_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Customs declarations', listUrl: '/api/v1/portail-declarant/decl-customs-declarations', createUrl: '/api/v1/portail-declarant/decl-customs-declarations', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'masse', label: 'Masse', type: 'text', required: false}, {name: 'regime', label: 'Regime', type: 'text', required: false}, {name: 'valeur_douane', label: 'Valeur douane', type: 'number', required: false}, {name: 'date_depot', label: 'Date depot', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Hs classifications', listUrl: '/api/v1/portail-declarant/decl-hs-classifications', createUrl: '/api/v1/portail-declarant/decl-hs-classifications', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'designation', label: 'Designation', type: 'text', required: false}, {name: 'code_hs', label: 'Code hs', type: 'text', required: false}, {name: 'taux_droit', label: 'Taux droit', type: 'number', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   ShieldAlert, AlertTriangle, CheckCircle, XCircle,
-  Clock, Plus, Search, Bell, Eye, CheckCheck,
+  Clock, Search, Bell, Eye, CheckCheck,
   Truck, Package, DollarSign, Wrench, Globe, Users,
   Filter, RefreshCw, Zap
 } from "lucide-react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://EVO-LOG-backend-production.up.railway.app";
+import { apiClient } from "@/lib/api-client";
 
 interface Alert {
   id: number;
@@ -28,14 +27,52 @@ const niveauConfig = {
   BASSE: { color: "text-blue-400 bg-blue-400/10 border-blue-400/30", dot: "bg-blue-500", badge: "bg-blue-500" },
 };
 
-const FALLBACK_ALERTS: Alert[] = [];
+const NIVEAU_MAP: Record<string, Alert["niveau"]> = {
+  critique: "CRITIQUE", haute: "HAUTE", moyenne: "MOYENNE", faible: "BASSE",
+};
+const STATUT_MAP: Record<string, Alert["statut"]> = {
+  active: "ACTIVE", resolue: "RESOLUE", ignoree: "ACQUITTEE",
+};
+
+function mapAlerte(a: any): Alert {
+  return {
+    id: a.id,
+    titre: (a.type_alerte || "alerte").replace(/_/g, " ").toUpperCase(),
+    description: a.description || "",
+    niveau: NIVEAU_MAP[(a.gravite || "").toLowerCase()] || "MOYENNE",
+    module: (a.concerne_type || "systeme").toUpperCase(),
+    statut: STATUT_MAP[(a.statut || "active").toLowerCase()] || "ACTIVE",
+    created_at: a.date_alerte || "",
+    actions_requises: a.valeur_seuil != null
+      ? [`Valeur actuelle : ${a.valeur_actuelle ?? "-"} (seuil : ${a.valeur_seuil})`]
+      : undefined,
+  };
+}
 
 export default function AdminAlertsPage() {
-  const [alerts, setAlerts] = useState<Alert[]>(FALLBACK_ALERTS);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [filterNiveau, setFilterNiveau] = useState("TOUS");
   const [filterStatut, setFilterStatut] = useState("TOUS");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<number | null>(null);
+
+  const loadAlerts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.get("/api/v1/alerts/?limit=200");
+      const rows = res.data?.data || res.data || [];
+      setAlerts((Array.isArray(rows) ? rows : []).map(mapAlerte));
+    } catch {
+      setError("Impossible de charger les alertes.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadAlerts(); }, [loadAlerts]);
 
   const filtered = alerts.filter(a => {
     const matchSearch = search === "" || a.titre.toLowerCase().includes(search.toLowerCase()) || a.module.toLowerCase().includes(search.toLowerCase());
@@ -44,8 +81,18 @@ export default function AdminAlertsPage() {
     return matchSearch && matchNiveau && matchStatut;
   });
 
-  const acquitter = (id: number) => setAlerts(prev => prev.map(a => a.id === id ? { ...a, statut: "ACQUITTEE" } : a));
-  const resoudre = (id: number) => setAlerts(prev => prev.map(a => a.id === id ? { ...a, statut: "RESOLUE" } : a));
+  const acquitter = async (id: number) => {
+    try {
+      await apiClient.post(`/api/v1/alerts/${id}/ignorer`);
+      await loadAlerts();
+    } catch { setError("Action impossible sur cette alerte."); }
+  };
+  const resoudre = async (id: number) => {
+    try {
+      await apiClient.post(`/api/v1/alerts/${id}/resoudre`, { resolution: "Résolue via le centre d'alertes" });
+      await loadAlerts();
+    } catch { setError("Action impossible sur cette alerte."); }
+  };
 
   const critiques = alerts.filter(a => a.niveau === "CRITIQUE" && a.statut === "ACTIVE").length;
 
@@ -63,9 +110,13 @@ export default function AdminAlertsPage() {
             Supervision globale de toutes les alertes système EVO-LOG
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors">
-          <Plus size={16} />
-          Créer Alerte
+        <button
+          onClick={loadAlerts}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-sm hover:bg-accent transition-colors disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Actualiser
         </button>
       </div>
 
@@ -106,8 +157,13 @@ export default function AdminAlertsPage() {
         </select>
       </div>
 
+      {error && <p className="text-sm text-red-500">{error}</p>}
+
       {/* Liste Alertes */}
       <div className="space-y-3">
+        {!loading && filtered.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-8">Aucune alerte pour ces filtres.</p>
+        )}
         {filtered.map(alert => {
           const cfg = niveauConfig[alert.niveau];
           const isExpanded = expanded === alert.id;

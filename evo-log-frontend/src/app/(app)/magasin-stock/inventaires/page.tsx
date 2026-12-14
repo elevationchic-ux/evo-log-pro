@@ -145,10 +145,10 @@ export default function InventairesPage() {
             ) : items.map(inv => (
               <tr key={inv.id} className="hover:bg-slate-900/50">
                 <td className="px-4 py-3 font-mono text-xs text-amber-300">{inv.numero_inventaire}</td>
-                <td className="px-4 py-3 capitalize text-slate-300">{inv.type_inventaire || '—'}</td>
+                <td className="px-4 py-3 capitalize text-slate-300">{inv.type_inventaire || '-'}</td>
                 <td className="px-4 py-3 text-slate-400">#{inv.entrepot_id}</td>
                 <td className="px-4 py-3 text-slate-400">{inv.date_debut}</td>
-                <td className="px-4 py-3 text-slate-400">{inv.date_fin || '—'}</td>
+                <td className="px-4 py-3 text-slate-400">{inv.date_fin || '-'}</td>
                 <td className="px-4 py-3"><span className="rounded-full border border-slate-600 px-2 py-0.5 text-xs text-slate-300">{inv.statut}</span></td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1">
@@ -172,7 +172,7 @@ export default function InventairesPage() {
         <section className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-cyan-300">
-              Écarts valorisés — {valorisation.numero_inventaire} · impact {fmt(valorisation.impact_total_xaf)} XAF
+              Écarts valorisés - {valorisation.numero_inventaire} · impact {fmt(valorisation.impact_total_xaf)} XAF
             </h2>
             <button onClick={() => setValorisation(null)} className="text-xs text-slate-400 hover:text-white">Fermer</button>
           </div>
@@ -182,7 +182,7 @@ export default function InventairesPage() {
               <tbody className="divide-y divide-slate-800 font-mono">
                 {valorisation.details.filter(d => d.ecart !== 0).map(d => (
                   <tr key={d.ligne_id}>
-                    <td className="px-2 py-1">{d.code_article} — {d.designation}</td>
+                    <td className="px-2 py-1">{d.code_article} - {d.designation}</td>
                     <td className={`px-2 py-1 text-right ${d.ecart > 0 ? 'text-emerald-400' : 'text-red-400'}`}>{d.ecart}</td>
                     <td className="px-2 py-1 text-right">{fmt(d.prix_unitaire)}</td>
                     <td className="px-2 py-1 text-right font-bold">{fmt(d.impact_xaf)}</td>

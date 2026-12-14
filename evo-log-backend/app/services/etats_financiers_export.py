@@ -1,7 +1,7 @@
 """Export PDF des etats financiers SYSCOHADA (bilan, CR, TAFIRE, TFT, SIG,
 liasse fiscale) via WeasyPrint.
 
-Le document est genere depuis les etats PERSISTES du grand livre — jamais
+Le document est genere depuis les etats PERSISTES du grand livre - jamais
 d'inventer des chiffres : si un etat n'existe pas pour l'exercice, sa
 section est explicitement marquee « non genere », pas simulee."""
 from typing import Optional
@@ -15,11 +15,11 @@ from app.models.finance_ohada import (
 
 def _fmt(val) -> str:
     if val is None:
-        return "—"
+        return "-"
     try:
         return f"{float(val):,.2f}".replace(",", " ").replace(".", ",")
     except (TypeError, ValueError):
-        return "—"
+        return "-"
 
 
 def _ligne(label: str, val, fort: bool = False) -> str:
@@ -117,8 +117,8 @@ def generer_html_exercice(db: Session, exercice_id: int) -> str:
         ], f"Statut : {liasse.statut}"))
 
     if annexes:
-        sections.append(f"<h3>Annexes</h3><p>{annexes.denomination_sociale or ''} — "
-                        f"{annexes.forme_juridique or ''} — {annexes.siege_social or ''}</p>")
+        sections.append(f"<h3>Annexes</h3><p>{annexes.denomination_sociale or ''} - "
+                        f"{annexes.forme_juridique or ''} - {annexes.siege_social or ''}</p>")
 
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
@@ -128,11 +128,11 @@ h3 {{ font-size:12px; color:#0d2b52; margin-top:18px; }}
 .meta {{ color:#666; font-size:10px; margin-bottom:12px; }}
 footer {{ margin-top:30px; font-size:9px; color:#999; border-top:1px solid #eee; padding-top:6px; }}
 </style></head><body>
-<h1>Etats financiers SYSCOHADA — Exercice {exercice.annee}</h1>
+<h1>Etats financiers SYSCOHADA - Exercice {exercice.annee}</h1>
 <p class="meta">Exercice {exercice.numero_exercice} du {exercice.date_debut} au {exercice.date_fin}
- — Document genere depuis le grand livre, {exercice.statut}</p>
+ - Document genere depuis le grand livre, {exercice.statut}</p>
 {''.join(sections)}
-<footer>Document interne — ne vaut pas certification par un commissaire aux comptes.</footer>
+<footer>Document interne - ne vaut pas certification par un commissaire aux comptes.</footer>
 </body></html>"""
 
 
@@ -140,7 +140,7 @@ def generer_pdf_exercice(db: Session, exercice_id: int) -> bytes:
     """Genere le PDF des etats financiers de l'exercice (WeasyPrint).
 
     Leève RuntimeError si WeasyPrint ou ses bibliothèques natives
-    (Pango/Cairo) sont absentes — l'appelant doit alors servir le HTML."""
+    (Pango/Cairo) sont absentes - l'appelant doit alors servir le HTML."""
     html = generer_html_exercice(db, exercice_id)
     try:
         from weasyprint import HTML

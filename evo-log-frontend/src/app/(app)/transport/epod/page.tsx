@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { transportAPI } from '@/lib/api-client';
+import { transportAPI, supportAPI } from '@/lib/api-client';
 import { Package, MapPin, Truck, CheckCircle2, Camera, AlertTriangle, CheckCircle, Navigation, Phone } from 'lucide-react';
 import { CardSkeletonLoader } from '@/components/ui/Loaders';
 import { format } from 'date-fns';
@@ -13,6 +13,9 @@ export default function EPodPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [statusUpdated, setStatusUpdated] = useState(false);
+  const [showSignalForm, setShowSignalForm] = useState(false);
+  const [signalData, setSignalData] = useState({ titre: '', description: '', priorite: 'normale' });
+  const [signalLoading, setSignalLoading] = useState(false);
 
  // Pour le MVP, on prend la dernière mission "EN_ROUTE" du système
   useEffect(() => {
@@ -97,6 +100,33 @@ export default function EPodPage() {
       toast.error("Erreur lors de la mise à jour du statut.");
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleSignalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signalData.titre.trim()) {
+      toast.error("Le titre de l'incident est requis.");
+      return;
+    }
+    setSignalLoading(true);
+    try {
+      await supportAPI.createIncident({
+        titre: signalData.titre.trim(),
+        description: signalData.description.trim() || undefined,
+        type: 'incident_terrain',
+        priorite: signalData.priorite,
+        signale_par: 'chauffeur',
+        localisation: mission?.point_arrivee || undefined,
+      });
+      toast.success("Incident signalé. Le dispatch en est informé.");
+      setShowSignalForm(false);
+      setSignalData({ titre: '', description: '', priorite: 'normale' });
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      toast.error(typeof detail === 'string' ? detail : "Impossible de signaler l'incident.");
+    } finally {
+      setSignalLoading(false);
     }
   };
 
@@ -210,19 +240,78 @@ export default function EPodPage() {
 
         {/* Quick Actions */}
         <div className="grid grid-cols-2 gap-4">
-          <button className="bg-slate-900 flex flex-col items-center justify-center gap-2 p-4 rounded-3xl shadow-sm border border-slate-700 text-slate-400 active:bg-slate-800 transition-colors">
+          <button
+            onClick={() => {
+              const dest = mission.point_arrivee ? `?destination=${encodeURIComponent(mission.point_arrivee)}` : '';
+              window.open(`https://www.google.com/maps/dir/${dest}`, '_blank', 'noopener,noreferrer');
+            }}
+            className="bg-slate-900 flex flex-col items-center justify-center gap-2 p-4 rounded-3xl shadow-sm border border-slate-700 text-slate-400 active:bg-slate-800 transition-colors"
+          >
             <div className="w-12 h-12 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center">
               <Navigation className="w-6 h-6" />
             </div>
             <span className="text-sm font-bold">Naviguer</span>
           </button>
-          <button className="bg-slate-900 flex flex-col items-center justify-center gap-2 p-4 rounded-3xl shadow-sm border border-slate-700 text-slate-400 active:bg-slate-800 transition-colors">
+          <button
+            onClick={() => setShowSignalForm(true)}
+            className="bg-slate-900 flex flex-col items-center justify-center gap-2 p-4 rounded-3xl shadow-sm border border-slate-700 text-slate-400 active:bg-slate-800 transition-colors"
+          >
             <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <span className="text-sm font-bold">Signaler</span>
           </button>
         </div>
+
+        {/* Modal signalement incident */}
+        {showSignalForm && (
+          <div className="fixed inset-0 bg-black/60 z-[90] flex items-end sm:items-center justify-center p-4">
+            <form onSubmit={handleSignalSubmit} className="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-md space-y-4">
+              <h3 className="text-xl font-black text-slate-200">Signaler un incident</h3>
+              <p className="text-sm text-slate-400">Mission {mission.reference || mission.id} - {mission.point_arrivee}</p>
+              <input
+                required
+                value={signalData.titre}
+                onChange={(e) => setSignalData({ ...signalData, titre: e.target.value })}
+                placeholder="Titre de l'incident (ex : crevaison, blocage routier)"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+              />
+              <textarea
+                value={signalData.description}
+                onChange={(e) => setSignalData({ ...signalData, description: e.target.value })}
+                placeholder="Description (optionnel)"
+                rows={3}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-none"
+              />
+              <select
+                value={signalData.priorite}
+                onChange={(e) => setSignalData({ ...signalData, priorite: e.target.value })}
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none"
+              >
+                <option value="basse">Priorité basse</option>
+                <option value="normale">Priorité normale</option>
+                <option value="haute">Priorité haute</option>
+                <option value="urgente">Priorité urgente</option>
+              </select>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowSignalForm(false)}
+                  className="flex-1 py-3 rounded-xl border border-slate-700 text-slate-300 font-bold text-sm"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={signalLoading}
+                  className="flex-1 py-3 rounded-xl bg-amber-500 text-slate-950 font-black text-sm disabled:opacity-50"
+                >
+                  {signalLoading ? 'Envoi…' : 'Envoyer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
       </div>
 

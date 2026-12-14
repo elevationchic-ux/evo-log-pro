@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis dashboard_deep — ne pas editer a la main.
+// Genere depuis dashboard_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Healths', listUrl: '/api/v1/dashboard/module-healths', createUrl: '/api/v1/dashboard/module-healths', fields: [{name: 'code_module', label: 'Code module', type: 'text', required: true}, {name: 'etat', label: 'Etat', type: 'text', required: false}, {name: 'nombre_requetes_jour', label: 'Nombre requetes jour', type: 'number', required: false}, {name: 'taux_erreur_pct', label: 'Taux erreur pct', type: 'number', required: false}, {name: 'latence_p95_ms', label: 'Latence p95 ms', type: 'number', required: false}, {name: 'dernier_incident', label: 'Dernier incident', type: 'date', required: false}] },
   { label: 'Activity records', listUrl: '/api/v1/dashboard/activity-records', createUrl: '/api/v1/dashboard/activity-records', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'module_source', label: 'Module source', type: 'text', required: false}, {name: 'type_action', label: 'Type action', type: 'text', required: false}, {name: 'utilisateur', label: 'Utilisateur', type: 'text', required: false}, {name: 'entite', label: 'Entite', type: 'text', required: false}, {name: 'horodatage', label: 'Horodatage', type: 'date', required: false}, {name: 'resume', label: 'Resume', type: 'text', required: false}] },

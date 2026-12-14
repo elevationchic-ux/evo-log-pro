@@ -47,7 +47,7 @@ class StockValuationService:
     def allocation_fefo(db: Session, stock_id: int, quantite: float) -> Dict[str, Any]:
         """Repartition d'une sortie sur les lots par date de peremption
         croissante (FEFO). Retourne les lots mobilises et le reliquat non
-        couvert — jamais de lot invente."""
+        couvert - jamais de lot invente."""
         lots = (
             db.query(Peremption)
             .filter(Peremption.stock_id == stock_id, Peremption.statut == "actif")

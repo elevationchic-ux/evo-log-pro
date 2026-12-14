@@ -78,7 +78,7 @@ class User(Base):
         A appeler APRES toute mutation de ``self.roles``. Contrairement a
         ``min(niveaux des roles)``, cette formule preserve le rang
         intrinsèque saisi a la creation : un admin (rang 1) qui recoit un
-        role metier (niveau 3) garde son rang 1 — ``min`` est associatif,
+        role metier (niveau 3) garde son rang 1 - ``min`` est associatif,
         rejouer la sync est idempotent.
         """
         self.role_level = self.effective_role_level

@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis heavylift_e_deep — ne pas editer a la main.
+// Genere depuis heavylift_e_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Lift plans', listUrl: '/api/v1/convoi-exceptionnel/heavy2-lift-plans', createUrl: '/api/v1/convoi-exceptionnel/heavy2-lift-plans', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'charge', label: 'Charge', type: 'text', required: false}, {name: 'poids_tonnes', label: 'Poids tonnes', type: 'number', required: false}, {name: 'portee_m', label: 'Portee m', type: 'number', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Route surveys', listUrl: '/api/v1/convoi-exceptionnel/heavy2-route-surveys', createUrl: '/api/v1/convoi-exceptionnel/heavy2-route-surveys', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'itineraire', label: 'Itineraire', type: 'text', required: false}, {name: 'largeur_m', label: 'Largeur m', type: 'number', required: false}, {name: 'hauteur_m', label: 'Hauteur m', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

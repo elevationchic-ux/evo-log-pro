@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis admin_tenant_c_deep — ne pas editer a la main.
+// Genere depuis admin_tenant_c_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Domain configs', listUrl: '/api/v1/admin-tenant/admtd-domain-configs', createUrl: '/api/v1/admin-tenant/admtd-domain-configs', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'tenant', label: 'Tenant', type: 'text', required: false}, {name: 'domaine', label: 'Domaine', type: 'text', required: false}, {name: 'type', label: 'Type', type: 'text', required: false}, {name: 'certificat_ssl', label: 'Certificat ssl', type: 'bool', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Dns records', listUrl: '/api/v1/admin-tenant/admtd-dns-records', createUrl: '/api/v1/admin-tenant/admtd-dns-records', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'nom_hote', label: 'Nom hote', type: 'text', required: false}, {name: 'type_enregistrement', label: 'Type enregistrement', type: 'text', required: false}, {name: 'valeur', label: 'Valeur', type: 'text', required: false}, {name: 'ttl_secondes', label: 'Ttl secondes', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

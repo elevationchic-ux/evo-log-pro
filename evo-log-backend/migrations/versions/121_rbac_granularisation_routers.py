@@ -13,7 +13,7 @@ magasin_wms_avance (magasin.picking/inventaire), magasin_store
 Le catalogue evolue : magasin.stock gagne create/delete/approve,
 magasin.article_catalog gagne delete, accorage.stowage gagne read.
 MAGASINIER recoit les codes d'execution (stock.create,
-article_catalog.*) mais jamais approve ni delete — coherent avec sa
+article_catalog.*) mais jamais approve ni delete - coherent avec sa
 doctrine « execution complete, sans validation » (validation = CHEF_MAGASIN).
 
 Meme mecanisme additif/idempotent que 107/115/116/119/120.

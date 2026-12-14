@@ -120,7 +120,7 @@ export default function GmaoOrdresPage() {
       <header className="flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-100">
-            <Cog className="h-6 w-6 text-cyan-400" /> GMAO — Ordres &amp; Équipements
+            <Cog className="h-6 w-6 text-cyan-400" /> GMAO - Ordres &amp; Équipements
           </h1>
           <p className="text-sm text-slate-400">Gestion des ordres de maintenance et du parc d'équipements.</p>
         </div>
@@ -149,8 +149,8 @@ export default function GmaoOrdresPage() {
             <div><label className={label}>N° ordre *</label><input required className={input} value={formOT.numero_ordre} onChange={e => setFormOT({ ...formOT, numero_ordre: e.target.value })} placeholder="OT-2026-001" /></div>
             <div><label className={label}>Équipement *</label>
               <select required className={input} value={formOT.equipement_id} onChange={e => setFormOT({ ...formOT, equipement_id: e.target.value })}>
-                <option value="">— Sélectionner —</option>
-                {equipements.map(eq => <option key={eq.id} value={eq.id}>{eq.numero_serie} — {eq.designation}</option>)}
+                <option value="">- Sélectionner -</option>
+                {equipements.map(eq => <option key={eq.id} value={eq.id}>{eq.numero_serie} - {eq.designation}</option>)}
               </select>
             </div>
             <div><label className={label}>Type</label>
@@ -215,7 +215,7 @@ export default function GmaoOrdresPage() {
                   <td className="px-4 py-3 text-slate-300">#{o.equipement_id}</td>
                   <td className="px-4 py-3 capitalize text-slate-300">{o.type_maintenance}</td>
                   <td className="px-4 py-3 capitalize text-slate-400">{o.priorite}</td>
-                  <td className="px-4 py-3 text-slate-400">{o.date_planifiee || '—'}</td>
+                  <td className="px-4 py-3 text-slate-400">{o.date_planifiee || '-'}</td>
                   <td className="px-4 py-3 text-right text-slate-300">{Number(o.cout_total || 0).toLocaleString('fr-FR')}</td>
                   <td className="px-4 py-3"><span className={`rounded-full border px-2 py-0.5 text-xs ${STATUTS[o.statut] || 'border-slate-600 text-slate-400'}`}>{o.statut}</span></td>
                   <td className="px-4 py-3 text-right">
@@ -252,8 +252,8 @@ export default function GmaoOrdresPage() {
                   <td className="px-4 py-3 font-mono text-xs text-cyan-300">{eq.numero_serie}</td>
                   <td className="px-4 py-3 text-slate-200">{eq.designation}</td>
                   <td className="px-4 py-3 capitalize text-slate-300">{eq.type_equipement}</td>
-                  <td className="px-4 py-3 text-slate-400">{[eq.marque, eq.modele].filter(Boolean).join(' ') || '—'}</td>
-                  <td className="px-4 py-3 text-slate-400">{eq.localisation || '—'}</td>
+                  <td className="px-4 py-3 text-slate-400">{[eq.marque, eq.modele].filter(Boolean).join(' ') || '-'}</td>
+                  <td className="px-4 py-3 text-slate-400">{eq.localisation || '-'}</td>
                 </tr>
               ))}
             </tbody>

@@ -104,7 +104,7 @@ def require_module_access(module_name: str):
                     detail=f"Module '{module_name}' is not enabled for your Organization subscription plan."
                 )
 
- # Layer 2 Check (User RBAC Level) — User n'a pas de colonne
+ # Layer 2 Check (User RBAC Level) - User n'a pas de colonne
  # modules_allowed (elle vit sur Role) : union des grants user+roles.
         granted = _normalize_modules(getattr(user, "modules_allowed", None))
         for role in (user.roles or []):

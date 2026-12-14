@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis fluvial_deep — ne pas editer a la main.
+// Genere depuis fluvial_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Fluvial barges', listUrl: '/api/v1/transport-fluvial/fluvial-barges', createUrl: '/api/v1/transport-fluvial/fluvial-barges', fields: [{name: 'numero_flotte', label: 'Numero flotte', type: 'text', required: true}, {name: 'type', label: 'Type', type: 'text', required: false}, {name: 'capacite_tonnes', label: 'Capacite tonnes', type: 'number', required: false}, {name: 'tirant_eau_max_m', label: 'Tirant eau max m', type: 'text', required: false}, {name: 'longueur_m', label: 'Longueur m', type: 'number', required: false}, {name: 'largeur_m', label: 'Largeur m', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Fluvial towboats', listUrl: '/api/v1/transport-fluvial/fluvial-towboats', createUrl: '/api/v1/transport-fluvial/fluvial-towboats', fields: [{name: 'numero_tug', label: 'Numero tug', type: 'text', required: true}, {name: 'nom', label: 'Nom', type: 'text', required: false}, {name: 'puissance_kw', label: 'Puissance kw', type: 'number', required: false}, {name: 'bollard_pull_t', label: 'Bollard pull t', type: 'number', required: false}, {name: 'zone_operation', label: 'Zone operation', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

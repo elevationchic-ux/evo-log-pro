@@ -132,16 +132,16 @@ export default function PermisTravailPage() {
             {rows.map((p) => (
               <tr key={p.id} className="border-t">
                 <td className="px-4 py-2 font-medium">{p.reference}</td>
-                <td className="px-4 py-2">{p.type ?? '—'}</td>
-                <td className="px-4 py-2">{p.lieu ?? '—'}</td>
-                <td className="px-4 py-2">{p.demandeur ?? '—'}</td>
-                <td className="px-4 py-2">{p.debut ? new Date(p.debut).toLocaleString('fr-FR') : '—'}</td>
+                <td className="px-4 py-2">{p.type ?? '-'}</td>
+                <td className="px-4 py-2">{p.lieu ?? '-'}</td>
+                <td className="px-4 py-2">{p.demandeur ?? '-'}</td>
+                <td className="px-4 py-2">{p.debut ? new Date(p.debut).toLocaleString('fr-FR') : '-'}</td>
                 <td className="px-4 py-2">
                   <span className={`px-2 py-0.5 rounded text-xs ${
                     p.statut === 'approuve' ? 'bg-green-100 text-green-700'
                     : p.statut === 'refuse' ? 'bg-red-100 text-red-700'
                     : 'bg-amber-100 text-amber-700'}`}>
-                    {p.statut ?? '—'}
+                    {p.statut ?? '-'}
                   </span>
                 </td>
               </tr>

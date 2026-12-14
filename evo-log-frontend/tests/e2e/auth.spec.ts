@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // ============================================================================
-// TESTS D'AUTHENTIFICATION & AUTORISATION — alignés sur l'UI réelle
+// TESTS D'AUTHENTIFICATION & AUTORISATION - alignés sur l'UI réelle
 // (/login : champ "Identifiant ou email institutionnel" type=text,
 //  erreur 401 = "Identifiants incorrects", landing /dashboard/global
 //  après DomainLoadingExperience ~2,2 s, logout via menu profil → /logout)

@@ -1,14 +1,14 @@
 """
-Module Agences & succursales — réseau territorial multi-sites.
+Module Agences & succursales - réseau territorial multi-sites.
 
 Couvre le cycle complet d'une agence/extension/bureau :
 
 - Referentiel : liste, detail, creation, mise a jour, suppression
   (desactivation douce si des utilisateurs y sont rattaches).
 - Contexte : ``GET /moi`` (agence active + agences accessibles) et
-  ``POST /{id}/activer`` (bascule de l'agence de session — tout le perimetre
+  ``POST /{id}/activer`` (bascule de l'agence de session - tout le perimetre
   ORM est alors scope par ``app.core.agency_enforcement``).
-- Pilotage : ``GET /comparatif`` et ``GET /{id}/tableau-de-bord`` — KPI reels
+- Pilotage : ``GET /comparatif`` et ``GET /{id}/tableau-de-bord`` - KPI reels
   par agence (effectifs, tiers, missions, vehicules, escales, conteneurs,
   facturation) calcules depuis les tables, jamais estimes.
 - Effectifs : liste et affectation des utilisateurs par agence.
@@ -92,7 +92,7 @@ def _get_agence_or_404(db: Session, agency_id: int, user: User) -> Agency:
 
 
 def _kpis_agence(db: Session, agency_id: int) -> dict:
-    """KPI reels d'une agence — compteurs depuis les tables metier.
+    """KPI reels d'une agence - compteurs depuis les tables metier.
 
     Execute sous ``bypass_agency_filter`` : le comparatif doit voir TOUTES
     les agences meme quand l'utilisateur en a une active.
@@ -350,7 +350,7 @@ def detail_agence(
 
     # Fiche referentielle ouverte a tout collaborateur ; les blocs sensibles
     # (KPI financiers, effectifs nominaux) exigent les memes droits que les
-    # endpoints dedies — sinon GET /{id} contournerait pilotage/comptes.read.
+    # endpoints dedies - sinon GET /{id} contournerait pilotage/comptes.read.
     resp = {
         **_serialize(agency),
         "is_current": agency.id == current_user.current_agency_id,
@@ -442,7 +442,7 @@ def comparatif_agences(
     current_user: User = Depends(require_perm("agences.pilotage.read")),
 ):
     """Dashboard comparatif entre agences/ extensions : chaque ligne est une
-    agence avec ses KPI reels — pour arbitrer les affectations de ressources
+    agence avec ses KPI reels - pour arbitrer les affectations de ressources
     entre sites (Douala/Limbe, Kribi, Yaounde, extensions, hors CEMAC)."""
     agences = db.query(Agency).filter(Agency.is_active.is_(True)).all()
     agences = [a for a in agences if _agence_visible(a, current_user)]

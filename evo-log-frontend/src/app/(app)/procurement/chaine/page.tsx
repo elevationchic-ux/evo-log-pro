@@ -11,7 +11,7 @@ import {
 import Link from 'next/link';
 
 // ============================================================================
-// Chaine complete d'achats — lecture des ressources du routeur acquisition :
+// Chaine complete d'achats - lecture des ressources du routeur acquisition :
 // appels d'offres -> cahiers des charges -> offres -> comparatifs ->
 // contrats-cadres -> bons de commande -> receptions -> litiges ->
 // evaluations fournisseurs. Donnees reelles uniquement.
@@ -20,13 +20,13 @@ import Link from 'next/link';
 type Col = { key: string; label: string; render?: (v: any, row: any) => React.ReactNode };
 
 const fmtXaf = (n: any, devise?: string) => {
-  if (n === null || n === undefined || n === '') return '—';
+  if (n === null || n === undefined || n === '') return '-';
   const num = Number(n);
   if (Number.isNaN(num)) return String(n);
   return new Intl.NumberFormat('fr-FR').format(num) + ' ' + (devise || 'XAF');
 };
 
-const dateFmt = (d: any) => (d ? String(d).slice(0, 10) : '—');
+const dateFmt = (d: any) => (d ? String(d).slice(0, 10) : '-');
 
 const RESOURCES: {
   key: string; label: string; icon: React.ReactNode;
@@ -145,7 +145,7 @@ const statutBadge = (s: any) => {
     : ko.includes(v)
       ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
       : 'bg-slate-500/10 text-slate-300 border-slate-500/30';
-  return <span className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold ${cls}`}>{s ?? '—'}</span>;
+  return <span className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold ${cls}`}>{s ?? '-'}</span>;
 };
 
 export default function ChaineAchatsPage() {
@@ -230,7 +230,7 @@ export default function ChaineAchatsPage() {
                           ? statutBadge(row[c.key])
                           : c.render
                             ? c.render(row[c.key], row)
-                            : (row[c.key] ?? '—')}
+                            : (row[c.key] ?? '-')}
                       </td>
                     ))}
                   </tr>

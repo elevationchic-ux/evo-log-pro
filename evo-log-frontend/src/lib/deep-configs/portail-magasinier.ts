@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis magasinier_c_deep — ne pas editer a la main.
+// Genere depuis magasinier_c_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Picking tasks', listUrl: '/api/v1/portail-magasinier/magc-picking-tasks', createUrl: '/api/v1/portail-magasinier/magc-picking-tasks', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'ordre', label: 'Ordre', type: 'text', required: false}, {name: 'emplacement', label: 'Emplacement', type: 'text', required: false}, {name: 'quantite', label: 'Quantite', type: 'number', required: false}, {name: 'prepareur', label: 'Prepareur', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Packing slips', listUrl: '/api/v1/portail-magasinier/magc-packing-slips', createUrl: '/api/v1/portail-magasinier/magc-packing-slips', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'commande', label: 'Commande', type: 'text', required: false}, {name: 'nb_colis', label: 'Nb colis', type: 'number', required: false}, {name: 'poids', label: 'Poids', type: 'number', required: false}, {name: 'operateur', label: 'Operateur', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

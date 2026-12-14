@@ -10,7 +10,7 @@ from app.services.transit_avance_service import (
 
 def test_calculer_droits_refuse_sans_nomenclature(db):
     """Position SH absente de la nomenclature CEMAC et aucun taux fourni :
-    ValueError explicite — jamais de droit fabrique."""
+    ValueError explicite - jamais de droit fabrique."""
     with pytest.raises(ValueError):
         NomenclatureCEMACService.calculer_droits(
             db, code_hs="9999999999", valeur_declaree=1_000_000)

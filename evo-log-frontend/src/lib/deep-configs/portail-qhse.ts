@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis qhse_portal_d_deep — ne pas editer a la main.
+// Genere depuis qhse_portal_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Hazard reports', listUrl: '/api/v1/portail-qhse/qsp-hazard-reports', createUrl: '/api/v1/portail-qhse/qsp-hazard-reports', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'lieu', label: 'Lieu', type: 'text', required: false}, {name: 'description', label: 'Description', type: 'text', required: false}, {name: 'gravite', label: 'Gravite', type: 'text', required: false}, {name: 'signale_le', label: 'Signale le', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Near misses', listUrl: '/api/v1/portail-qhse/qsp-near-misses', createUrl: '/api/v1/portail-qhse/qsp-near-misses', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'lieu', label: 'Lieu', type: 'text', required: false}, {name: 'situation', label: 'Situation', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'témoin', label: 'Témoin', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

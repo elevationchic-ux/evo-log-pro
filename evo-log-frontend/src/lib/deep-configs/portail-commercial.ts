@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis commercial_d_deep — ne pas editer a la main.
+// Genere depuis commercial_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Leads', listUrl: '/api/v1/portail-commercial/comm-leads', createUrl: '/api/v1/portail-commercial/comm-leads', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'prospect', label: 'Prospect', type: 'text', required: false}, {name: 'source', label: 'Source', type: 'text', required: false}, {name: 'segment', label: 'Segment', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Opportunities', listUrl: '/api/v1/portail-commercial/comm-opportunities', createUrl: '/api/v1/portail-commercial/comm-opportunities', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'client', label: 'Client', type: 'text', required: false}, {name: 'libelle', label: 'Libelle', type: 'text', required: false}, {name: 'montant_estime', label: 'Montant estime', type: 'number', required: false}, {name: 'cloture_prevue', label: 'Cloture prevue', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

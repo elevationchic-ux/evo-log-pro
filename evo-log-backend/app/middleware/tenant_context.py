@@ -72,7 +72,7 @@ class TenantContextMiddleware:
 
         ``company_id`` : None for superuser/platform (no tenant scoping).
         ``agency_id``  : the user's selected agency (``current_agency_id``);
-                         None when unset or for superusers — agency filtering
+                         None when unset or for superusers - agency filtering
                          then stays inactive and they see every agency.
         """
         from app.core.database import SessionLocal

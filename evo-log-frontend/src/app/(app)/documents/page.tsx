@@ -80,7 +80,7 @@ export default function DocumentsGedPage() {
       await apiClient.post('/api/v1/documents/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       }).catch(() => {
- // Fallback JSON — utilise les reels champs de DocumentCreate
+ // Fallback JSON - utilise les reels champs de DocumentCreate
         return apiClient.post('/api/v1/documents/', {
           numero_document: `DOC-${Date.now()}`,
           titre: docName || selectedFile?.name || 'Document',

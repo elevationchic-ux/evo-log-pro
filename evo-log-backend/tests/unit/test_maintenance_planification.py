@@ -1,7 +1,7 @@
 """Tests du moteur de planification preventive GMAO.
 
 Couvre les trois declencheurs reels : compteur technique (heures moteur),
-echeance calendaire, et calendrier de lubrification — plus l'idempotence
+echeance calendaire, et calendrier de lubrification - plus l'idempotence
 quotidienne et la non-generation sans releve exploitable."""
 from datetime import date, datetime, timedelta
 

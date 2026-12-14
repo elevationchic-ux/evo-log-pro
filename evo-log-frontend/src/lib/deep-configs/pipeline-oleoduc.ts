@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis pipeline_e_deep — ne pas editer a la main.
+// Genere depuis pipeline_e_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Custody transfers', listUrl: '/api/v1/pipeline-oleoduc/pipe2-custody-transfers', createUrl: '/api/v1/pipeline-oleoduc/pipe2-custody-transfers', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'interface', label: 'Interface', type: 'text', required: false}, {name: 'produit', label: 'Produit', type: 'text', required: false}, {name: 'volume_livre', label: 'Volume livre', type: 'number', required: false}, {name: 'volume_recu', label: 'Volume recu', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Pressure logs', listUrl: '/api/v1/pipeline-oleoduc/pipe2-pressure-logs', createUrl: '/api/v1/pipeline-oleoduc/pipe2-pressure-logs', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'station', label: 'Station', type: 'text', required: false}, {name: 'pression_bar', label: 'Pression bar', type: 'number', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

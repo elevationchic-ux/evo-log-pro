@@ -251,81 +251,83 @@ def get_mes_cotations(
     return query.order_by(DemandeCotation.created_at.desc()).limit(50).all()
 
 
-# ============ GÉOLOCALISATION DÉPANNEUR 24/7 LE PLUS PROCHE ============
+# ============ DÉPANNAGE D'URGENCE : PRESTATAIRES RÉELS ============
 @router.post("/depannage-urgent/recherche-proche")
-def trouver_depanneur_plus_proche(payload: dict, current_user: User = Depends(require_purchase_access)):
-    """Calcule le garage de dépannage 24/7 le plus proche selon les coordonnées GPS de la panne"""
-    import math
-    lat_panne = float(payload.get("latitude", 4.0511))
-    lng_panne = float(payload.get("longitude", 9.7679))
+def trouver_depanneur_plus_proche(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(require_purchase_access)):
+    """Liste les prestataires actifs joignables pour un dépannage d'urgence.
+
+    Honnêteté : la table ``prestataires`` ne porte ni latitude/longitude ni
+    coordonnées de zone - aucun classement par distance n'est donc possible.
+    L'ancien code renvoyait 4 garages entièrement fabriqués (noms, adresses,
+    forfaits inventés). On retourne désormais les prestataires réellement
+    enregistrés avec leurs vrais contacts d'astreinte ; ``distance_km`` et
+    ``eta_minutes`` restent à null car non mesurables.
+    """
+    lat_panne = payload.get("latitude")
+    lng_panne = payload.get("longitude")
     type_panne = payload.get("type_panne", "PNEUMATIQUE")
+    ville = (payload.get("ville") or "").strip()
 
-    garages = [
-        {"id": 1, "nom": "Garage Central Bassa 24/7", "ville": "Douala Bassa", "lat": 4.0480, "lng": 9.7520, "specialite": "MOTEUR_ET_HYDRAULIQUE", "tel": "+237 670 00 11 22", "forfait_urgence_xaf": 85000},
-        {"id": 2, "nom": "Station Assistance Axe Lourd Edéa", "ville": "Edéa (PK 85)", "lat": 3.8000, "lng": 10.1333, "specialite": "REMORQUAGE_ET_PNEUMATIQUES", "tel": "+237 699 44 55 66", "forfait_urgence_xaf": 120000},
-        {"id": 3, "nom": "Atelier Dépannage Convois Yaoundé-Sud", "ville": "Yaoundé Mvan", "lat": 3.8100, "lng": 11.5100, "specialite": "ELECTRICITE_ET_FREINAGE", "tel": "+237 677 88 99 00", "forfait_urgence_xaf": 95000},
-        {"id": 4, "nom": "Relais Dépannage Grand Nord Ngaoundéré", "ville": "Ngaoundéré Gare", "lat": 7.3200, "lng": 13.5800, "specialite": "GENERAL_PL_ET_REMORQUAGE", "tel": "+237 690 12 34 56", "forfait_urgence_xaf": 150000}
-    ]
+    query = db.query(Prestataire).filter(Prestataire.est_actif.is_(True))
+    if ville:
+        query = query.filter(Prestataire.ville.ilike(f"%{ville}%"))
+    prestataires = query.order_by(Prestataire.note_globale.desc()).limit(20).all()
 
- # Formule Haversine
-    def haversine(lat1, lon1, lat2, lon2):
-        R = 6371.0 # Rayon Terre en km
-        dlat = math.radians(lat2 - lat1)
-        dlon = math.radians(lon2 - lon1)
-        a = math.sin(dlat / 2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2)**2
-        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-        return round(R * c, 1)
+    def _fiche(p: Prestataire) -> dict:
+        return {
+            "id": p.id,
+            "nom": p.raison_sociale,
+            "sigle": p.sigle,
+            "ville": p.ville,
+            "zone_portuaire": p.zone_portuaire,
+            "adresse": p.adresse,
+            "specialite": p.specialite,
+            "tel": p.telephone_astreinte_24h or p.contact_telephone,
+            "telephone_astreinte_24h": p.telephone_astreinte_24h,
+            "contact_nom": p.contact_nom,
+            "note_globale": p.note_globale,
+            "taux_journalier_indicatif": float(p.taux_journalier_indicatif) if p.taux_journalier_indicatif is not None else None,
+            "distance_km": None,   # non mesurable : pas de coordonnées en base
+            "eta_minutes": None,   # idem
+        }
 
-    resultats = []
-    for g in garages:
-        dist = haversine(lat_panne, lng_panne, g["lat"], g["lng"])
-        eta_min = int(dist / 45.0 * 60) + 15 # Vitesse moyenne dépanneuse 45km/h + 15 min préparation
-        resultats.append({**g, "distance_km": dist, "eta_minutes": eta_min})
-
-    resultats.sort(key=lambda x: x["distance_km"])
-    plus_proche = resultats[0] if resultats else None
-
+    resultats = [_fiche(p) for p in prestataires]
     return {
         "coordonnees_panne": {"lat": lat_panne, "lng": lng_panne},
         "type_panne": type_panne,
-        "depanneur_recommande": plus_proche,
+        "depanneur_recommande": resultats[0] if resultats else None,
         "autres_depanneurs": resultats[1:],
-        "statut": "DEPANNEUR_LOCALISE"
+        "statut": "PRESTATAIRES_LISTES" if resultats else "AUCUN_PRESTATAIRE",
+        "note": "Tri par note globale : aucun prestataire ne porte de coordonnées GPS, la distance/ETA ne peut pas être calculée.",
     }
 
 
-# ============ CONTRAT D'AFFRÈTEMENT NUMÉRIQUE B2B ============
+# ============ CONTRAT D'AFFRÈTEMENT : NON IMPLÉMENTÉ ============
 @router.post("/affretement/contrat-signer")
 def emettre_contrat_affretement(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(require_purchase_access)):
-    """Génère le bon d'affrètement sous-traitant avec signature électronique et engagement de délai"""
-    contrat_id = f"BA-B2B-{datetime.now().strftime('%Y%m%d%H%M')}"
-    return {
-        "contrat_id": contrat_id,
-        "donneur_ordre": payload.get("donneur_ordre", "EVO-LOG Transport & Logistics"),
-        "transporteur_affrete": payload.get("transporteur_affrete", "Transports Réunis d'Afrique (TRA)"),
-        "trajet": payload.get("trajet", "Port Douala (Quai 14) -> N'Djamena (Zone Industrielle Farcha)"),
-        "vehicule_mobilise": payload.get("vehicule", "Tracteur 6x4 + Plateau 40ft"),
-        "prix_convenu_ht_xaf": payload.get("prix_xaf", 3850000),
-        "delai_acheminement_jours": 7,
-        "penalites_retard_jour_xaf": 50000,
-        "statut_signature": "SIGNE_NUMERIQUEMENT_CONJOINT",
-        "date_signature": datetime.now().isoformat(),
-        "clause_responsabilite": "Conforme Convention CMR Internationale et Carnet TRIE CEMAC."
-    }
+    """Aucun mécanisme de signature électronique de contrat n'existe.
+
+    L'ancienne version renvoyait un document affublé de
+    ``statut_signature: SIGNE_NUMERIQUEMENT_CONJOINT`` et de valeurs par
+    défaut (transporteur, trajet, prix) sans qu'aucune signature ait eu lieu -
+    une affirmation contractuelle fausse. Refus honnête.
+    """
+    raise HTTPException(
+        status_code=501,
+        detail="La signature électronique de contrat d'affrètement n'est pas implémentée. Émettez le bon d'affrètement via le module achats, puis faites signer le document hors application."
+    )
 
 
-# ============ PAIEMENT SÉCURISÉ SOUS SÉQUESTRE ESCROW ============
+# ============ SÉQUESTRE ESCROW : NON IMPLÉMENTÉ ============
 @router.post("/escrow/paiement-sequestre")
 def bloquer_paiement_escrow(payload: dict, current_user: User = Depends(require_purchase_access)):
-    """Place les fonds en séquestre débloqués uniquement après confirmation de réparation"""
-    montant = payload.get("montant_xaf", 120000)
-    return {
-        "escrow_id": f"ESCROW-{datetime.now().strftime('%Y%m%d%H%M')}",
-        "montant_bloque_xaf": montant,
-        "statut": "FONDS_SOUS_SEQUESTRE",
-        "beneficiaire": payload.get("beneficiaire", "Garage Partenaire Agréé"),
-        "motif": "Dépannage d'urgence sur route",
-        "condition_deblocage": "Validation émargement chauffeur e-POD ou photo de réparation conforme",
-        "date_sequestre": datetime.now().isoformat()
-    }
+    """Aucun mécanisme de séquestre de fonds n'existe dans la plateforme.
+
+    L'ancienne version répondait ``statut: FONDS_SOUS_SEQUESTRE`` sans qu'aucun
+    fonds n'ait été bloqué - un faux statut financier. Refus honnête.
+    """
+    raise HTTPException(
+        status_code=501,
+        detail="Le séquestre de fonds (escrow) n'est pas implémenté. Utilisez le circuit de paiement standard (virement / mobile money) documenté dans le module finance."
+    )
 

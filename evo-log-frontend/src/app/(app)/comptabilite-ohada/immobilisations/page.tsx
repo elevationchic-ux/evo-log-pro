@@ -96,7 +96,7 @@ export default function ImmobilisationsPage() {
           <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-100">
             <Building2 className="h-6 w-6 text-violet-400" /> Immobilisations amortissables
           </h1>
-          <p className="text-sm text-slate-400">Registre SYSCOHADA — dotations automatiques 681/28x depuis le grand livre.</p>
+          <p className="text-sm text-slate-400">Registre SYSCOHADA - dotations automatiques 681/28x depuis le grand livre.</p>
         </div>
         <div className="flex gap-2">
           <button onClick={charger} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-700 px-4 text-sm text-slate-300 hover:bg-slate-800">
@@ -168,7 +168,7 @@ export default function ImmobilisationsPage() {
       {echeancier && (
         <section className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-violet-300">Échéancier — immobilisation #{echeancier.id}</h2>
+            <h2 className="text-sm font-semibold text-violet-300">Échéancier - immobilisation #{echeancier.id}</h2>
             <button onClick={() => setEcheancier(null)} className="text-xs text-slate-400 hover:text-white">Fermer</button>
           </div>
           <div className="max-h-72 overflow-y-auto">

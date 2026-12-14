@@ -53,7 +53,7 @@ class NumerotationService:
         db: Session, type_document: str, exercice: int, prefixe: str = "DOC"
     ) -> Dict[str, Any]:
         """Rapport : dernier numero alloue (les trous ne sont pas
-        detectables sans table des numeros emis — signale honnetement)."""
+        detectables sans table des numeros emis - signale honnetement)."""
         seq = db.query(SequenceNumerotation).filter(
             SequenceNumerotation.type_document == type_document,
             SequenceNumerotation.exercice == exercice,

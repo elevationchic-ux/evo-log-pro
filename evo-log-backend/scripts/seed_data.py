@@ -1,5 +1,5 @@
 """
-Database seeder — structure uniquement, aucune donnee metier de test.
+Database seeder - structure uniquement, aucune donnee metier de test.
 
 Cree : plans d'abonnement SaaS, companies/organizations/agencies,
 roles systeme, comptes plateforme/admin (level 0/1 uniquement) et
@@ -7,7 +7,7 @@ referentiels comptables OHADA (plan_comptable via migration 041,
 journaux, exercice, comptes de base).
 
 Les donnees metier (camions, stocks, factures, organigramme complet,
-comptes RBAC par role) se creent via l'UI admin — jamais de seed.
+comptes RBAC par role) se creent via l'UI admin - jamais de seed.
 """
 from sqlalchemy.orm import Session
 from datetime import date
@@ -546,7 +546,7 @@ def seed_users(db: Session):
     for user_data in users_data:
  # Structure uniquement : on ne seede que les comptes plateforme/admin
  # (level 0/1). Les comptes metier s'creent via l'UI admin ou les
- # migrations RBAC — jamais de donnees de test.
+ # migrations RBAC - jamais de donnees de test.
         if user_data.get("role_level", 3) > 1:
             continue
         role_name = user_data.pop("role")
@@ -612,7 +612,7 @@ def seed_comptes_ohada(db: Session):
 
 def main():
     print("🌱 Starting EVO-LOG SAAS Database Seeding...")
-    import app.main  # noqa: F401 — enregistre TOUS les modeles (create_all complet)
+    import app.main  # noqa: F401 - enregistre TOUS les modeles (create_all complet)
     Base.metadata.create_all(bind=engine)
     print("✓ Database tables verified")
 
@@ -639,7 +639,7 @@ def main():
         print("\n   🏢 COMPANY ADMIN (TCL SARL - Kribi - Tenant 2):")
         print("      Username : admin_tcl")
         print("      Password : admin123")
-        print("\n   👥 Comptes metier : aucun seed — creation via l'UI admin")
+        print("\n   👥 Comptes metier : aucun seed - creation via l'UI admin")
         print("=" * 60)
 
     except Exception as e:

@@ -92,7 +92,7 @@ export default function PaieRecapitulatifPage() {
                   <td className="px-4 py-3 text-right">{fmt(totaux.brut)}</td>
                   <td className="px-4 py-3 text-right text-emerald-400">{fmt(totaux.net)}</td>
                   <td className="px-4 py-3 text-right">{fmt(totaux.sal)}</td>
-                  <td className="px-4 py-3 text-right">—</td>
+                  <td className="px-4 py-3 text-right">-</td>
                   <td className="px-4 py-3 text-right">{fmt(totaux.pat)}</td>
                   <td className="px-4 py-3 text-right text-cyan-300">{fmt(totaux.cout)}</td>
                 </tr>

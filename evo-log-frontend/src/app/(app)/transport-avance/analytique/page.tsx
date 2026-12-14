@@ -6,7 +6,7 @@ import { apiClient } from '@/lib/api-client';
 import { ArrowLeft } from 'lucide-react';
 
 // ============================================================================
-// Analytique transport avancé — endpoints GET paramétrés de
+// Analytique transport avancé - endpoints GET paramétrés de
 // /api/v1/transport-avance (coûts km, carburant, temps de conduite,
 // sous-traitants, accidents, maintenance, GPS, géofencing, conducteurs, KPIs)
 // ============================================================================

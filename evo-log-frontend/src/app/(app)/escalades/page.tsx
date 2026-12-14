@@ -235,7 +235,7 @@ export default function EscaladesPage() {
           ) : escalations.length === 0 ? (
             <div className="text-center py-12 text-gray-400">
               <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-emerald-400" />
-              Aucune escalade — tout est sous contrôle
+              Aucune escalade - tout est sous contrôle
             </div>
           ) : (
             <div className="space-y-3">
@@ -256,11 +256,11 @@ export default function EscaladesPage() {
                     </div>
                     <div className="text-sm text-gray-600 mt-1">
                       {e.entite_type} #{e.entite_id}
-                      {e.motif && <span className="text-gray-400"> — {e.motif}</span>}
+                      {e.motif && <span className="text-gray-400"> - {e.motif}</span>}
                     </div>
                     <div className="text-xs text-gray-400 mt-1 flex items-center gap-3">
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" />
-                        créé {e.created_at ? new Date(e.created_at).toLocaleString('fr-FR') : '—'}
+                        créé {e.created_at ? new Date(e.created_at).toLocaleString('fr-FR') : '-'}
                       </span>
                       {e.deadline_at && (
                         <span className="flex items-center gap-1">
@@ -355,7 +355,7 @@ export default function EscaladesPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="font-semibold capitalize">{p.domaine.replace(/_/g, ' ')}</span>
-                      {p.libelle && <span className="text-gray-500 ml-2">— {p.libelle}</span>}
+                      {p.libelle && <span className="text-gray-500 ml-2">- {p.libelle}</span>}
                       <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-gray-100">
                         sévérité ≥ {p.severite_min}
                       </span>

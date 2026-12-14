@@ -1,4 +1,4 @@
-"""125 : company_id vague 3 — tables RH + formations.
+"""125 : company_id vague 3 - tables RH + formations.
 
 Backfill employe_id -> users.company_id (12 tables) ;
 formations <- agencies.company_id (agency_id).

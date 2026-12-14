@@ -1,5 +1,5 @@
 """Service metier transport deep : conformite des chargements de
-marchandises dangereuses (ADR) — formation chauffeur requise,
+marchandises dangereuses (ADR) - formation chauffeur requise,
 etiquettes declarees, regroupement par classe. Aucune donnee
 invente : champs absents signales."""
 from typing import Dict, Any

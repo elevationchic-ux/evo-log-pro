@@ -119,7 +119,7 @@ def access_review(
     """Etat des lieux RBAC pour un tenant : chaque utilisateur actif avec ses
     roles, son niveau effectif et l'union de ses codes de permission
     (roles + accréditations valides). Les delegations sont une inheritance
-    temporaire et ne sont PAS incluses dans les codes — voir /delegations.
+    temporaire et ne sont PAS incluses dans les codes - voir /delegations.
 
     SuperAdmin : ``company_id`` optionnel (absent = tous les tenants).
     Admin entreprise : toujours epingle a sa propre entreprise.
@@ -160,7 +160,7 @@ def access_review(
             "permissions": codes,
             "nb_permissions": len(codes),
             # Titulaires que cet utilisateur supplée aujourd'hui (heritage
-            # temporaire effectif via require_perm — a verifier a la revue).
+            # temporaire effectif via require_perm - a verifier a la revue).
             "supplee_actuellement": deleg_by_suppleant.get(u.id, []),
         })
     return {

@@ -1,7 +1,7 @@
 """134 RBAC : materialise tous les codes catalogue manquants.
 
 Les codes ``rh.delegation.*`` (delegations/suppleance, migration 132) ont
-ete ajoutes au catalogue sans lignes ``permissions`` matérialisées — meme
+ete ajoutes au catalogue sans lignes ``permissions`` matérialisées - meme
 oubli que les codes escalades avant la migration 131. Cette passe est
 generique : elle insere TOUT code du catalogue absent de la table
 (idempotent), ce qui couvre aussi les ajouts catalogue futurs.

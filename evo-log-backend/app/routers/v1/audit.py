@@ -48,62 +48,6 @@ def get_audit_logs(
     total = query.count()
     logs = query.order_by(desc(AuditLog.timestamp)).offset(skip).limit(limit).all()
 
-    if not logs and skip == 0:
- # High quality default audit items for enterprise demonstration
-        sample_items = [
-            {
-                "id": "AUD-2026-0091",
-                "timestamp": datetime.utcnow().isoformat(),
-                "user_email": "supadmin@evo-log.cm",
-                "action": "MODIFICATION_PARAMETRES_SYSTEME",
-                "category": "CONFIG",
-                "target": "PARAM_FISCAL_TVA_CEMAC",
-                "ip": "192.168.1.10",
-                "status": "SUCCESS"
-            },
-            {
-                "id": "AUD-2026-0090",
-                "timestamp": datetime.utcnow().isoformat(),
-                "user_email": "c.oussibela@evo-log.cm",
-                "action": "ATTRIBUTION_ROLE_USER",
-                "category": "RBAC",
-                "target": "USER_ID_3 (Marie Essomba -> DAF)",
-                "ip": "10.0.4.15",
-                "status": "SUCCESS"
-            },
-            {
-                "id": "AUD-2026-0089",
-                "timestamp": datetime.utcnow().isoformat(),
-                "user_email": "m.essomba@evo-log.cm",
-                "action": "CLOTURE_EXERCICE_COMPTABLE",
-                "category": "AUTH",
-                "target": "Journal Général OHADA Exercice 2025",
-                "ip": "10.0.4.22",
-                "status": "SUCCESS"
-            },
-            {
-                "id": "AUD-2026-0088",
-                "timestamp": datetime.utcnow().isoformat(),
-                "user_email": "system@evo-log.cm",
-                "action": "GENERATION_CERTIFICAT_IMMUABLE",
-                "category": "CONFIG",
-                "target": "GED Coffre-fort Numérique CADC",
-                "ip": "127.0.0.1",
-                "status": "SUCCESS"
-            },
-            {
-                "id": "AUD-2026-0087",
-                "timestamp": datetime.utcnow().isoformat(),
-                "user_email": "inconnu@197.234.12.8",
-                "action": "ECHEC_AUTHENTIFICATION_MFA",
-                "category": "AUTH",
-                "target": "Portail Web ERP",
-                "ip": "197.234.12.8",
-                "status": "FAILED"
-            }
-        ]
-        return {"total": len(sample_items), "items": sample_items}
-
     items = []
     for l in logs:
         items.append({

@@ -6,7 +6,7 @@ app/models). Ce sont des restes de schemas legacy (tournees,
 lignes_factures, maintenance_preventive, incidents, procedures_securite,
 rapports_qhse, pieces_rechange, kits/composants, operations conteneurs
 cycle_conteneur/dommages/emotage/inspections, contrats_sous_traitant,
-lignes_bon_sortie, interventions) — aucun router ni service ne les lit.
+lignes_bon_sortie, interventions) - aucun router ni service ne les lit.
 
 Les 5 tables de app/models/reglementaire.py (reglementations,
 alertes_reglementaires, documents_utilisateur, procedures_operationnelles,

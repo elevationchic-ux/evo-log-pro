@@ -191,7 +191,7 @@ export default function GoodsDeclarationPage() {
             Déclarations Unique de Marchandises (DUM)
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Régime douanier CEMAC / Cameroun — liquidation calculée localement, non télétransmise à SYDONIA.
+            Régime douanier CEMAC / Cameroun - liquidation calculée localement, non télétransmise à SYDONIA.
           </p>
         </div>
         <div className="flex gap-2">
@@ -252,7 +252,7 @@ export default function GoodsDeclarationPage() {
                   </td>
                 </tr>
               ) : declarations.map((d) => {
-                const cfg = STATUT_CONFIG[d.statut ?? ""] || { label: d.statut || "—", color: "text-slate-400 bg-slate-400/10 border-slate-400/30", icon: <AlertTriangle size={12} /> };
+                const cfg = STATUT_CONFIG[d.statut ?? ""] || { label: d.statut || "-", color: "text-slate-400 bg-slate-400/10 border-slate-400/30", icon: <AlertTriangle size={12} /> };
                 return (
                   <tr key={d.id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-mono text-xs font-bold text-cyan-400">{d.numero_dum}</td>
@@ -374,22 +374,22 @@ export default function GoodsDeclarationPage() {
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm">
               {[
-                ["Statut", STATUT_CONFIG[detail.statut ?? ""]?.label ?? (detail.statut || "—")],
-                ["Type / Régime", `${detail.type_operation ?? "—"} · ${detail.regime_douanier ?? "—"}`],
+                ["Statut", STATUT_CONFIG[detail.statut ?? ""]?.label ?? (detail.statut || "-")],
+                ["Type / Régime", `${detail.type_operation ?? "-"} · ${detail.regime_douanier ?? "-"}`],
                 ["Bureau", detail.bureau_douane || "Non enregistré"],
                 ["Date de dépôt", detail.date_depot ? new Date(detail.date_depot).toLocaleDateString("fr-FR") : "Non enregistrée"],
-                ["Déclarant (agrément)", `${detail.declarant || "—"}${detail.numero_agrement ? ` (${detail.numero_agrement})` : ""}`],
-                ["Importateur (contribuable)", `${detail.importateur || "—"}${detail.numero_contribuable ? ` (${detail.numero_contribuable})` : ""}`],
-                ["Marchandise / code SH", `${detail.marchandise || "—"}${detail.nomenclature ? ` (${detail.nomenclature})` : ""}`],
+                ["Déclarant (agrément)", `${detail.declarant || "-"}${detail.numero_agrement ? ` (${detail.numero_agrement})` : ""}`],
+                ["Importateur (contribuable)", `${detail.importateur || "-"}${detail.numero_contribuable ? ` (${detail.numero_contribuable})` : ""}`],
+                ["Marchandise / code SH", `${detail.marchandise || "-"}${detail.nomenclature ? ` (${detail.nomenclature})` : ""}`],
                 ["Poids brut / net", `${fmtNum(detail.poids_brut)} / ${detail.poids_net != null ? fmtNum(detail.poids_net) : "non enregistré"} kg`],
-                ["Valeur FOB / CAF", `${detail.valeur_fob != null ? fmtNum(detail.valeur_fob) : "—"} / ${detail.valeur_caf != null ? fmtNum(detail.valeur_caf) : "—"} ${detail.devise ?? ""}`],
+                ["Valeur FOB / CAF", `${detail.valeur_fob != null ? fmtNum(detail.valeur_fob) : "-"} / ${detail.valeur_caf != null ? fmtNum(detail.valeur_caf) : "-"} ${detail.devise ?? ""}`],
                 ["Taux appliqué", detail.taux_change != null ? String(detail.taux_change) : "Non enregistré"],
                 ["Valeur en douane", `${fmtNum(detail.valeur_douane_xaf)} XAF`],
                 ["Droits + centimes", `${fmtNum(detail.droits_douane)} + ${fmtNum(detail.centimes_additionnels)} XAF`],
                 ["TVA + timbre", `${fmtNum(detail.tva)} + ${fmtNum(detail.timbre_usage)} XAF`],
                 ["Montant total", `${fmtNum(detail.montant_total)} XAF`],
                 ["Référence SYDONIA", detail.reference_sydonia || "Non télétransmise (estimation locale)"],
-                ["Agent des douanes", detail.agent_douane || "—"],
+                ["Agent des douanes", detail.agent_douane || "-"],
               ].map(([label, value]) => (
                 <div key={label as string}>
                   <p className="text-xs text-muted-foreground">{label}</p>
@@ -406,7 +406,7 @@ export default function GoodsDeclarationPage() {
                   {detail.validations.map((bv) => (
                     <li key={bv.id} className="flex gap-2 text-muted-foreground">
                       <CheckCircle size={14} className="text-emerald-400 mt-0.5 shrink-0" />
-                      <span>{bv.numero_bv} — {bv.resultat || "résultat non enregistré"}{bv.validateur ? ` par ${bv.validateur}` : ""}{bv.date_validation ? ` le ${new Date(bv.date_validation).toLocaleDateString("fr-FR")}` : ""}</span>
+                      <span>{bv.numero_bv} - {bv.resultat || "résultat non enregistré"}{bv.validateur ? ` par ${bv.validateur}` : ""}{bv.date_validation ? ` le ${new Date(bv.date_validation).toLocaleDateString("fr-FR")}` : ""}</span>
                     </li>
                   ))}
                 </ul>

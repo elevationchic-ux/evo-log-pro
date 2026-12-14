@@ -390,7 +390,7 @@ export default function ComptabiliteOhadaFinancialStatements() {
           {etats?.tft ? (
             <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h2 className="text-base font-black text-white uppercase flex items-center gap-2"><Layers className="w-5 h-5 text-cyan-400" /> TFT — Tableau des Flux de Trésorerie</h2>
+                <h2 className="text-base font-black text-white uppercase flex items-center gap-2"><Layers className="w-5 h-5 text-cyan-400" /> TFT - Tableau des Flux de Trésorerie</h2>
                 <span className="text-[11px] font-mono text-cyan-400">Du {etats.tft.date_tft}</span>
               </div>
               <div className="divide-y divide-slate-800 font-mono text-xs">
@@ -435,7 +435,7 @@ export default function ComptabiliteOhadaFinancialStatements() {
           {etats?.sig ? (
             <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-3">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h2 className="text-base font-black text-white uppercase flex items-center gap-2"><TrendingUp className="w-5 h-5 text-amber-400" /> SIG — Situation Globale des Entreprises</h2>
+                <h2 className="text-base font-black text-white uppercase flex items-center gap-2"><TrendingUp className="w-5 h-5 text-amber-400" /> SIG - Situation Globale des Entreprises</h2>
                 <span className="text-[11px] font-mono text-amber-400">Du {etats.sig.date_sig}</span>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs">

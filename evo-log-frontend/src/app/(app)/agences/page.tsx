@@ -8,7 +8,7 @@ import {
 import { agencesAPI } from '@/lib/api-client';
 
 // ============================================================================
-// Module Agences & succursales — reseau territorial multi-sites.
+// Module Agences & succursales - reseau territorial multi-sites.
 // Donnees reelles via /api/v1/agences : referentiel, comparatif inter-agences,
 // effectifs, bascule d'agence active (perimetre ORM scope backend).
 // ============================================================================
@@ -36,7 +36,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const fmtXaf = (n?: number) =>
-  n === undefined ? '—' : new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' XAF';
+  n === undefined ? '-' : new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' XAF';
 
 type Tab = 'reseau' | 'comparatif' | 'effectifs' | 'detail';
 
@@ -239,7 +239,7 @@ export default function AgencesPage() {
           <Globe className="w-4 h-4 shrink-0" />
           <span>
             {contexte.agence_active
-              ? <>Agence active : <strong>{contexte.agence_active.name}</strong> ({contexte.agence_active.city}, {contexte.agence_active.country}) — vous ne voyez que ses données + les données partagées.</>
+              ? <>Agence active : <strong>{contexte.agence_active.name}</strong> ({contexte.agence_active.city}, {contexte.agence_active.country}) - vous ne voyez que ses données + les données partagées.</>
               : 'Vue consolidée : toutes les agences et données partagées sont visibles.'}
           </span>
           {contexte.agence_active && (
@@ -355,9 +355,9 @@ export default function AgencesPage() {
                     <tr key={r.id} className={`border-b border-slate-800/60 hover:bg-slate-800/40 ${r.is_current ? 'bg-blue-500/5' : ''}`}>
                       <td className="px-5 py-3">
                         <div className="font-bold text-white">{r.name}</div>
-                        <div className="text-[11px] text-slate-500">{r.code} — {r.ville}, {r.pays}</div>
+                        <div className="text-[11px] text-slate-500">{r.code} - {r.ville}, {r.pays}</div>
                       </td>
-                      <td className="px-4 py-3 text-slate-400">{TYPE_LABELS[r.type_agence ?? 'AGENCE'] ?? '—'}</td>
+                      <td className="px-4 py-3 text-slate-400">{TYPE_LABELS[r.type_agence ?? 'AGENCE'] ?? '-'}</td>
                       <td className="px-4 py-3 text-right text-slate-200">{r.utilisateurs?.rattaches ?? 0}</td>
                       <td className="px-4 py-3 text-right text-slate-200">{r.tiers?.clients_fournisseurs ?? 0}</td>
                       <td className="px-4 py-3 text-right text-slate-200">{r.transport?.missions ?? 0}</td>
@@ -393,7 +393,7 @@ export default function AgencesPage() {
       {tab === 'effectifs' && detail && (
         <div className="bg-slate-900/80 border border-slate-800 rounded-3xl overflow-hidden">
           <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-            <h2 className="font-bold text-white flex items-center gap-2"><Users className="w-5 h-5 text-blue-400" /> Effectifs — {detail.name}</h2>
+            <h2 className="font-bold text-white flex items-center gap-2"><Users className="w-5 h-5 text-blue-400" /> Effectifs - {detail.name}</h2>
             <div className="flex items-center gap-2">
               {contexte?.peut_gerer_comptes && (
                 <button onClick={() => setAffectationOuverte(!affectationOuverte)} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-300 hover:bg-blue-600/40 border border-blue-500/30">
@@ -406,10 +406,10 @@ export default function AgencesPage() {
           {affectationOuverte && (
             <div className="px-5 py-4 border-b border-slate-800 bg-slate-800/30 flex items-center gap-3">
               <select value={userAffecte} onChange={(e) => setUserAffecte(e.target.value)} className="flex-1 px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white">
-                <option value="">— Sélectionner un collaborateur —</option>
+                <option value="">- Sélectionner un collaborateur -</option>
                 {candidats.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.full_name || u.email} ({u.email}){u.agency_id ? ' — déjà rattaché ailleurs' : ''}
+                    {u.full_name || u.email} ({u.email}){u.agency_id ? ' - déjà rattaché ailleurs' : ''}
                   </option>
                 ))}
               </select>
@@ -459,7 +459,7 @@ export default function AgencesPage() {
               <div>
                 <span className="text-xs font-mono font-bold text-blue-400 px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20">{detail.code}</span>
                 <h2 className="text-2xl font-black text-white mt-2">{detail.name}</h2>
-                <p className="text-sm text-slate-400">{TYPE_LABELS[detail.type_agence ?? 'AGENCE']} — {detail.city}, {detail.country}</p>
+                <p className="text-sm text-slate-400">{TYPE_LABELS[detail.type_agence ?? 'AGENCE']} - {detail.city}, {detail.country}</p>
               </div>
               <button onClick={() => setTab('reseau')} className="text-xs text-slate-400 hover:text-white flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" /> Retour</button>
             </div>
@@ -489,7 +489,7 @@ export default function AgencesPage() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-xl font-bold text-white flex items-center gap-2"><Building2 className="w-5 h-5 text-blue-400" /> {edition ? `Modifier — ${edition.name}` : 'Nouvelle agence / extension'}</h2>
+              <h2 className="text-xl font-bold text-white flex items-center gap-2"><Building2 className="w-5 h-5 text-blue-400" /> {edition ? `Modifier - ${edition.name}` : 'Nouvelle agence / extension'}</h2>
               <button onClick={() => setIsModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleCreate} className="space-y-4">
@@ -512,7 +512,7 @@ export default function AgencesPage() {
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">Agence parente (extension/bureau)</label>
                 <select value={formData.parent_id} onChange={(e) => setFormData({ ...formData, parent_id: e.target.value })} className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white">
-                  <option value="">— Aucune (agence principale) —</option>
+                  <option value="">- Aucune (agence principale) -</option>
                   {agences.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
                 </select>
               </div>

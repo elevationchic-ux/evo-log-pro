@@ -1,4 +1,4 @@
-"""124 : company_id vague 2 — chaine transport_avance + documents.
+"""124 : company_id vague 2 - chaine transport_avance + documents.
 
 Backfills par jointures sur tables deja scopees (ordre compte :
 parents avant enfants) :

@@ -88,7 +88,7 @@ def _creer_ot_preventif(
         asset_id=asset.id,
         plan_id=plan.id,
         component_id=plan.component_id,
-        titre=f"Maintenance preventive — {plan.nom}",
+        titre=f"Maintenance preventive - {plan.nom}",
         description=f"Declenche par le moteur de planification. Motif : {motif}",
         priorite=_CRITICITE_VERS_PRIORITE.get(
             (asset.criticite or plan.criticite or "").upper(), "P3"),
@@ -226,7 +226,7 @@ class MaintenancePlanificationService:
                 type_ot="preventif",
                 asset_id=asset.id,
                 plan_id=plan.id if plan else None,
-                titre=f"Graissage — {lub.point_lubrifiant} ({asset.nom})",
+                titre=f"Graissage - {lub.point_lubrifiant} ({asset.nom})",
                 description=f"Declenche par le calendrier de lubrification. {motif}. "
                             f"Type : {lub.type_lubrifiant or 'n/a'}, grade : {lub.grade or 'n/a'}, "
                             f"quantite : {lub.quantite_litre or lub.quantite_gramme or 'n/a'}.",

@@ -11,7 +11,7 @@ La vague 4 (126) a scope par erreur des tables d'infrastructure :
   casse les grants)
 
 Colonnes retirees des modeles ; drop best-effort (SQLite refuse
-DROP COLUMN sur colonne porteuse de REFERENCES — convention 014/118).
+DROP COLUMN sur colonne porteuse de REFERENCES - convention 014/118).
 """
 from alembic import op
 import sqlalchemy as sa

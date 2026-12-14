@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis employe_d_deep — ne pas editer a la main.
+// Genere depuis employe_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Leave requests', listUrl: '/api/v1/portail-employe/emp-leave-requests', createUrl: '/api/v1/portail-employe/emp-leave-requests', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'collaborateur', label: 'Collaborateur', type: 'text', required: false}, {name: 'type_conge', label: 'Type conge', type: 'text', required: false}, {name: 'debut', label: 'Debut', type: 'date', required: false}, {name: 'fin', label: 'Fin', type: 'date', required: false}, {name: 'jours', label: 'Jours', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Timesheet entries', listUrl: '/api/v1/portail-employe/emp-timesheet-entries', createUrl: '/api/v1/portail-employe/emp-timesheet-entries', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'collaborateur', label: 'Collaborateur', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'heures', label: 'Heures', type: 'number', required: false}, {name: 'projet', label: 'Projet', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

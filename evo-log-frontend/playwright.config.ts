@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '*.spec.ts',
-  // next dev compile les routes à la demande — prévoir large en local
+  // next dev compile les routes à la demande - prévoir large en local
   timeout: 120 * 1000,
   expect: { timeout: 15000 },
   fullyParallel: false,

@@ -157,7 +157,7 @@ donc **toute la machinerie honnête** pour charger cette donnée, et **jamais de
 
 | Fichier | Ce qui a été fait |
 |---|---|
-| `scripts/import_tarif_cemac.py` (nouveau) | Import CLI d'un fichier **officiel** (CSV/TSV/JSON). Validation stricte : `code_hs` 6–8 chiffres, `taux_dd`/`taux_tva` numériques ∈ [0..100]. **Toute ligne douteuse est rejetée, jamais complétée par un défaut.** Upsert par `code_hs`, `--dry-run`, `--source` (référence officielle obligatoire pour écrire), `--print-template` (en-tête seule, sans faux taux). Echec bruyant si fichier absent/vide/0 ligne valide. |
+| `scripts/import_tarif_cemac.py` (nouveau) | Import CLI d'un fichier **officiel** (CSV/TSV/JSON). Validation stricte : `code_hs` 6-8 chiffres, `taux_dd`/`taux_tva` numériques ∈ [0..100]. **Toute ligne douteuse est rejetée, jamais complétée par un défaut.** Upsert par `code_hs`, `--dry-run`, `--source` (référence officielle obligatoire pour écrire), `--print-template` (en-tête seule, sans faux taux). Echec bruyant si fichier absent/vide/0 ligne valide. |
 | `app/models/transit_avance.py` (`NomenclatureCEMAC`) | + `source_reference` (provenance du taux) et `date_fin_effet` (validité) : un taux sans origine identifiable est traçable comme « saisie manuelle ». |
 | `migrations/versions/023_add_tarif_cemac_provenance.py` (nouveau) | Ajout **idempotent** (inspection colonnes) des 2 colonnes de provenance ; `downgrade` en batch mode SQLite ; n'écrit **aucune valeur**. |
 | `app/schemas/transit_avance.py` | Champs de provenance exposés en Create/Update/Response. |
@@ -796,7 +796,7 @@ c'est un chiffre invente. `None` + « non mesure » est la seule reponse honnete
 
 Annonce au §19 (« Reste ») : le reappro et la performance fournisseur etaient
 morts. L'audit exhaustif de la section restante du router a montre que **tout le
-bloc l.445–661 etait du meme tonneau**  7 endpoints, 500 garantis ou pertes
+bloc l.445-661 etait du meme tonneau**  7 endpoints, 500 garantis ou pertes
 silencieuses. Ce batch les reconstruit sur les modeles reels.
 
 ### Constat (audit)
@@ -829,7 +829,7 @@ supprimes avec commentaire pointeur, retire des re-exports.
   fusion silencieuse), comptage refuse si inventaire `termine`/`annule`.
 - Precision : `None` + « non mesuree » sans ligne (plus de faux 0 %) ; 404 si
   inventaire inconnu.
-- Evaluation fournisseur : notes 1–10 et taux 0–100 valides ; `note_globale`
+- Evaluation fournisseur : notes 1-10 et taux 0-100 valides ; `note_globale`
   calculee sur les notes fournies sinon `None` ; evaluateur = authentifie.
 - Performance : 404 si fournisseur inconnu ; periode invalide 400 ; statut reel
   `livree` ; delais calcules sur `date_livraison_reelle − date_livraison_prevue` ;
@@ -857,7 +857,7 @@ verifiee a la main, commande groupee a prix reel, refus total du prix invente).
   (`test_removal_slips`), magasin live : 14 (`test_magasin_store`).
 - `compileall app` : ✅ EXIT=0 ; `import app.main` : ✅ OK ; **`DB_CHANGED=False`**.
 - Suite complete : ❌ **48 failed / 487 passed / 240 errors**  mais **aucun
-  echec dans les fichiers de ce batch ni des batches 16–17**. Attribution prouvee,
+  echec dans les fichiers de ce batch ni des batches 16-17**. Attribution prouvee,
   pas d'alibi :
   1. worktree temoin au commit `42b7c6b` (01:12, etat batch 17 **sans** batch 18)
      rejouee a l'instant : ✅ **539 passed, 0 failed** ;

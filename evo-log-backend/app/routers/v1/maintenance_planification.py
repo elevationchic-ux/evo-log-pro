@@ -11,7 +11,7 @@ from app.models.user import User
 from app.services.maintenance_planification_service import MaintenancePlanificationService
 
 
-router = APIRouter(tags=["Maintenance — Planification préventive"])
+router = APIRouter(tags=["Maintenance - Planification préventive"])
 
 
 class EvaluationRequest(BaseModel):

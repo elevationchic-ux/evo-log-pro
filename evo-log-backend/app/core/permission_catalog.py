@@ -523,7 +523,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # L'auditeur verifie le domaine: lire les pieces a valeur (programmation,
  # marches, titres, concessions) sans pouvoir y toucher.
         "amenagement.*.read",
- # Lecture transversale du reseau d'agences (comparatif, effectifs) —
+ # Lecture transversale du reseau d'agences (comparatif, effectifs) -
  # coherent avec le mandat "lecture seule, aucune ecriture" de l'auditeur.
         "agences.*.read",
  # Lecture transverse des achats et du referentiel fournisseurs.

@@ -19,13 +19,13 @@ interface Section {
 }
 
 const nf = (v: unknown) => {
-  if (v === null || v === undefined) return '—';
+  if (v === null || v === undefined) return '-';
   const n = Number(v);
   return Number.isFinite(n) ? n.toLocaleString('fr-FR') : String(v);
 };
 const isNote = (d: Data) => typeof d.note === 'string';
 const Empty = ({ d }: { d: Data }) =>
-  isNote(d) ? <p className="text-sm text-gray-500">{String(d.note)}</p> : <p className="text-sm text-gray-400">—</p>;
+  isNote(d) ? <p className="text-sm text-gray-500">{String(d.note)}</p> : <p className="text-sm text-gray-400">-</p>;
 const Big = ({ value, label }: { value: unknown; label: string }) => (
   <>
     <p className="text-2xl font-bold">{nf(value)}</p>
@@ -38,9 +38,9 @@ const SECTIONS: Section[] = [
     nom: 'Finance & Comptabilité',
     widgets: [
       { titre: 'Trésorerie prévisionnelle', fetcher: () => metierAPI.getFinancePrevisions(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.solde_net_previsionnel_xaf} label={`XAF net — ${nf(d.risques_decouvert)} risque(s)`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.solde_net_previsionnel_xaf} label={`XAF net - ${nf(d.risques_decouvert)} risque(s)`} /> },
       { titre: 'Affacturage', fetcher: () => metierAPI.getFinanceAffacturage(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.avances_en_cours_xaf} label={`XAF en cours — ${nf(d.echus_non_rembourses)} échu(s)`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.avances_en_cours_xaf} label={`XAF en cours - ${nf(d.echus_non_rembourses)} échu(s)`} /> },
       { titre: 'Budgetaire', fetcher: () => metierAPI.getControleBudgetaire(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.depassements ?? d.total ?? 0} label="dépassements budgétaires" /> },
       { titre: 'Contre-passations', fetcher: () => metierAPI.getComptaContrePassations(),
@@ -53,9 +53,9 @@ const SECTIONS: Section[] = [
     nom: 'Paie & RH',
     widgets: [
       { titre: 'Masse salariale', fetcher: () => metierAPI.getPaieCumuls(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.masse_brute_xaf} label={`XAF brut — ${nf(d.employes)} salariés`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.masse_brute_xaf} label={`XAF brut - ${nf(d.employes)} salariés`} /> },
       { titre: 'Formation', fetcher: () => metierAPI.getRhFormation(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.taux_realisation_pct} label={`% réalisation — ${nf(Array.isArray(d.incomplets) ? d.incomplets.length : 0)} incomplet(s)`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.taux_realisation_pct} label={`% réalisation - ${nf(Array.isArray(d.incomplets) ? d.incomplets.length : 0)} incomplet(s)`} /> },
       { titre: 'Discipline', fetcher: () => metierAPI.getRhDiscipline(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.actives} label={`sanctions actives / ${nf(d.sanctions_total)}`} /> },
       { titre: 'Certifications', fetcher: () => metierAPI.getFormationCertifications(30),
@@ -72,7 +72,7 @@ const SECTIONS: Section[] = [
       { titre: 'Cuves en alerte', fetcher: () => metierAPI.getCuvesEnAlerte(20),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.cuves_en_alerte ?? d.total ?? 0} label="sous 20 %" /> },
       { titre: 'Tournees', fetcher: () => metierAPI.getTransportTournees(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.tournees_total} label={`tournées — ${nf(d.km_total)} km`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.tournees_total} label={`tournées - ${nf(d.km_total)} km`} /> },
       { titre: 'DG non conformes', fetcher: () => metierAPI.getTransportDg(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.non_conformes ?? d.total ?? 0} label="marchandises dangereuses" /> },
       { titre: 'Repos insuffisants', fetcher: () => metierAPI.getTransportRepos(),
@@ -81,7 +81,7 @@ const SECTIONS: Section[] = [
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? d.pneus ?? 0} label="sous 1,6 mm" /> },
       { titre: 'Cycle conteneur', fetcher: () => metierAPI.getConteneurCycle(0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
         render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
-      { titre: 'Coursier', fetcher: () => metierAPI.getCoursierPerformance('—').catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
+      { titre: 'Coursier', fetcher: () => metierAPI.getCoursierPerformance('-').catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
         render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
       { titre: 'Fluvial navigabilité', fetcher: () => metierAPI.getFluvialNavigabilite(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.biefs_restent ?? d.total ?? 0} label="biefs navigables" /> },
@@ -96,7 +96,7 @@ const SECTIONS: Section[] = [
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? d.declarations ?? 0} label="en attente" /> },
       { titre: 'Transit conformité', fetcher: () => metierAPI.getTransitConformite(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.taux_conformite ?? d.total ?? 0} label="taux / inspections" /> },
-      { titre: 'Corrosion pipeline', fetcher: () => metierAPI.getPipelineCorrosion('—', 0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
+      { titre: 'Corrosion pipeline', fetcher: () => metierAPI.getPipelineCorrosion('-', 0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
         render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
       { titre: 'Valorisation douanière', fetcher: () => metierAPI.getDouaneValorisation(0).catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
         render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
@@ -113,7 +113,7 @@ const SECTIONS: Section[] = [
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.expirees ?? d.total ?? 0} label="expirées" /> },
       { titre: 'Quasi-accidents', fetcher: () => metierAPI.getQhseQuasiAccidents(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? d.quasi ?? 0} label="enregistrés" /> },
-      { titre: 'Chambre froide', fetcher: () => metierAPI.getFroidBilan('—').catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
+      { titre: 'Chambre froide', fetcher: () => metierAPI.getFroidBilan('-').catch(() => ({ data: { note: 'Voir /metier/calculs' } })),
         render: () => <Link href="/metier/calculs" className="text-sm text-blue-600 hover:underline">Ouvrir l'analyse →</Link> },
     ],
   },
@@ -121,9 +121,9 @@ const SECTIONS: Section[] = [
     nom: 'Commercial & Clients',
     widgets: [
       { titre: 'Chiffre d’affaires', fetcher: () => metierAPI.getRentabilite(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.ca_ttc_xaf} label={`XAF TTC — ${nf(d.factures_total)} factures`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.ca_ttc_xaf} label={`XAF TTC - ${nf(d.factures_total)} factures`} /> },
       { titre: 'Rentabilité missions', fetcher: () => metierAPI.getRentabiliteMissions(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.marge_totale_xaf} label={`XAF marge — ${nf(d.missions_total)} missions`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.marge_totale_xaf} label={`XAF marge - ${nf(d.missions_total)} missions`} /> },
       { titre: 'Pipeline commercial', fetcher: () => metierAPI.getCommercialPipeline(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={(d.pipeline as Data)?.total ?? 0} label="opportunités" /> },
       { titre: 'Prestataires homologués', fetcher: () => metierAPI.getPrestatairesHomologues(),
@@ -146,7 +146,7 @@ const SECTIONS: Section[] = [
       { titre: 'Frais à régulariser', fetcher: () => metierAPI.getFraisAvances(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.a_regulariser ?? d.total ?? 0} label="avances" /> },
       { titre: 'TVA récupérable', fetcher: () => metierAPI.getFraisTva(),
-        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.tva_attente_xaf} label={`XAF — ${nf(d.en_attente)} en attente`} /> },
+        render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.tva_attente_xaf} label={`XAF - ${nf(d.en_attente)} en attente`} /> },
       { titre: 'Scorecards', fetcher: () => metierAPI.getReportsScorecards(),
         render: (d) => isNote(d) ? <Empty d={d} /> : <Big value={d.total ?? Object.keys(d).length} label="par pôle" /> },
       { titre: 'Accréditations', fetcher: () => metierAPI.getAccreditations(),
@@ -196,7 +196,7 @@ export default function MetierPage() {
         <div>
           <h1 className="text-2xl font-bold">Pilotage métier</h1>
           <p className="text-sm text-gray-500">
-            {SECTIONS.reduce((n, s) => n + s.widgets.length, 0)} indicateurs — données réelles uniquement.
+            {SECTIONS.reduce((n, s) => n + s.widgets.length, 0)} indicateurs - données réelles uniquement.
           </p>
         </div>
         <div className="flex items-center gap-3">

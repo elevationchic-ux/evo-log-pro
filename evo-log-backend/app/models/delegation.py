@@ -1,4 +1,4 @@
-"""Delegations / suppleance — modeles.
+"""Delegations / suppleance - modeles.
 
 Une ``Delegation`` autorise un utilisateur (``suppleant``) a exercer, pendant
 une periode donnee, les permissions du ``titulaire`` absent. Le moteur est

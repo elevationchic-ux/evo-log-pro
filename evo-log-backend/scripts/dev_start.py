@@ -27,7 +27,7 @@ def run_seed() -> bool:
     print("-> Seed des donnees de test (peut prendre quelques minutes)...")
     r = subprocess.run([PY, os.path.join(BACKEND_DIR, "scripts", "seed_data.py")], cwd=BACKEND_DIR)
     if r.returncode != 0:
-        print("!! Seed en echec — demarrage sans reseed.")
+        print("!! Seed en echec - demarrage sans reseed.")
         return False
     print("-> Seed OK")
     return True

@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis departement_d5_deep — ne pas editer a la main.
+// Genere depuis departement_d5_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Objectives', listUrl: '/api/v1/departement/dep-objectives', createUrl: '/api/v1/departement/dep-objectives', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'libelle', label: 'Libelle', type: 'text', required: false}, {name: 'indicateur', label: 'Indicateur', type: 'text', required: false}, {name: 'cible', label: 'Cible', type: 'number', required: false}, {name: 'realise', label: 'Realise', type: 'number', required: false}, {name: 'trimestre', label: 'Trimestre', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Service meetings', listUrl: '/api/v1/departement/dep-service-meetings', createUrl: '/api/v1/departement/dep-service-meetings', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'objet', label: 'Objet', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'participants', label: 'Participants', type: 'number', required: false}, {name: 'compte_rendu', label: 'Compte rendu', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

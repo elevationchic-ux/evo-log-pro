@@ -287,7 +287,7 @@ export default function ClientPortalHome() {
                             planifiee: 'PROGRAMMÉE',
                             en_retard: 'EN RETARD',
                             annulee: 'ANNULÉE',
-                          }[m.statut as string] || m.statut || '—'}
+                          }[m.statut as string] || m.statut || '-'}
                         </span>
                       </td>
                     </tr>
@@ -327,7 +327,7 @@ export default function ClientPortalHome() {
                             retard: 'EN RETARD',
                             annulee: 'ANNULÉE',
                             brouillon: 'BROUILLON',
-                          }[inv.statut as string] || inv.statut || '—'}
+                          }[inv.statut as string] || inv.statut || '-'}
                         </span>
                       </td>
                     </tr>

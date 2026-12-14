@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { transportAPI } from '@/lib/api-client';
 import { ModuleLayout } from '@/components/layout/ModuleLayout';
 import { Calendar, Filter, GripVertical, Map, MapPin, Search, TrendingUp, Truck, Printer } from 'lucide-react';
@@ -10,8 +11,10 @@ import { fr } from 'date-fns/locale';
 import type { MissionResponse } from '@/types/transport';
 
 export default function PlanningPage() {
+  const router = useRouter();
   const [missions, setMissions] = useState<MissionResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   
  // KPI Stats
   const [stats, setStats] = useState({
@@ -50,8 +53,15 @@ export default function PlanningPage() {
     }
   };
 
+  const filteredMissions = missions.filter(m => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return [m.reference, m.type_mission, m.point_depart, m.point_arrivee]
+      .filter(Boolean).some(v => String(v).toLowerCase().includes(q));
+  });
+
   const renderKanbanColumn = (title: string, color: string, filterStatuses: string[]) => {
-    const colMissions = missions.filter(m => filterStatuses.includes(m.statut));
+    const colMissions = filteredMissions.filter(m => filterStatuses.includes(m.statut));
     
     return (
       <div className="flex-1 min-w-[320px] max-w-sm bg-slate-800/50 rounded-2xl border border-slate-700 p-4 flex flex-col max-h-[800px]">
@@ -155,13 +165,18 @@ export default function PlanningPage() {
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input 
-                    type="text" 
-                    placeholder="Rechercher un OT..." 
+                  <input
+                    type="text"
+                    placeholder="Rechercher une mission..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-9 pr-4 py-2 border border-slate-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                 </div>
-                <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm">
+                <button
+                  onClick={() => router.push('/transport/control')}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm"
+                >
                   Planifier / Dispatcher
                 </button>
               </div>

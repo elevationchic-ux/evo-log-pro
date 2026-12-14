@@ -6,11 +6,8 @@ import {
   Building2,
   Plus,
   Search,
-  Filter,
-  MoreVertical,
   CheckCircle2,
   XCircle,
-  Edit,
   ShieldCheck,
   Users,
   Database,
@@ -47,7 +44,7 @@ export default function CompaniesPage() {
     setMounted(true)
   }, [])
 
-  const { data: companies, isLoading } = useQuery({
+  const { data: companies, isLoading, refetch } = useQuery({
     queryKey: ['companies'],
     queryFn: async () => {
       const res = await tenantAPI.getCompanies()
@@ -112,6 +109,13 @@ export default function CompaniesPage() {
 
   const activeCompanies = companies?.filter((c: any) => c.is_active) || []
   const trialCompanies = companies?.filter((c: any) => !c.is_verified) || []
+  const q = searchQuery.trim().toLowerCase()
+  const filteredCompanies = q
+    ? (companies || []).filter((c: any) =>
+        [c.nom, c.code, c.legal_form, c.email, c.ville]
+          .filter(Boolean)
+          .some((v: any) => String(v).toLowerCase().includes(q)))
+    : companies
 
   return (
     <div className="p-6 space-y-6">
@@ -190,11 +194,10 @@ export default function CompaniesPage() {
                   className="pl-10 pr-4 py-2 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
-              <button className="flex items-center gap-2 px-3 py-2 border border-slate-600 rounded-lg hover:bg-slate-800">
-                <Filter className="w-4 h-4" />
-                Filtrer
-              </button>
-              <button className="flex items-center gap-2 px-3 py-2 border border-slate-600 rounded-lg hover:bg-slate-800">
+              <button
+                onClick={() => refetch()}
+                className="flex items-center gap-2 px-3 py-2 border border-slate-600 rounded-lg hover:bg-slate-800"
+              >
                 <RefreshCw className="w-4 h-4" />
                 Actualiser
               </button>
@@ -202,7 +205,7 @@ export default function CompaniesPage() {
           </div>
         </div>
         <div className="divide-y divide-slate-800">
-          {companies?.map((company: any) => (
+          {filteredCompanies?.map((company: any) => (
             <div key={company.id} className="p-6 hover:bg-slate-800">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -258,12 +261,6 @@ export default function CompaniesPage() {
                       }`}
                     >
                       {company.is_active ? 'Suspendre' : 'Activer'}
-                    </button>
-                    <button className="px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800">
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button className="px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800">
-                      <MoreVertical className="w-4 h-4" />
                     </button>
                   </div>
                 </div>

@@ -175,7 +175,7 @@ async def get_agency_detail(
     """Détail d'une agence avec la liste de ses collaborateurs.
 
     La liste nominative des collaborateurs est reservee aux détenteurs de
-    ``agences.comptes.read`` — coherent avec le routeur /agences."""
+    ``agences.comptes.read`` - coherent avec le routeur /agences."""
     from app.core.permissions import can
 
     agency = db.query(Agency).filter(Agency.id == id).first()

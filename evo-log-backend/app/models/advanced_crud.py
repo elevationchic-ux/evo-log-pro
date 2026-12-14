@@ -208,7 +208,7 @@ class AIChatMessage(Base):
 
     L'historique n'est plus en memoire volatile : chaque tourme (question, et
     reponse quand un LLM a repondu) est enregistre. Aucune reponse n'est inventee
-    — quand aucun LLM n'est configure, reponse_generee reste NULL."""
+    - quand aucun LLM n'est configure, reponse_generee reste NULL."""
     __tablename__ = "ai_chat_messages"
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
 

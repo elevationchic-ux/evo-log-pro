@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis admin_deep — ne pas editer a la main.
+// Genere depuis admin_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Feature flags', listUrl: '/api/v1/admin-saas/feature-flags', createUrl: '/api/v1/admin-saas/feature-flags', fields: [{name: 'code_flag', label: 'Code flag', type: 'text', required: true}, {name: 'description', label: 'Description', type: 'text', required: false}, {name: 'actif', label: 'Actif', type: 'bool', required: false}, {name: 'tenants_concernes', label: 'Tenants concernes', type: 'text', required: false}, {name: 'date_debut_rollout', label: 'Date debut rollout', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Quotas', listUrl: '/api/v1/admin-saas/api-quotas', createUrl: '/api/v1/admin-saas/api-quotas', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'tenant_id', label: 'Tenant id', type: 'number', required: false}, {name: 'api_group', label: 'Api group', type: 'text', required: false}, {name: 'limite_minute', label: 'Limite minute', type: 'number', required: false}, {name: 'limite_jour', label: 'Limite jour', type: 'number', required: false}, {name: 'consommation_actuelle', label: 'Consommation actuelle', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

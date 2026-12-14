@@ -108,7 +108,7 @@ def optimiser_tournee(
 
     Aucun moteur de routage n'est branché : l'endpoint vérifie la tournée,
     recompte ses arrêts réels et renvoie l'état courant (pas de statut
-    'optimise' fictif — l'enum StatutTournée n'en prévoit pas).
+    'optimise' fictif - l'enum StatutTournée n'en prévoit pas).
     """
     from app.models.transport_avance import Tournée, Livraison
     tournee = _get_or_404(db, Tournée, tournee_id, "Tournée")
@@ -144,7 +144,7 @@ def completer_tournee(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("transport.dispatch.modify"))
 ):
-    """Complete tour — recalcule livraisons effectuées et performance réelle"""
+    """Complete tour - recalcule livraisons effectuées et performance réelle"""
     from app.models.transport_avance import Tournée, Livraison, StatutTournée
     tournee = _get_or_404(db, Tournée, tournee_id, "Tournée")
     effectuees = db.query(func.count(Livraison.id)).filter(
@@ -244,7 +244,7 @@ def enregistrer_plein_carburant(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("transport.dispatch.create"))
 ):
-    """Record fuel fill-up — persisté dans fleet_carburant_records (parc)
+    """Record fuel fill-up - persisté dans fleet_carburant_records (parc)
     et consommation calculée si l'index précédent est connu."""
     from app.models.parc import CarburantRecord, Vehicule
 
@@ -323,7 +323,7 @@ def enregistrer_temps_conduite(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("transport.dispatch.create"))
 ):
-    """Record driving period (minutes) — conformité légale 9 h/j calculée"""
+    """Record driving period (minutes) - conformité légale 9 h/j calculée"""
     from app.models.transport_avance import TempsConduite
     conformite = temps.temps_conduite <= LIMITE_CONDUITE_MINUTES
     t = TempsConduite(
@@ -988,7 +988,7 @@ def calculer_variance_carburant(
     litres_total = sum(float(r.litres or 0) for r in records)
     km_total = float(records[-1].kilometrage) - float(records[0].kilometrage)
     if km_total <= 0:
-        return {"vehicule_id": vehicule_id, "note": "Index kilométrique non croissant — mesure impossible"}
+        return {"vehicule_id": vehicule_id, "note": "Index kilométrique non croissant - mesure impossible"}
 
     conso_reelle = round((litres_total / km_total) * 100, 2)
     conso_theorique = float(vehicule.consommation_moyenne) if vehicule.consommation_moyenne else None

@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis coldchain_e_deep — ne pas editer a la main.
+// Genere depuis coldchain_e_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Temperature logs', listUrl: '/api/v1/chaine-froid/cold2-temperature-logs', createUrl: '/api/v1/chaine-froid/cold2-temperature-logs', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'unite', label: 'Unite', type: 'text', required: false}, {name: 'temperature', label: 'Temperature', type: 'number', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Cold excursion events', listUrl: '/api/v1/chaine-froid/cold2-cold-excursion-events', createUrl: '/api/v1/chaine-froid/cold2-cold-excursion-events', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'cargaison', label: 'Cargaison', type: 'text', required: false}, {name: 'temperature_max', label: 'Temperature max', type: 'number', required: false}, {name: 'duree_min', label: 'Duree min', type: 'number', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

@@ -134,7 +134,11 @@ export default function DriversListPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-500/10 rounded-lg transition-colors" title="Voir profil">
+                      <button
+                        onClick={() => router.push(`/transport/drivers/${chauffeur.id}`)}
+                        className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-500/10 rounded-lg transition-colors"
+                        title="Voir profil"
+                      >
                         <FileText className="w-5 h-5" />
                       </button>
                     </td>

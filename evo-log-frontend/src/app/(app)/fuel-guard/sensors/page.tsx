@@ -45,7 +45,7 @@ export default function FuelSensorsPage() {
         niveau_actuel_litres: Number(form.niveau_actuel_litres),
         derniere_station: form.derniere_station || undefined,
       });
-      setMsg('Lecture enregistrée — variation calculée vs dernière lecture.');
+      setMsg('Lecture enregistrée - variation calculée vs dernière lecture.');
       setForm({ immatriculation_camion: '', niveau_actuel_litres: '', derniere_station: '' });
       load();
     } catch (err: unknown) {
@@ -59,7 +59,7 @@ export default function FuelSensorsPage() {
         <div>
           <Link href="/fuel-guard" className="text-sm text-gray-400 hover:text-gray-600">← FuelGuard</Link>
           <h1 className="text-2xl font-bold mt-1">Capteurs cuves carburant</h1>
-          <p className="text-sm text-gray-500">Lectures manuelles — aucune alerte de vol automatique (baisse ≠ vol certain).</p>
+          <p className="text-sm text-gray-500">Lectures manuelles - aucune alerte de vol automatique (baisse ≠ vol certain).</p>
         </div>
         <button onClick={load} className="flex items-center gap-2 px-3 py-2 text-sm border rounded-lg hover:bg-gray-50">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Actualiser
@@ -114,10 +114,10 @@ export default function FuelSensorsPage() {
                       <span className={p < 20 ? 'text-red-600 font-semibold' : p < 40 ? 'text-amber-600' : 'text-green-700'}>
                         {p} %
                       </span>
-                    ) : '—'}
+                    ) : '-'}
                   </td>
-                  <td className="px-4 py-2">{s.derniere_station ?? '—'}</td>
-                  <td className="px-4 py-2 text-gray-500">{s.updated_at ? new Date(s.updated_at).toLocaleString('fr-FR') : '—'}</td>
+                  <td className="px-4 py-2">{s.derniere_station ?? '-'}</td>
+                  <td className="px-4 py-2 text-gray-500">{s.updated_at ? new Date(s.updated_at).toLocaleString('fr-FR') : '-'}</td>
                 </tr>
               );
             })}

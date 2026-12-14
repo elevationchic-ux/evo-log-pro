@@ -3,7 +3,7 @@
 Regle SYSCOHADA : une surperte de stock (ecart positif) debite le compte
 de stock et credite la variation de stocks (6031) ; une depere fait
 l'inverse. L'ecriture est creee `valide`, equilibree, avec lignes journal
-et grand livre — idempotente par inventaire (cle INV-ECART-{id}).
+et grand livre - idempotente par inventaire (cle INV-ECART-{id}).
 
 Les comptes sont passes explicitement par le comptable : le systeme ne
 devine jamais la nature comptable d'un ecart."""

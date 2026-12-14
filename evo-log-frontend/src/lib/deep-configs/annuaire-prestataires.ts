@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis annuaire_d_deep — ne pas editer a la main.
+// Genere depuis annuaire_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Provider profiles', listUrl: '/api/v1/annuaire-prestataires/prov-provider-profiles', createUrl: '/api/v1/annuaire-prestataires/prov-provider-profiles', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'raison_sociale', label: 'Raison sociale', type: 'text', required: false}, {name: 'type_prestation', label: 'Type prestation', type: 'text', required: false}, {name: 'zone', label: 'Zone', type: 'text', required: false}, {name: 'contact', label: 'Contact', type: 'text', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Provider categories', listUrl: '/api/v1/annuaire-prestataires/prov-provider-categories', createUrl: '/api/v1/annuaire-prestataires/prov-provider-categories', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'libelle', label: 'Libelle', type: 'text', required: false}, {name: 'exigence_documentaire', label: 'Exigence documentaire', type: 'bool', required: false}, {name: 'nb_prestataires', label: 'Nb prestataires', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

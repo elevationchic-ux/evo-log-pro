@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { Download, RefreshCw, TrendingUp, DollarSign, Package, AlertCircle } from 'lucide-react'
 import apiClient from '../../../../lib/api-client'
@@ -14,6 +14,7 @@ export default function B2BReportingPage() {
   const [reportType, setReportType] = useState('activite')
   const { user } = useAuth()
   const companyId = user?.companyId ?? null
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     setMounted(true)
@@ -29,6 +30,21 @@ export default function B2BReportingPage() {
     enabled: mounted && companyId !== null,
   })
 
+  const exportCsv = () => {
+    if (!report?.kpis) return
+    const k = report.kpis
+    const header = "Indicateur;Valeur\n"
+    const rows = Object.entries(k)
+      .map(([key, value]: [string, any]) => `"${key}";"${value ?? ''}"`)
+      .join("\n")
+    const blob = new Blob(["﻿" + header + rows], { type: "text/csv;charset=utf-8" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `rapport-${reportType}-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
   if (!mounted) return null
 
   return (
@@ -39,11 +55,18 @@ export default function B2BReportingPage() {
           <p className="text-slate-400 mt-1">Rapports personnalisés pour votre entreprise</p>
         </div>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-800">
+          <button
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['b2b-report', companyId, reportType] })}
+            className="flex items-center gap-2 px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-800"
+          >
             <RefreshCw className="w-4 h-4" />
             Actualiser
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <button
+            onClick={exportCsv}
+            disabled={!report}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          >
             <Download className="w-4 h-4" />
             Exporter
           </button>

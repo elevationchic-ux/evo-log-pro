@@ -110,7 +110,7 @@ def record_weighbridge_ticket(payload: WeighbridgeTicketSchema, context: TenantC
     }
 
 
-# ─── N31: Cold Chain — mesures saisies + alertes DERIVEES ───
+# ─── N31: Cold Chain - mesures saisies + alertes DERIVEES ───
 class TemperatureReadingSchema(BaseModel):
     container_ref: str = Field(..., example="TCLU1234567")
     zone: Optional[str] = Field(None, example="Chambre froide 2")
@@ -173,7 +173,7 @@ def get_cold_chain_alerts(
     }
 
 
-# ─── N32: Hazmat — lecture reellement indexee (plus de constante) ───
+# ─── N32: Hazmat - lecture reellement indexee (plus de constante) ───
 @router.get("/hazmat-fds/{article_code}", dependencies=[Depends(require_module_access("qhse"))])
 def get_hazmat_safety_data_sheet(article_code: str, db: Session = Depends(get_db)):
     """FDS matieres dangereuses lue dans la table marchandises_dangereuses, indexee

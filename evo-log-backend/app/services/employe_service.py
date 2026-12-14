@@ -1,5 +1,5 @@
 """Service metier employe : suivi des conges (jours consommes par
-collaborateur/type, solde vs droit fourni par parametre — jamais
+collaborateur/type, solde vs droit fourni par parametre - jamais
 invente) et temps par projet depuis les pointages. Aucune donnee
 inventee."""
 from datetime import date

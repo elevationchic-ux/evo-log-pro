@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ModuleLayout } from '@/components/layout/ModuleLayout';
 import { Badge, CalendarDays, FileText, UserCircle, Briefcase, Plus, Send } from 'lucide-react';
-import { rhAPI } from '@/lib/api-client';
+import { rhAPI, portailRHAPI } from '@/lib/api-client';
 import { toast } from 'sonner';
 
 export default function MonEspaceRHPage() {
@@ -13,6 +13,29 @@ export default function MonEspaceRHPage() {
   const [loading, setLoading] = useState(true);
   const [showCongeModal, setShowCongeModal] = useState(false);
   const [congeData, setCongeData] = useState({ type_conge: 'ANNUEL', date_debut: '', date_fin: '', motif: '' });
+  const [telechargementEnCours, setTelechargementEnCours] = useState('');
+
+  const telechargerBulletin = async (p: any) => {
+    const cle = `paie-${p.id}`;
+    setTelechargementEnCours(cle);
+    try {
+      const res = await portailRHAPI.telechargerBulletin(p.id);
+      const rawType = res?.headers?.['content-type'];
+      const type = typeof rawType === 'string' && rawType ? rawType : 'application/octet-stream';
+      const url = URL.createObjectURL(new Blob([res.data], { type }));
+      const lien = document.createElement('a');
+      lien.href = url;
+      lien.download = `bulletin-${p.reference || p.id}.html`;
+      document.body.appendChild(lien);
+      lien.click();
+      lien.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Bulletin indisponible pour cette période");
+    } finally {
+      setTelechargementEnCours('');
+    }
+  };
 
   useEffect(() => {
     loadProfileAndData();
@@ -114,7 +137,13 @@ export default function MonEspaceRHPage() {
                       <p className="font-bold text-slate-300">Période : {p.periode}</p>
                       <p className="text-sm text-slate-500">Net à payer : {Number(p.net_a_payer).toLocaleString()} FCFA</p>
                     </div>
-                    <button className="text-teal-600 font-bold hover:underline text-sm">Visualiser</button>
+                    <button
+                      onClick={() => telechargerBulletin(p)}
+                      disabled={telechargementEnCours === `paie-${p.id}`}
+                      className="text-teal-600 font-bold hover:underline text-sm disabled:opacity-50"
+                    >
+                      {telechargementEnCours === `paie-${p.id}` ? '…' : 'Visualiser'}
+                    </button>
                   </div>
                 ))
               )}

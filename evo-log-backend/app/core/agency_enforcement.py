@@ -14,13 +14,13 @@ Mirror of ``app.core.tenant_enforcement`` for the agency dimension:
 Why ``OR agency_id IS NULL``
 ----------------------------
 Rows created before agency scoping (or deliberately company-wide) carry
-``agency_id = NULL``. They stay visible to every agency — NULL means
+``agency_id = NULL``. They stay visible to every agency - NULL means
 "shared / not attached", never "hidden". New writes made while an agency is
 active are stamped automatically, so data progressively becomes agency-owned.
 
 Exclusions
 ----------
-* ``User`` — ``agency_id`` is an assignment (home agency), not business data;
+* ``User`` - ``agency_id`` is an assignment (home agency), not business data;
   filtering it would break authentication when the user switches agency.
 * ``Agency`` itself has no ``agency_id`` column (no-op anyway).
 * Everything else without the column is untouched.
@@ -82,7 +82,7 @@ def reset_agency_class_cache() -> None:
 
 
 def _agency_predicate(cls, agency_id):
-    """(agency_id == courant) OR (agency_id IS NULL) — NULL = partage."""
+    """(agency_id == courant) OR (agency_id IS NULL) - NULL = partage."""
     return or_(cls.agency_id == agency_id, cls.agency_id.is_(None))
 
 

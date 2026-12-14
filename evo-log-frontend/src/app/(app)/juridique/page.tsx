@@ -240,7 +240,7 @@ export default function JuridiquePage() {
           <ul className="space-y-2">
             {echeances.map(e => (
               <li key={e.contrat_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900/60 px-3 py-2 text-sm">
-                <span className="font-medium text-slate-200">{e.reference} — {e.objet}</span>
+                <span className="font-medium text-slate-200">{e.reference} - {e.objet}</span>
                 <span className="text-slate-400">{e.jours_restants !== undefined ? `${e.jours_restants} j restants` : ''}</span>
                 <span className="text-amber-300/90">{e.motif}</span>
               </li>
@@ -273,9 +273,9 @@ export default function JuridiquePage() {
                 <td className="px-4 py-3 font-mono text-xs text-amber-300">{c.reference}</td>
                 <td className="px-4 py-3 capitalize text-slate-300">{c.type_contrat}</td>
                 <td className="max-w-[240px] truncate px-4 py-3 text-slate-200">{c.objet}</td>
-                <td className="px-4 py-3 text-slate-400">{c.partie_adverse || '—'}</td>
-                <td className="px-4 py-3 text-right text-slate-300">{c.montant != null ? `${Number(c.montant).toLocaleString('fr-FR')} ${c.devise}` : '—'}</td>
-                <td className="px-4 py-3 text-slate-400">{c.date_fin || '—'}</td>
+                <td className="px-4 py-3 text-slate-400">{c.partie_adverse || '-'}</td>
+                <td className="px-4 py-3 text-right text-slate-300">{c.montant != null ? `${Number(c.montant).toLocaleString('fr-FR')} ${c.devise}` : '-'}</td>
+                <td className="px-4 py-3 text-slate-400">{c.date_fin || '-'}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full border px-2 py-0.5 text-xs ${STATUTS[c.statut] || 'border-slate-600 text-slate-400'}`}>{c.statut}</span>
                 </td>
@@ -306,8 +306,8 @@ export default function JuridiquePage() {
                 </div>
                 <div><label className={label}>Contrat lié (ID, optionnel)</label>
                   <select className={input} value={formContentieux.contrat_id} onChange={e => setFormContentieux({ ...formContentieux, contrat_id: e.target.value })}>
-                    <option value="">— Aucun —</option>
-                    {contrats.map(c => <option key={c.id} value={c.id}>{c.reference} — {c.objet}</option>)}
+                    <option value="">- Aucun -</option>
+                    {contrats.map(c => <option key={c.id} value={c.id}>{c.reference} - {c.objet}</option>)}
                   </select>
                 </div>
                 <div className="md:col-span-2"><label className={label}>Description *</label><input required className={input} value={formContentieux.description} onChange={e => setFormContentieux({ ...formContentieux, description: e.target.value })} /></div>
@@ -343,8 +343,8 @@ export default function JuridiquePage() {
                     <td className="px-4 py-3 font-mono text-xs text-amber-300">{c.reference}</td>
                     <td className="px-4 py-3 capitalize text-slate-300">{c.type_contentieux.replace(/_/g, ' ')}</td>
                     <td className="max-w-[220px] truncate px-4 py-3 text-slate-200">{c.description}</td>
-                    <td className="px-4 py-3 text-right text-slate-300">{c.montant_reclame != null ? `${Number(c.montant_reclame).toLocaleString('fr-FR')} XAF` : '—'}</td>
-                    <td className="px-4 py-3 text-right text-emerald-400">{c.montant_obtenu != null ? `${Number(c.montant_obtenu).toLocaleString('fr-FR')} XAF` : '—'}</td>
+                    <td className="px-4 py-3 text-right text-slate-300">{c.montant_reclame != null ? `${Number(c.montant_reclame).toLocaleString('fr-FR')} XAF` : '-'}</td>
+                    <td className="px-4 py-3 text-right text-emerald-400">{c.montant_obtenu != null ? `${Number(c.montant_obtenu).toLocaleString('fr-FR')} XAF` : '-'}</td>
                     <td className="px-4 py-3 text-slate-400">{c.date_declaration}</td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full border px-2 py-0.5 text-xs ${STATUTS_CONTENTIEUX[c.statut] || 'border-slate-600 text-slate-400'}`}>{c.statut.replace(/_/g, ' ')}</span>

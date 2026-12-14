@@ -1,7 +1,7 @@
 """Service metier coursier/express : controle des engagements SLA de
 livraison (delai contractuel vs livraison reelle) et mesure du taux
 d'engagement. Les penalites ne sont appliquees que si le SLA les
-definit explicitement — jamais inventees."""
+definit explicitement - jamais inventees."""
 from datetime import datetime
 from decimal import Decimal
 from typing import Dict, Any

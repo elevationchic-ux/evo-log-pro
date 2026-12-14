@@ -107,7 +107,7 @@ export default function LiasseFiscalePage() {
             {loading ? (
               <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">Chargement…</td></tr>
             ) : liasses.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">Aucune liasse — générez-la après avoir saisi les déclarations TVA/IS.</td></tr>
+              <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">Aucune liasse - générez-la après avoir saisi les déclarations TVA/IS.</td></tr>
             ) : liasses.map(l => (
               <tr key={l.id} className="hover:bg-slate-900/50">
                 <td className="px-4 py-3 font-bold text-slate-200">{l.annee}</td>

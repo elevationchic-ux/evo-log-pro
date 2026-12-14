@@ -2738,8 +2738,8 @@ export function getFilteredNavigationForUser(
  // La clé de navigation « port-operations » couvre deux modules de
  // permissions : « port » (quai, gate pass, tally, pesee) et « acconage »
  // (navire, escale, conteneur, dockers). Sans ce mapping, un gardien de
- // la guérite ou un manutentionnaire — porteurs de codes port.*/acconage.*
- // — n'auraient aucun module visible bien que leurs droits soient réels.
+ // la guérite ou un manutentionnaire - porteurs de codes port.*/acconage.*
+ // - n'auraient aucun module visible bien que leurs droits soient réels.
     'port-operations': ['port', 'acconage'],
   };
   const hasGranularAccessTo = (moduleKey: string): boolean => {
@@ -2801,7 +2801,7 @@ export function getFilteredNavigationForUser(
       moduleConfig.key === 'portail-qhse' ||
  // Pilotage transversal : visible pour tout collaborateur connecté ;
  // chaque endpoint /metier et /<domaine>/donnees reste protégé par ses
- // permissions backend (403 si non autorisé) — pas de donnée exposée.
+ // permissions backend (403 si non autorisé) - pas de donnée exposée.
       moduleConfig.key === 'pilotage';
 
     const isModuleAllowed =

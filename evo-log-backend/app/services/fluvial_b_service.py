@@ -1,6 +1,6 @@
 """Service metier fluvial avance : navigabilite des biefs (cote d'eau
 vs seuil de restriction) et verification de convoi (masse/longueur
-vs limites section, parametres fournis — jamais supposes)."""
+vs limites section, parametres fournis - jamais supposes)."""
 from typing import Dict, Any
 
 from sqlalchemy.orm import Session

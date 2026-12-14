@@ -1451,7 +1451,7 @@ class ClotureService:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# FISCALITÉ CEMAC – TVA, IS, DIPE
+# FISCALITÉ CEMAC - TVA, IS, DIPE
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TVAService:
@@ -1464,7 +1464,7 @@ class TVAService:
         Agrège le Grand Livre par préfixe de compte SYSCOHADA :
           - 443x → TVA collectée (somme crédit)
           - 445x → TVA déductible (somme débit)
-          - 70x  → CA imposable HT (crédit – débit)
+          - 70x  → CA imposable HT (crédit - débit)
         Retourne 0 honnête si aucune écriture n'existe.
         """
         annee, mois = periode.split("-")
@@ -1665,7 +1665,7 @@ class ImmobilisationService:
         L'actif fournit l'identite (tag, nom, date de mise en service, cout
         d'acquisition, duree de vie) ; les comptes SYSCOHADA restent a la
         decision du comptable. Une immobilisation n'est creee que si les
-        donnees comptables minimales existent — jamais de montant invente."""
+        donnees comptables minimales existent - jamais de montant invente."""
         from app.models.maintenance_deep import TechnicalAsset
 
         asset = db.query(TechnicalAsset).filter(TechnicalAsset.id == asset_id).first()

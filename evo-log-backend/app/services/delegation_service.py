@@ -1,4 +1,4 @@
-"""Delegations / suppleance — service.
+"""Delegations / suppleance - service.
 
 Regle metier : pendant la periode d'une delegation active, le suppléant
 herite des permissions du titulaire. L'heritage est additif et consulte a
@@ -8,7 +8,7 @@ verifie s'il supplée un titulaire qui le detient.
 Portee volontairement etroite : seuls les droits granulaires
 (``require_perm``) sont delegues. Les gates de rang
 (``require_min_role_level``, ``require_company_admin``...) et la
-visibilite hierarchique (``visible_user_ids``) ne le sont PAS — un
+visibilite hierarchique (``visible_user_ids``) ne le sont PAS - un
 suppléant agit avec les permissions du titulaire, pas avec son rang.
 """
 from datetime import date
@@ -60,7 +60,7 @@ def active_delegations(
 def delegated_can(db: Session, user: User, code: str) -> bool:
     """``True`` si ``user`` supplée un titulaire actif qui detient ``code``.
 
-    Appele uniquement quand ``can(user, code)`` est faux — pas de recursion
+    Appele uniquement quand ``can(user, code)`` est faux - pas de recursion
     (``can`` ne consulte jamais les delegations).
     """
     if user is None or not getattr(user, "id", None):

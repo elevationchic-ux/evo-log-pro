@@ -159,7 +159,7 @@ export default function PortailChauffeurPage() {
   };
 
  // Transition réelle: POST /missions/{id}/demarrer (le PUT {statut:'EN_ROUTE'}
- // n'existait pas — enum minuscule côté API, et le démarrage horodate aussi
+ // n'existait pas - enum minuscule côté API, et le démarrage horodate aussi
  // le kilomètre de départ côté serveur).
   const handleDemarrerMission = async (missionId: number) => {
     try {
@@ -482,7 +482,7 @@ export default function PortailChauffeurPage() {
 
           {/* Honnêteté zéro mock : aucun endpoint d'inspection n'existe côté
               serveur. Cette coche reste un aide-mémoire local, rien n'est
-              transmis ni archivé — la page ne prétend pas le contraire. */}
+              transmis ni archivé - la page ne prétend pas le contraire. */}
           <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 flex items-start gap-3 text-xs">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span className="text-amber-200">
@@ -748,7 +748,7 @@ export default function PortailChauffeurPage() {
                 type="text"
                 value={sosLieu}
                 onChange={(e) => setSosLieu(e.target.value)}
-                placeholder="Ex: PK 145 axe Douala–Edéa"
+                placeholder="Ex: PK 145 axe Douala-Edéa"
                 className="w-full px-3 py-2 rounded-xl border border-slate-600 text-xs focus:ring-2 focus:ring-rose-500 outline-none"
               />
             </div>

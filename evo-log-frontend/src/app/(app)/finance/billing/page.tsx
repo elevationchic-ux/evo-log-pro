@@ -642,8 +642,8 @@ export default function KFinanceBillingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 border-t border-outline text-sm text-on-surface-variant">
               <div>
                 {t(
-                  `${((pageSafe - 1) * PAR_PAGE) + 1}–${Math.min(pageSafe * PAR_PAGE, filtered.length)} sur ${filtered.length} facture(s)`,
-                  `${((pageSafe - 1) * PAR_PAGE) + 1}–${Math.min(pageSafe * PAR_PAGE, filtered.length)} of ${filtered.length} invoice(s)`)}
+                  `${((pageSafe - 1) * PAR_PAGE) + 1}-${Math.min(pageSafe * PAR_PAGE, filtered.length)} sur ${filtered.length} facture(s)`,
+                  `${((pageSafe - 1) * PAR_PAGE) + 1}-${Math.min(pageSafe * PAR_PAGE, filtered.length)} of ${filtered.length} invoice(s)`)}
               </div>
               <div className="flex items-center gap-1">
                 <button

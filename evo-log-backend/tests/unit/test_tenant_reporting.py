@@ -1,7 +1,7 @@
 """Tests du rapport SaaS (TenantReportingService).
 
 Régression ciblée : `par_plan` et `par_statut` étaient écrits sous forme de
-compréhensions `{cle: 1 for ...}` — chaque clé affichait donc « 1 » quelle que
+compréhensions `{cle: 1 for ...}` - chaque clé affichait donc « 1 » quelle que
 soit la volumétrie (5 entreprises sur un plan = comptées 1 fois). Ils doivent
 maintenant compter RÉELLEMENT par clé (GROUP BY SQL). Idem pour les totaux, qui
 viennent de COUNT/SUM SQL et non de la liste chargée en mémoire.

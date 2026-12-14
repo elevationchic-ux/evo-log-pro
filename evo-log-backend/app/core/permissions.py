@@ -232,7 +232,7 @@ def visible_user_ids(db: Session, user: User) -> Optional[Set[int]]:
             return forced
         # Perimetre par rang stocke (role_level) : un utilisateur eleve a
         # level 2 via un role reste visible comme subordonne tant que son
-        # rang n'est pas eleve — approximation SQL documentee.
+        # rang n'est pas eleve - approximation SQL documentee.
         q = db.query(UserModel.id).filter(UserModel.role_level >= 2)
         if user.department_id:
             q = q.filter(UserModel.department_id == user.department_id)

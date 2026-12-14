@@ -26,9 +26,9 @@ type Backup = {
   statut?: string | null;
 };
 
-const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleString('fr-FR') : '—');
+const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleString('fr-FR') : '-');
 const fmtTaille = (n?: number | null) =>
-  n === null || n === undefined ? '—' : n > 1e9 ? `${(n / 1e9).toFixed(1)} Go` : `${(n / 1e6).toFixed(1)} Mo`;
+  n === null || n === undefined ? '-' : n > 1e9 ? `${(n / 1e9).toFixed(1)} Go` : `${(n / 1e6).toFixed(1)} Mo`;
 
 export default function AdminTenantSecuritePage() {
   const [impersonations, setImpersonations] = useState<Impersonation[]>([]);
@@ -123,14 +123,14 @@ export default function AdminTenantSecuritePage() {
               {impersonations.map((i) => (
                 <tr key={i.id} className="border-t">
                   <td className="px-4 py-2 font-medium">{i.reference}</td>
-                  <td className="px-4 py-2">{i.admin ?? '—'}</td>
-                  <td className="px-4 py-2">{i.cible_tenant ?? '—'}</td>
-                  <td className="px-4 py-2">{i.motif ?? '—'}</td>
+                  <td className="px-4 py-2">{i.admin ?? '-'}</td>
+                  <td className="px-4 py-2">{i.cible_tenant ?? '-'}</td>
+                  <td className="px-4 py-2">{i.motif ?? '-'}</td>
                   <td className="px-4 py-2">{fmtDate(i.debut)}</td>
                   <td className="px-4 py-2">{fmtDate(i.fin)}</td>
                   <td className="px-4 py-2">
                     <span className={`px-2 py-0.5 rounded text-xs ${i.statut === 'terminee' ? 'bg-green-100 text-green-700' : i.statut === 'refusee' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
-                      {i.statut ?? '—'}
+                      {i.statut ?? '-'}
                     </span>
                   </td>
                 </tr>
@@ -173,13 +173,13 @@ export default function AdminTenantSecuritePage() {
               {backups.map((b) => (
                 <tr key={b.id} className="border-t">
                   <td className="px-4 py-2 font-medium">{b.reference}</td>
-                  <td className="px-4 py-2">{b.tenant ?? '—'}</td>
+                  <td className="px-4 py-2">{b.tenant ?? '-'}</td>
                   <td className="px-4 py-2">{fmtTaille(b.taille_octets)}</td>
-                  <td className="px-4 py-2">{b.frequence ?? '—'}</td>
+                  <td className="px-4 py-2">{b.frequence ?? '-'}</td>
                   <td className="px-4 py-2">{fmtDate(b.derniere_reussite)}</td>
                   <td className="px-4 py-2">
                     <span className={`px-2 py-0.5 rounded text-xs ${b.statut === 'reussie' ? 'bg-green-100 text-green-700' : b.statut === 'echouee' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
-                      {b.statut ?? '—'}
+                      {b.statut ?? '-'}
                     </span>
                   </td>
                 </tr>

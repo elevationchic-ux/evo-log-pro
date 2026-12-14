@@ -1,6 +1,6 @@
 """Routeur metier : endpoints de lecture pour les services
 metier avances (analytique, alertes, conformite). Donnees reelles
-uniquement — chaque service refuse honnetement sans donnees."""
+uniquement - chaque service refuse honnetement sans donnees."""
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, Query, Response

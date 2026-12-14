@@ -239,7 +239,7 @@ class PaieOHADAService:
 
 
  # Part patronale CNPS (Cameroun/CEMAC) : pension 4,2 % + accidents du
- # travail 1,75 % (taux standard milieu de risque — a ajuster par classe
+ # travail 1,75 % (taux standard milieu de risque - a ajuster par classe
  # d'activite selon l'arrete en vigueur). Source unique, a reverifier.
     TAUX_CNPS_PATRONAL_PENSION = 0.042
     TAUX_CNPS_PATRONAL_AT = 0.0175
@@ -288,7 +288,7 @@ class PaieOHADAService:
 
 
 class RecrutementService:
-    """Service de recrutement — persistance REELLE (offres_emploi, candidatures).
+    """Service de recrutement - persistance REELLE (offres_emploi, candidatures).
 
     Aucun identifiant invente : l'objet creé est relis en base apres commit et
     le statut renvoie l'etat reellement stocke.
@@ -375,7 +375,7 @@ class RecrutementService:
 
 
 class FormationService:
-    """Service de formation — persistance REELLE (formations, participations_formation)."""
+    """Service de formation - persistance REELLE (formations, participations_formation)."""
 
     @staticmethod
     def plan_formation_annuel(

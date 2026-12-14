@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { adminAPI, rbacAPI } from "../../../../../lib/api-client";
@@ -50,6 +51,7 @@ function timeAgo(dateStr: string) {
 }
 
 export default function UserManagementPage() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState("TOUS");
   const [filterStatut, setFilterStatut] = useState("TOUS");
@@ -169,7 +171,10 @@ export default function UserManagementPage() {
             {users.filter(u => u.statut === "ACTIF").length} utilisateurs actifs sur {users.length} comptes
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium transition-colors border border-slate-600">
+        <button
+          onClick={() => router.push('/admin/user-management/create')}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium transition-colors border border-slate-600"
+        >
           <Plus size={16} />
           Nouvel Utilisateur
         </button>
@@ -264,7 +269,7 @@ export default function UserManagementPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
-                        <button className="p-1.5 rounded-lg hover:bg-blue-500/10 text-muted-foreground hover:text-blue-400 transition-colors" title="Voir"><Eye size={14} /></button>
+                        <button onClick={() => setEditUser(user)} className="p-1.5 rounded-lg hover:bg-blue-500/10 text-muted-foreground hover:text-blue-400 transition-colors" title="Voir"><Eye size={14} /></button>
                         <button onClick={() => setEditUser(user)} className="p-1.5 rounded-lg hover:bg-amber-500/10 text-muted-foreground hover:text-amber-400 transition-colors" title="Modifier"><Edit size={14} /></button>
                         <button onClick={() => toggleStatut(user.id)} className={`p-1.5 rounded-lg transition-colors ${user.statut === "ACTIF" ? "hover:bg-red-500/10 text-muted-foreground hover:text-red-400" : "hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400"}`} title={user.statut === "ACTIF" ? "Suspendre" : "Réactiver"}>
                           {user.statut === "ACTIF" ? <UserX size={14} /> : <UserCheck size={14} />}

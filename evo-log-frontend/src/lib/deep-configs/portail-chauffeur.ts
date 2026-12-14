@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis chauffeur_c_deep — ne pas editer a la main.
+// Genere depuis chauffeur_c_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Trip sheets', listUrl: '/api/v1/portail-chauffeur/chf-trip-sheets', createUrl: '/api/v1/portail-chauffeur/chf-trip-sheets', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'mission', label: 'Mission', type: 'text', required: false}, {name: 'debut', label: 'Debut', type: 'date', required: false}, {name: 'fin', label: 'Fin', type: 'date', required: false}, {name: 'km_debut', label: 'Km debut', type: 'number', required: false}, {name: 'km_fin', label: 'Km fin', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Daily vehicle checks', listUrl: '/api/v1/portail-chauffeur/chf-daily-vehicle-checks', createUrl: '/api/v1/portail-chauffeur/chf-daily-vehicle-checks', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'vehicule', label: 'Vehicule', type: 'text', required: false}, {name: 'date_controle', label: 'Date controle', type: 'date', required: false}, {name: 'points_controles', label: 'Points controles', type: 'number', required: false}, {name: 'anomalies', label: 'Anomalies', type: 'bool', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

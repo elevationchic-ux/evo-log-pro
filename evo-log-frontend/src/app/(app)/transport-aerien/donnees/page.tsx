@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <DeepDomainPage
       titre="Transport Aerien"
-      description="Registres CRUD exposes par l'API — donnees reelles."
+      description="Registres CRUD exposes par l'API - donnees reelles."
       backHref="/referentiels"
       backLabel="Référentiels"
       resources={RESOURCES}

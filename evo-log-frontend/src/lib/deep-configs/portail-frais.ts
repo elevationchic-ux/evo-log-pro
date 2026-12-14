@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis frais_d_deep — ne pas editer a la main.
+// Genere depuis frais_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Expense reports', listUrl: '/api/v1/portail-frais/fra-expense-reports', createUrl: '/api/v1/portail-frais/fra-expense-reports', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'collaborateur', label: 'Collaborateur', type: 'text', required: false}, {name: 'periode', label: 'Periode', type: 'text', required: false}, {name: 'total', label: 'Total', type: 'number', required: false}, {name: 'nb_justificatifs', label: 'Nb justificatifs', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Expense receipts', listUrl: '/api/v1/portail-frais/fra-expense-receipts', createUrl: '/api/v1/portail-frais/fra-expense-receipts', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'note_frais', label: 'Note frais', type: 'text', required: false}, {name: 'fournisseur', label: 'Fournisseur', type: 'text', required: false}, {name: 'montant', label: 'Montant', type: 'number', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

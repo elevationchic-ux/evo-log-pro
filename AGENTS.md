@@ -1,8 +1,8 @@
-# EVO-LOG — Guide architecte
+# EVO-LOG - Guide architecte
 
 ERP logistique Cameroun/CEMAC. Backend FastAPI + frontend Next.js 14.
 Doctrine : aucune donnée fictive, isolation tenant stricte, RBAC granulaire,
-calculs depuis les données réelles — jamais de montants inventés.
+calculs depuis les données réelles - jamais de montants inventés.
 
 ## Commandes de vérification
 
@@ -21,7 +21,7 @@ npx tsc --noEmit && npx next lint && npx next build
 
 Stack locale : backend `uvicorn app.main:app --host 0.0.0.0 --port 8000`
 (SANS `--reload` : le rechargement WatchFiles se bloque pendant le
-bootstrap ~1000 tables — redémarrer le process manuellement après une
+bootstrap ~1000 tables - redémarrer le process manuellement après une
 modif backend), frontend `npm run dev` (:3000,
 `NEXT_PUBLIC_API_URL=http://localhost:8000`).
 
@@ -34,7 +34,7 @@ modif backend), frontend `npm run dev` (:3000,
 | Juridique | Droit OHADA/CEMAC | Contrats (reconduction, préavis), contentieux, échéances |
 | RH / Paie | CEMAC CNPS, IRGM | Bulletin, charges salariales/patronales, DIPE, récapitulatif annuel |
 | Magasin | FEFO/FIFO | Valorisation, allocation FEFO, inventaires tournants, écarts→écriture 603/37x |
-| Ponts | — | Actif GMAO→immobilisation, écarts inventaire→compta |
+| Ponts | - | Actif GMAO→immobilisation, écarts inventaire→compta |
 
 ## Points d'attention architecte
 
@@ -48,50 +48,50 @@ modif backend), frontend `npm run dev` (:3000,
   (login/register/refresh/2fa/forgot), webhooks (mobile-money, WhatsApp),
   `public_api/contact`, `status`, `pending_modules` (stub `pending:true`),
   `onboarding/register`, healthchecks (`collaboration`, `iot`, `telematics`).
-  Ne jamais ajouter d'endpoint sans dépendance auth — l'audit 2025 a
+  Ne jamais ajouter d'endpoint sans dépendance auth - l'audit 2025 a
   fermé ~150 endpoints exposés (tiers, transit, parc, magasin_store,
   fiscalite_cameroun, acconage, rh_avance, audit, marketplace, fleet…).
   **Stub pending_modules** : les routes non implémentées répondent
   200/202 + JSON `pending:true` + en-tête `X-Pending-Module: true`
-  (exposé en CORS) — un smoke test par code HTTP seul est insuffisant,
+  (exposé en CORS) - un smoke test par code HTTP seul est insuffisant,
   vérifier l'en-tête ou le corps `pending` (bug réel vécu : le routeur
   escalades monté sur `/escalations` au lieu de `/escalades` était
   masqué par ce stub).
-- **RBAC granulaire** : `require_perm("domaine.sous_module.action")` — le
+- **RBAC granulaire** : `require_perm("domaine.sous_module.action")` - le
   code DOIT exister dans `app/core/permission_catalog.py`
   (`iter_permission_rows()`), sinon 403 pour tout tenant seedé.
   **Dette résolue** : les 113 codes orphelins reports/dashboard/
   departments/communication ont été catalogués + grants (mig 122) ;
   les 60 codes `admin.*`/`superadmin.*` sont désormais catalogués dans le
   domaine `plateforme` (sous-modules admin/superadmin) et matérialisés en
-  table `permissions` (mig 131) — aucun grant métier, réservés au bypass
+  table `permissions` (mig 131) - aucun grant métier, réservés au bypass
   level 0/1 (admin plateforme). `admin.support_ticket.*` est un motif de
   grant wildcard (ROLE_GRANTS), pas un code requis.
   Routeurs déjà granularisés :
   acquisition, agences, audit, fiscalite_cameroun, rh_avance, maintenance(+_gmao_avance),
   acconage, frais_missions, marketplace, magasin_wms_avance, magasin_store.
 - **Tenant** : modèles avec `company_id` ; l'isolation est appliquée par
-  `tenant_enforcement` (fail-open hors contexte tenant — les services
+  `tenant_enforcement` (fail-open hors contexte tenant - les services
   doivent filtrer explicitement quand nécessaire). Filtre strict
   `company_id = :cid` : une ligne NULL devient invisible pour les tenants
   → tout ajout de `company_id` exige un backfill (migrations 123/124 =
   pattern : jointure FK + fallback mono-entreprise). **État vérifié
   (2026-12)** : au niveau ORM (`Base.metadata`), seules 10 tables
-  n'ont pas `company_id` — toutes légitimement globales :
+  n'ont pas `company_id` - toutes légitimement globales :
   `companies`, `organizations`, `permissions`, `role_permissions`,
   `user_roles`, `subscription_plans` (cœur plateforme/RBAC) et
   `retenues_source_ohada` (barème OHADA). La dette historique des
   ~180 entités est résorbée (migrations 123/124 + suivantes).
-  **Note** : `tiers`/`clients`/`fournisseurs`/`partenaires` sont scopés —
+  **Note** : `tiers`/`clients`/`fournisseurs`/`partenaires` sont scopés -
   `company_id` vit sur `tiers` et l'héritage jointé l'expose aux classes
   filles (vérifié via `mapper.columns`). La base SQLite contenait
   ~21 tables orphelines non mappées ORM (legacy : `tournees`,
-  `lignes_factures`, `maintenance_preventive`, `incidents`…) — les 16
+  `lignes_factures`, `maintenance_preventive`, `incidents`…) - les 16
   sans modèle ont été droppées (migration 128) ; les 5 de
   `app/models/reglementaire.py` (`reglementations`,
   `alertes_reglementaires`, `documents_utilisateur`,
   `procedures_operationnelles`, `faqs`) sont conservées : couche
-  service testée, non exposée en HTTP (pas de routeur dédié —
+  service testée, non exposée en HTTP (pas de routeur dédié -
   import direct par les services).
 - **Idempotence** : écritures comptables auto portent une clé unique
   (`AMORT-{id}-{periode}`, `INV-ECART-{id}`) ; rejouer = refus propre.
@@ -100,15 +100,15 @@ modif backend), frontend `npm run dev` (:3000,
   dans lifespan, `ESCALATION_SCAN_DISABLED=1` pour couper). API
   `/api/v1/escalades` + page `/escalades`. Alertes externes niveau ≥ 2
   via `ESCALATION_ALERT_WEBHOOK_URL` (POST JSON par escalade vers la
-  passerelle SMS/WhatsApp de l'exploitant — vide = canal inactif, jamais
+  passerelle SMS/WhatsApp de l'exploitant - vide = canal inactif, jamais
   de faux succès). Délégations : `app/services/delegation_service.py` +
-  `/api/v1/delegations` — le suppléant hérite des droits granulaires du
+  `/api/v1/delegations` - le suppléant hérite des droits granulaires du
   titulaire (`require_perm` repli), migration 132.
 - **Hors-ligne** : outbox IndexedDB `src/utils/offlineSync.ts` (FIFO,
   retry 3× backoff, rejeu auto au `online`) + service worker
   `public/sw.js` + indicateur header + page `/offline`. Types :
   carburant, e-POD, incident QHSE, panne, pointage. Le pointage RH
-  (`/portail-employe?tab=pointage`) passe ses données en QUERY STRING —
+  (`/portail-employe?tab=pointage`) passe ses données en QUERY STRING -
   `queuePointage` embarque la query dans `endpoint` ; un refus HTTP
   (4xx/5xx avec réponse) n'est JAMAIS mis en file (pas de doublon),
   seule l'absence de réponse réseau déclenche la file.
@@ -139,11 +139,11 @@ ruptures), magasin douane.
 
 **Profonds existants (services métier, tests partiels)** : finance
 avancée (DSO, scoring client), documents, notifications, tiers, RBAC,
-intégrations externes (SYDONIA+, APIES, BEAC — gabarits documentés).
+intégrations externes (SYDONIA+, APIES, BEAC - gabarits documentés).
 
 **Surface → services métier livrés** (chaque module modèle possède
 désormais un service `app/services/*_service.py` + tests unitaires
-`tests/unit/*` — données réelles uniquement, verdicts honnêtes) :
+`tests/unit/*` - données réelles uniquement, verdicts honnêtes) :
 cold chain, heavylift, aménagement portuaire, log3pl/SLA, port ops,
 cycle conteneur, ferroviaire, aérien, fluvial, coursier, pipeline,
 b2b, transit CEMAC, port Cameroun, B/C/D/E-séries (transport,
@@ -172,18 +172,18 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
 ## Reste à couvrir (prochains chantiers)
 
 - ~~Économie / analytique~~ : fait (`economie_service`, `rentabilite_service`,
-  `rentabilite_mission_service` — recette fret vs couts par mission)
-- ~~Paie cumuls~~ : fait (`paie_service` — cumuls annuels, méthode du taux
+  `rentabilite_mission_service` - recette fret vs couts par mission)
+- ~~Paie cumuls~~ : fait (`paie_service` - cumuls annuels, méthode du taux
   cumulé IRGM sur barème source unique `rh_avance_service`, bulletin + PDF
   WeasyPrint avec repli)
-- ~~Exposition API~~ : fait (`/api/v1/metier` — 57 endpoints
+- ~~Exposition API~~ : fait (`/api/v1/metier` - 57 endpoints
   (49 GET analytiques + 7 POST calculateurs + paramètres), permissions
   catalogue réel) + page frontend `/app/(app)/metier` couvrant tous les
   GET analytiques en 7 sections par domaine + `metierAPI` typé
 - Endpoints en écriture : déjà couverts par les routeurs CRUD dédiés
-  (`*_deep.py`, `new_k_modules.py`) — les services analytiques sont
+  (`*_deep.py`, `new_k_modules.py`) - les services analytiques sont
   volontairement read-only
-- ~~Registres deep sans écran~~ : fait — `src/lib/deep-crud.tsx` +
+- ~~Registres deep sans écran~~ : fait - `src/lib/deep-crud.tsx` +
   `src/lib/deep-configs/*.ts` (générés depuis routers `*_deep` + schémas
   Create) → **61 pages `/<domaine>/donnees`** couvrant ~579 ressources
   CRUD (liste + création + **édition/suppression** via PUT/DELETE `/{id}`,
@@ -191,12 +191,12 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
   `employe_id`/`client_id`/`fournisseur_id`/`user_id`/`tiers_id`) + index
   `/referentiels` + module nav « Pilotage & Registres » dans
   `navigationRegistry.ts`. Régénérer via `_analyse/gen_deep_pages.py`
-- ~~Préfixes API sans UI~~ : fait — page `/app/(app)/outils` couvre les 6
+- ~~Préfixes API sans UI~~ : fait - page `/app/(app)/outils` couvre les 6
   derniers préfixes (`privacy` RGPD, `e-invoicing`, `marketplace` clés API,
   `freight-exchange` offres, `digital-twin` yard-state, `gamification`
   driver-scores) + `deepAPI` ; entrée « Outils & conformité » dans le
   module nav Pilotage
-- ~~Organigramme port autonome~~ : fait — `landingRouteFor`
+- ~~Organigramme port autonome~~ : fait - `landingRouteFor`
   (`src/lib/auth.ts`) route **les 29 rôles métier** vers leur espace
   (DAF→finance, chefs de départements→dashboards domaine,
   opérationnels→portails/dashboards, JURISTE→/juridique,
@@ -206,19 +206,19 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
   /port-operations/dashboard). Rôles `JURISTE`, `SECRETAIRE`, `CHAUFFEUR`
   (migration 115) + `GARDIEN`, `AGENT_ENTRETIEN`, `SUPPORT_IT`,
   `MANUTENTIONNAIRE`, `OPERATEUR_CHARIOT` (migration 116) ajoutés à
-  `ROLE_GRANTS` — mécanisme additif/idempotent. Nav : mapping
+  `ROLE_GRANTS` - mécanisme additif/idempotent. Nav : mapping
   `port-operations`→modules `port`+`acconage` dans
   `NAV_TO_PERM_MODULE`, GARDIEN autorisé au module pour ses gate passes,
   rôles terrain ajoutés aux `requiredRoles` des sous-modules quai/gate.
   La nav reste filtrée par `modulesAllowed` + permissions granulaires.
-- ~~IA prédictive sans UX~~ : fait — `/outils` onglet « IA prédictive »
+- ~~IA prédictive sans UX~~ : fait - `/outils` onglet « IA prédictive »
   (forecast-demand, fuel-anomalies, client-risk-score) ; l'assistant
   conversationnel `/ai/assistant/chat` répond 501 → volontairement non
   exposé. Page `/transport-avance/analytique` : 13 endpoints GET
   paramétrés de `transport_avance.py` (coûts km, carburant, temps
   conduite, sous-traitants, accidents, maintenance, GPS, géofencing,
   conducteurs, KPIs) + entrée nav sous `transport-flotte`.
-- ~~Changement d'agence~~ : fait — module Agences complet.
+- ~~Changement d'agence~~ : fait - module Agences complet.
   `app/core/agency_context.py` + `agency_enforcement.py` (miroir
   `tenant_*` : contextvars + events ORM `do_orm_execute`/`before_flush`,
   fail-open hors contexte, `agency_id NULL` = donnée partagée visible
@@ -233,31 +233,31 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
   EXTENSION/BUREAU). `agency_id` ajouté sur `tiers` (hérité
   Client/Fournisseur/Partenaire), `camions`, `conducteurs`, `missions`,
   `vehicules`, `navires`, `escales`, `conteneurs`, `factures`, `tours`,
-  `livraisons` — migration 118. Frontend : `agencesAPI`, sélecteur du
+  `livraisons` - migration 118. Frontend : `agencesAPI`, sélecteur du
   header désormais branché sur le backend (avant : localStorage
   cosmétique), page `/agences` (référentiel + comparatif + effectifs +
   switch). Permissions catalogue `agences.*` : `/moi` expose
   `peut_gerer_reseau`/`peut_voir_pilotage`/`peut_voir_comptes`/
-  `peut_gerer_comptes` évalués via `can()` — les onglets sensibles sont
+  `peut_gerer_comptes` évalués via `can()` - les onglets sensibles sont
   masqués côté UI. Grants : AUDITEUR `agences.*.read`, DAF
   `agences.pilotage.read` (migration 119). Consolidation : `/admin/agencies`
   et `/admin-agency` sont des redirections vers `/agences` ; l'ancien
   routeur `admin_agency.py` (`/api/v1/admin/agencies`) reste monté pour
   compat API mais n'a plus de consommateur frontend (tenant_enforcement
   scope déjà `Agency.company_id`). Seules les tables dotées d'`agency_id`
-  sont filtrées — les modules `*_deep` restent globaux (extension
+  sont filtrées - les modules `*_deep` restent globaux (extension
   incrémentale possible). **Extension mig 133** : `agency_id` ajouté sur
   les tables transactionnelles magasin/transport prioritaires (stocks,
   mouvements_stocks, stock_alerts/returns/valuations, consignment_stocks,
   magasinb_goods_receipts/stock_counts, transportb_dispatches/pods,
   transport_atelages/pannes, parc_mouvements, frais_missions,
-  avances_missions) — 26 classes scopées agence au total. Les lignes
+  avances_missions) - 26 classes scopées agence au total. Les lignes
   existantes restent `NULL` = partagées ; les nouvelles écritures sont
   estampillées avec l'agence active.
 - Validation PostgreSQL : environnement local sans serveur PG ni Docker ;
   schéma validé par `create_all` SQLite (986 tables, 0 erreur via
   `import app.main`)
-- ~~e2e Playwright~~ : fait en local — `playwright.config.ts` (timeout
+- ~~e2e Playwright~~ : fait en local - `playwright.config.ts` (timeout
   120 s : `next dev` compile les routes à la demande) + `auth.spec.ts`
   (**7 verts** : login, erreur 401, logout, RBAC admin + magasinier +
   CLIENT_B2B → `/client-portal` via rôle `CLIENT_B2B` seedé et règle
@@ -265,12 +265,12 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
   réécrit sur l'UI réelle (**7 verts** : chaîne de domaines
   port→douane→magasin→transport→finance + pages transverses `/metier`,
   `/metier/calculs`, `/referentiels`, `/outils` + vrai appel calculateur
-  congés). Login e2e : `page.press(password, 'Enter')` + fallback clic —
+  congés). Login e2e : `page.press(password, 'Enter')` + fallback clic -
   un overlay d'intro (`fixed inset-0 z-[100]`) intercepte parfois le clic
-  submit. Backend `/auth/login` : rate-limit slowapi 10/min — lancer le
+  submit. Backend `/auth/login` : rate-limit slowapi 10/min - lancer le
   backend avec `E2E_MODE=1` (Settings) pour désactiver le limiteur pendant
   les suites e2e ; jamais en production.
   `NEXTAUTH_URL=http://localhost:3000` doit être dans `.env.local` (et le
   frontend sur le port 3000) sinon `signOut` redirige vers une URL morte.
   Commande : `node node_modules/@playwright/test/cli.js test`
-  (channel chrome système — téléchargement chromium impossible).
+  (channel chrome système - téléchargement chromium impossible).

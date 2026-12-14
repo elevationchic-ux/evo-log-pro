@@ -10,7 +10,7 @@ from app.models.user import User
 from app.services.stock_valuation_service import StockValuationService
 
 
-router = APIRouter(tags=["Magasin — Valorisation & FEFO"])
+router = APIRouter(tags=["Magasin - Valorisation & FEFO"])
 
 
 @router.get("/valorisation/{stock_id}")

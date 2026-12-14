@@ -13,7 +13,7 @@ déjà présente en base (clés étrangères), sans jamais inventer de donnée :
 Chaque module reste indépendant (son propre CRUD, son propre routeur) ; ici on
 les relie par le graphe de dépendances et par le bus d'événements. Un stade
 n'apparaît dans la réponse que si des enregistrements réellement rattachés
-existent en base — sinon le stade est simplement absent (honnêteté, zéro mock).
+existent en base - sinon le stade est simplement absent (honnêteté, zéro mock).
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -205,7 +205,7 @@ def tracer_mission(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),):
     """Relie une mission TMS à son conteneur source, son client, son connaissement
-    (Bon de Livraison document) et ses factures — via les FK réelles uniquement.
+    (Bon de Livraison document) et ses factures - via les FK réelles uniquement.
     """
     from app.models.transport import Mission
     from app.models.conteneur_cycle import ConteneurCycle

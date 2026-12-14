@@ -36,7 +36,7 @@ export default function PortailDeclarantPage() {
   const [selectedDossier, setSelectedDossier] = useState<DossierItem | null>(null);
   const [loading, setLoading] = useState(true);
 
- // Jalons physiques — simulation locale uniquement (aucun endpoint de
+ // Jalons physiques - simulation locale uniquement (aucun endpoint de
  // jalonnement ne persiste ces étapes côté serveur à ce jour).
   const [jalons, setJalons] = useState({
     depot_dum: false,
@@ -228,7 +228,7 @@ export default function PortailDeclarantPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div className="p-4 rounded-xl bg-slate-800 border border-slate-700 space-y-1.5">
                     <span className="font-bold text-slate-500 uppercase">Bureau & Régime Douanier</span>
-                    <p className="font-bold text-slate-200">Bureau entrée #{selectedDossier.bureau_entree_id || '—'}</p>
+                    <p className="font-bold text-slate-200">Bureau entrée #{selectedDossier.bureau_entree_id || '-'}</p>
                     <p className="text-slate-400">Régime : <strong>{selectedDossier.regime_douanier || 'Non enregistré'}</strong></p>
                   </div>
 
@@ -253,7 +253,7 @@ export default function PortailDeclarantPage() {
         <div className="bg-slate-900 rounded-2xl border border-slate-700 p-6 space-y-6 max-w-2xl mx-auto shadow-sm">
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
             <AlertTriangle className="w-3.5 h-3.5 inline mr-1" />
-            Simulation locale — aucun endpoint serveur ne persiste ces jalons. Les cases cochées ne sont pas enregistrées en base.
+            Simulation locale - aucun endpoint serveur ne persiste ces jalons. Les cases cochées ne sont pas enregistrées en base.
           </div>
           <div className="pb-4 border-b border-slate-700">
             <h2 className="text-lg font-bold text-slate-200 flex items-center gap-2">

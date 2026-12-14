@@ -13,11 +13,11 @@ recuperent leurs sous-modules catalogue et grants :
 Grants : DIRECTEUR_FINANCIER reports.*/dashboard.* (pilotage),
 CHEF_COMPTABLE/COMPTABLE reports.*.read, AUDITEUR lecture transverse
 des 4 domaines. Les ecritures communication restent admin/direction
-(level <= 1 bypass) — gestion des annonces et canaux.
+(level <= 1 bypass) - gestion des annonces et canaux.
 
 (admin_c_deep / admin_tenant_c_deep / superadmin_c_deep gardent leurs
 codes hors catalogue : fonctions d'administration plateforme, couvertes
-par le bypass level 0/1 — alinement catalogue differe.)
+par le bypass level 0/1 - alinement catalogue differe.)
 
 Meme mecanisme additif/idempotent que 120/121.
 """

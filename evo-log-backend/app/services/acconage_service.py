@@ -649,90 +649,146 @@ class PortAdvancedTOSService:
 
     @staticmethod
     def generate_baplie_edi(escale_id: int, db: Session) -> str:
-        """Export vessel stowage plan into certified SMDG BAPLIE 2.2 format"""
+        """Export the REAL stowage plan of an escale into EDIFACT BAPLIE segments.
+
+        L'ancienne version fabriquait un plan de cale entier (navire « MSC TOKYO
+        IV », numéros de conteneurs et cales inventés) quel que soit l'escale :
+        un document EDI présenté comme certifié SMDG sans aucune donnée réelle.
+        Le message est désormais généré depuis ``stowage_plans`` +
+        ``positions_conteneur`` + ``conteneurs`` de l'escale ; sans plan validé,
+        la réponse est un 404 honnête - jamais un plan inventé.
+        """
+        from fastapi import HTTPException
+
+        escale = db.query(Escale).filter(Escale.id == escale_id).first()
+        if not escale:
+            raise HTTPException(status_code=404, detail=f"Escale {escale_id} introuvable")
+        if not escale.navire_id:
+            raise HTTPException(
+                status_code=404,
+                detail="Cette escale n'est rattachée à aucun navire : aucun plan de cale à exporter.")
+
+        plan = (
+            db.query(StowagePlan)
+            .filter(StowagePlan.navire_id == escale.navire_id, StowagePlan.valide.is_(True))
+            .order_by(StowagePlan.date_creation.desc())
+            .first()
+        )
+        if not plan:
+            raise HTTPException(
+                status_code=404,
+                detail="Aucun plan de cale validé pour ce navire : impossible d'émettre un BAPLIE réel.")
+
+        navire = db.query(Navire).filter(Navire.id == escale.navire_id).first()
+        positions = (
+            db.query(PositionConteneur, Conteneur)
+            .join(Conteneur, Conteneur.id == PositionConteneur.conteneur_id)
+            .filter(PositionConteneur.stowage_plan_id == plan.id)
+            .all()
+        )
+
         now_str = datetime.utcnow().strftime("%y%m%d:%H%M")
         msg_ref = f"BAPLIE-{escale_id:04d}-{datetime.utcnow().strftime('%Y%m%d%H%M')}"
+        voyage = (plan.voyage_id or "").replace(" ", "_")[:35] or f"VOY-{plan.id}"
+        navire_nom = ((navire.nom if navire else None) or "NAVIRE").replace(" ", "_")[:35].upper()
+
         edi_lines = [
-            f"UNA:+.? '",
+            "UNA:+.? '",
             f"UNB+UNOC:2+EVOLOG_TOS:ZZ+PORT_DOUALA:ZZ+{now_str}+{msg_ref}++BAPLIE'",
-            f"UNH+1+BAPLIE:D:95B:UN:SMDG22'",
+            "UNH+1+BAPLIE:D:95B:UN:SMDG22'",
             f"BGM+252+{msg_ref}+9'",
             f"DTM+137:{datetime.utcnow().strftime('%Y%m%d%H%M')}:203'",
-            f"NAD+MS+EVOLOG_STEVEDORING'",
-            f"NAD+CA+MSC_MEDITERRANEAN'",
-            f"LOC+60+CMPAD:139:6+PORT OF DOUALA'",
-            f"TDT+20+VOY-2026-001+1++MSC TOKYO IV:103:ZZ++3E5829'",
- # Sample container segments
-            f"EQD+CN+MSCU7829102+42G1:102:5++2+5'",
-            f"LOC+147+030484:5:1'",
-            f"MEA+WT+G+KGM:28400'",
-            f"LOC+11+CMPAD:139:6'",
-            f"EQD+CN+CMAU9102834+22R1:102:5++2+5'",
-            f"LOC+147+050282:5:1'",
-            f"MEA+WT+G+KGM:21300'",
-            f"LOC+11+CMPAD:139:6'",
-            f"UNT+17+1'",
-            f"UNZ+1+{msg_ref}'"
+            "NAD+MS+EVOLOG_STEVEDORING'",
+            "NAD+CA+EVOLOG_TOS'",
+            "LOC+60+CMPAD:139:6+PORT OF DOUALA'",
+            f"TDT+20+{voyage}+1++{navire_nom}:103:ZZ++{(navire.imo if navire else '') or ''}'".rstrip("'"),
         ]
+        seg = 0
+        for pos, conteneur in positions:
+            seg += 1
+            numero = (conteneur.numero or f"CNTR-{pos.id:05d}").replace(" ", "")[:17]
+            iso = (conteneur.type_conteneur or "22G1").replace(" ", "")[:4].upper()
+            poids = float(pos.poids or conteneur.gross_weight or 0)
+            loc = f"{int(pos.bay or 0):02d}{int(pos.row or 0):02d}{int(pos.tier or 0):02d}"
+            edi_lines.append(f"EQD+CN+{numero}+{iso}:102:5++{seg}+5'")
+            edi_lines.append(f"LOC+147+{loc}:5:1'")
+            edi_lines.append(f"MEA+WT+G+KGM:{int(poids)}'")
+            edi_lines.append("LOC+11+CMPAD:139:6'")
+            if pos.dangereux and pos.classe_imdg:
+                edi_lines.append(f"DGS+IMD+{pos.classe_imdg}++{pos.type_marchandise or 'MARCHANDISE DANGEREUSE'}'")
+            if pos.reefer:
+                temp = int(pos.temperature or 0)
+                edi_lines.append(f"TMP+2+{temp}:C'")
+        edi_lines.append(f"UNT+{len(edi_lines)}+1'")
+        edi_lines.append(f"UNZ+1+{msg_ref}'")
         return "\n".join(edi_lines)
 
     @staticmethod
-    def get_yard_state() -> Dict[str, Any]:
-        """Terre-plein portuaire status (Zones PAD / PAK Terminal conteneurs)"""
+    def get_yard_state(db: Session, company_id: Optional[int] = None) -> Dict[str, Any]:
+        """État réel du parc à conteneurs : mouvements ``yard_operations``.
+
+        L'ancienne version renvoyait 4 blocs (BLOC-A/B/R/D) avec des
+        occupations TEU entièrement fabriquées. Il n'existe pas de registre de
+        blocs/emplacements de terre-plein : on agrège donc les mouvements réels
+        par ``zone_yard`` et on expose les derniers emplacements connus par
+        conteneur. ``occupancy_rate_pct`` n'est pas calculable sans référentiel
+        de capacités et vaut donc None - pas de pourcentage inventé.
+        """
+        from app.models.port_operations_deep import YardOperation
+
+        q = db.query(YardOperation)
+        if company_id is not None:
+            q = q.filter(YardOperation.company_id == company_id)
+        ops = q.order_by(YardOperation.date_operation.desc().nullslast()).all()
+
+        par_zone: Dict[str, Dict[str, Any]] = {}
+        dernier_emplacement: Dict[int, str] = {}
+        for op in ops:
+            zone = op.zone_yard or "NON_AFFECTEE"
+            bucket = par_zone.setdefault(zone, {"zone": zone, "operations": 0, "conteneurs": set(), "dernier_mouvement": None})
+            bucket["operations"] += 1
+            if op.conteneur_id:
+                bucket["conteneurs"].add(op.conteneur_id)
+                dernier_emplacement[op.conteneur_id] = op.emplacement_destination or op.emplacement_source
+            ts = op.date_operation.isoformat() if op.date_operation else None
+            if ts and (bucket["dernier_mouvement"] is None or ts > bucket["dernier_mouvement"]):
+                bucket["dernier_mouvement"] = ts
+
         zones = [
-            {"id": "BLOC-A", "label": "Bloc A - Import Sec", "total_slots": 480, "occupied_slots": 342, "teu_capacity": 960, "stack_height_max": 4, "crane_assigned": "STS-01"},
-            {"id": "BLOC-B", "label": "Bloc B - Export / Transbordement", "total_slots": 360, "occupied_slots": 215, "teu_capacity": 720, "stack_height_max": 4, "crane_assigned": "RTG-02"},
-            {"id": "BLOC-R", "label": "Bloc R - Frigorifique (Reefer Plugs)", "total_slots": 120, "occupied_slots": 88, "teu_capacity": 120, "stack_height_max": 2, "crane_assigned": "ReachStacker-01", "reefer_monitoring": True},
-            {"id": "BLOC-D", "label": "Bloc D - Matières Dangereuses IMDG", "total_slots": 80, "occupied_slots": 29, "teu_capacity": 80, "stack_height_max": 2, "crane_assigned": "ReachStacker-02", "safety_perimeter": "25m zone rétention"}
+            {
+                "zone": b["zone"],
+                "operations_enregistrees": b["operations"],
+                "conteneurs_distincts": len(b["conteneurs"]),
+                "dernier_mouvement": b["dernier_mouvement"],
+            }
+            for b in sorted(par_zone.values(), key=lambda x: -x["operations"])
         ]
         return {
-            "terminal": "Terminal à Conteneurs Douala (RTC-PAD) / Kribi (KCT-PAK)",
-            "total_teu_capacity": sum(z["teu_capacity"] for z in zones),
-            "current_teu_occupancy": sum(z["occupied_slots"] for z in zones),
-            "occupancy_rate_pct": round(sum(z["occupied_slots"] for z in zones) / sum(z["total_slots"] for z in zones) * 100, 1),
             "zones": zones,
-            "last_updated": datetime.utcnow().isoformat()
+            "total_operations": len(ops),
+            "conteneurs_avec_emplacement_connu": len(dernier_emplacement),
+            "dernieres_positions": [
+                {"conteneur_id": cid, "emplacement": loc}
+                for cid, loc in list(dernier_emplacement.items())[:100]
+            ],
+            "occupancy_rate_pct": None,
+            "note": "Aucun référentiel de blocs/capacités de terre-plein n'existe : le taux d'occupation n'est pas mesurable. Les zones proviennent des mouvements réels.",
+            "last_updated": datetime.utcnow().isoformat(),
         }
 
     @staticmethod
     def assign_yard_slot(container_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Intelligent yard slot assignment minimizing re-handling"""
-        is_reefer = container_data.get("is_reefer", False)
-        imdg = container_data.get("imdg_class")
-        flow = container_data.get("flow", "IMPORT")
+        """Aucun registre d'emplacements de terre-plein n'existe en base.
 
-        if imdg:
-            zone = "BLOC-D"
-            bay = "02"
-            row = "01"
-            tier = "01"  # IMDG always placed on ground tier
-        elif is_reefer:
-            zone = "BLOC-R"
-            bay = "04"
-            row = "02"
-            tier = "01"  # Reefer plug accessibility
-        elif flow == "EXPORT":
-            zone = "BLOC-B"
-            bay = "08"
-            row = "03"
-            tier = "02"
-        else:
-            zone = "BLOC-A"
-            bay = "12"
-            row = "04"
-            tier = "03"
-
-        return {
-            "container_no": container_data.get("container_no", "UNKNOWN"),
-            "assigned_location": f"{zone}-{bay}-{row}-{tier}",
-            "zone": zone,
-            "bay": bay,
-            "row": row,
-            "tier": tier,
-            "rehandling_risk": "FAIBLE (Optimisé durée séjour)",
-            "status": "CONFIRMED",
-            "assigned_at": datetime.utcnow().isoformat()
-        }
+        L'ancienne version renvoyait un emplacement ``BLOC-x-yy-zz-tt``
+        entièrement fabriqué et le marquait ``status: CONFIRMED`` sans rien
+        persister : une affectation fictive présentée comme validée. Refus
+        honnête - la création d'un tel registre est un chantier dédié.
+        """
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=501,
+            detail="L'assignation automatique d'emplacement de terre-plein n'est pas implémentée : aucun registre de slots n'existe en base.")
 
     @staticmethod
     def calculate_port_dues_cemac(

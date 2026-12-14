@@ -39,7 +39,7 @@ export default function PlanificationGmaoPage() {
           <Wrench className="h-6 w-6 text-cyan-400" /> Planification préventive GMAO
         </h1>
         <p className="text-sm text-slate-400">
-          Évalue les plans par compteurs réels (heures/km/cycles), échéances calendaires et lubrifications — génère les OT préventifs.
+          Évalue les plans par compteurs réels (heures/km/cycles), échéances calendaires et lubrifications - génère les OT préventifs.
         </p>
       </header>
 
@@ -102,7 +102,7 @@ export default function PlanificationGmaoPage() {
             <details className="rounded-xl border border-slate-700 bg-slate-900/40 p-4 text-xs">
               <summary className="cursor-pointer text-slate-400">Plans ignorés ({rapport.plans_ignores.length})</summary>
               <ul className="mt-2 space-y-1 font-mono text-slate-500">
-                {rapport.plans_ignores.map(p => <li key={p.plan_id}>plan #{p.plan_id} — {p.motif}</li>)}
+                {rapport.plans_ignores.map(p => <li key={p.plan_id}>plan #{p.plan_id} - {p.motif}</li>)}
               </ul>
             </details>
           )}

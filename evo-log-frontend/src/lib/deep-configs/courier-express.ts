@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis courier_e_deep — ne pas editer a la main.
+// Genere depuis courier_e_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Route scans', listUrl: '/api/v1/courier-express/cour2-route-scans', createUrl: '/api/v1/courier-express/cour2-route-scans', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'colis', label: 'Colis', type: 'text', required: false}, {name: 'etape', label: 'Etape', type: 'text', required: false}, {name: 'lieu', label: 'Lieu', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Last mile handoffs', listUrl: '/api/v1/courier-express/cour2-last-mile-handoffs', createUrl: '/api/v1/courier-express/cour2-last-mile-handoffs', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'colis', label: 'Colis', type: 'text', required: false}, {name: 'livreur', label: 'Livreur', type: 'text', required: false}, {name: 'agencer', label: 'Agencer', type: 'text', required: false}, {name: 'date', label: 'Date', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

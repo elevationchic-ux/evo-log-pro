@@ -328,10 +328,13 @@ async def exporter_plan_baplie(escale_id: int, db: Session = Depends(get_db),
 # ============ YARD MANAGEMENT TERRE-PLEIN ============
 @router.get("/yard/positions")
 @router.get("/yard/state")
-async def obtenir_etat_terre_plein(current_user: User = Depends(require_perm("acconage.stowage.read"))):
-    """Get container yard state and blocks occupancy (PAD / PAK)"""
+async def obtenir_etat_terre_plein(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("acconage.stowage.read"))):
+    """État du parc à conteneurs calculé depuis les mouvements réels
+    (``yard_operations``) - aucune capacité de bloc n'est inventée."""
     from app.services.acconage_service import PortAdvancedTOSService
-    return PortAdvancedTOSService.get_yard_state()
+    return PortAdvancedTOSService.get_yard_state(db, current_user.company_id)
 
 
 @router.post("/yard/assign")

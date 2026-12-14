@@ -25,7 +25,7 @@ def scope_query(query, model: Type, user: User, *, include_department: bool = Tr
 
 
 def _split_module_tokens(value: str) -> Iterable[str]:
-    """Accepte 'a,b' (CSV historique) et 'a' — un token = un module."""
+    """Accepte 'a,b' (CSV historique) et 'a' - un token = un module."""
     for part in str(value).split(","):
         token = part.strip().lower()
         if token:

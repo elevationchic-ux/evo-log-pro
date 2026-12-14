@@ -115,7 +115,7 @@ def prochaine_reference(
  # vient d'etre creee dans le meme intervalle (company, type, annee).
  # db.rollback() revient au SAVEPOINT du flush (la transaction du
  # caller est preservee), puis on relit la ligne existante et on
- # poursuit sur elle — aucun numero n'est consomme deux fois.
+ # poursuit sur elle - aucun numero n'est consomme deux fois.
             db.rollback()
             seq = (
                 db.query(SequenceNumerotation)

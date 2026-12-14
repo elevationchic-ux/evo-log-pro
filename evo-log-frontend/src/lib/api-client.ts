@@ -126,7 +126,7 @@ apiClient.interceptors.response.use(
   (response) => {
  // Le backend sert les modules non implementes via un stub « pending »
  // (HTTP 200/202 + JSON vide). Sans cet avertissement, un ecran vide est
- // indiscernable d'un ecran sans donnees — cas typique du bug escalades.
+ // indiscernable d'un ecran sans donnees - cas typique du bug escalades.
     if (response.headers['x-pending-module'] === 'true' && typeof window !== 'undefined') {
       console.warn(`[API] Module non implemente (stub pending): ${response.config?.url}`);
     }
@@ -656,7 +656,7 @@ export const portailRHAPI = {
   telechargerAttestationTravail: () =>
     apiClient.get('/api/v1/rh/portail/documents/attestation-travail', { responseType: 'blob' }),
  // Pointage arrivee/depart (TempsTravailService): les donnees passent en
- // PARAMETRES DE REQUETE, pas en corps JSON — d'ou le `params` axios.
+ // PARAMETRES DE REQUETE, pas en corps JSON - d'ou le `params` axios.
   pointerArrivee: (datePointage: string, heure: string) =>
     apiClient.post('/api/v1/rh/pointage/arrivee', null, {
       params: { date_pointage: datePointage, heure_arrivee: heure },
@@ -917,7 +917,7 @@ export const procurementAPI = {
   createOrder: (data: unknown) => apiClient.post('/api/v1/acquisition/bons-commande', data),
   updateOrder: (id: number, data: unknown) => apiClient.put(`/api/v1/acquisition/bons-commande/${id}`, data),
   validateOrder: (id: number) => apiClient.put(`/api/v1/acquisition/bons-commande/${id}/valider`),
-  // Chaine complete d'achats (lectures) — GET ajoutes au routeur acquisition
+  // Chaine complete d'achats (lectures) - GET ajoutes au routeur acquisition
   getAppelsOffres: (params?: Record<string, unknown>) =>
     apiClient.get('/api/v1/acquisition/appels-offres', { params }),
   getCahiersCharges: (params?: Record<string, unknown>) =>

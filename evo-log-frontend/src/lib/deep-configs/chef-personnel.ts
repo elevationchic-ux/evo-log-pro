@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis chef_personnel_d_deep — ne pas editer a la main.
+// Genere depuis chef_personnel_d_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Recruitment campaigns', listUrl: '/api/v1/chef-personnel/chp-recruitment-campaigns', createUrl: '/api/v1/chef-personnel/chp-recruitment-campaigns', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'poste', label: 'Poste', type: 'text', required: false}, {name: 'volume', label: 'Volume', type: 'number', required: false}, {name: 'ouverture', label: 'Ouverture', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Job postings', listUrl: '/api/v1/chef-personnel/chp-job-postings', createUrl: '/api/v1/chef-personnel/chp-job-postings', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'intitule', label: 'Intitule', type: 'text', required: false}, {name: 'canal', label: 'Canal', type: 'text', required: false}, {name: 'parution', label: 'Parution', type: 'date', required: false}, {name: 'candidats', label: 'Candidats', type: 'number', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },

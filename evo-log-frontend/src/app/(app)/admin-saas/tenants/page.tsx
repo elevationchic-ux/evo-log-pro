@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Administration SaaS — Gestion des tenants.
+ * Administration SaaS - Gestion des tenants.
  *
  * Honnêteté des données (règle Zéro-Mock) :
  *  - aucun tenant n'est jamais inventé : si /tenant/companies échoue, on
@@ -135,7 +135,7 @@ export default function AdminSaasTenantsPage() {
         </div>
       </div>
 
-      {/* KPIs — tous issus des entreprises réellement retournées par le serveur */}
+      {/* KPIs - tous issus des entreprises réellement retournées par le serveur */}
       {!loading && !error && tenants.length > 0 && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
@@ -216,12 +216,12 @@ export default function AdminSaasTenantsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       {/* Une valeur non saisie reste un tiret, jamais un pays/ville par défaut. */}
-                      <div className="font-sans">{t.pays || '—'}</div>
-                      <div className="text-[11px] text-slate-500">{t.ville || '—'}</div>
+                      <div className="font-sans">{t.pays || '-'}</div>
+                      <div className="text-[11px] text-slate-500">{t.ville || '-'}</div>
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <span className="px-2 py-0.5 rounded text-[11px] font-black border border-slate-700 bg-slate-800 text-slate-300">
-                        {t.legal_form || '—'}
+                        {t.legal_form || '-'}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-center font-bold text-blue-400">

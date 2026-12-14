@@ -322,7 +322,7 @@ export default function ClientShipmentsPage() {
                       <div>
                         <p className="font-medium text-slate-200">{mission.reference}</p>
                         <p className="text-sm text-slate-500 truncate">
-                          {mission.origine || '—'} → {mission.destination || '—'}
+                          {mission.origine || '-'} → {mission.destination || '-'}
                         </p>
                       </div>
                     </div>
@@ -341,7 +341,7 @@ export default function ClientShipmentsPage() {
                         en_retard: 'En retard',
                         terminee: 'Terminée',
                         annulee: 'Annulée',
-                      }[mission.statut as string] || mission.statut || '—'}
+                      }[mission.statut as string] || mission.statut || '-'}
                     </span>
                     <button
                       onClick={() => handleToggleExpand(mission.id.toString())}
@@ -485,7 +485,7 @@ export default function ClientShipmentsPage() {
                         en_retard: 'En retard',
                         terminee: 'Terminée',
                         annulee: 'Annulée',
-                      }[selectedMission.statut as string] || selectedMission.statut || '—'}
+                      }[selectedMission.statut as string] || selectedMission.statut || '-'}
                     </span>
                   </div>
                   <div className="space-y-2">

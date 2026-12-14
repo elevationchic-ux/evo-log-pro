@@ -1,4 +1,4 @@
-# EVO-LOG — Project Overview
+# EVO-LOG - Project Overview
 
 > Document for investors. Deliberately written **without technical
 > jargon**: everything is described in business and activity terms.
@@ -8,7 +8,7 @@
 ## In one sentence
 
 **EVO-LOG is the all-in-one management software for logistics companies
-in Central Africa** — from the ship arriving at the port to the invoice
+in Central Africa** - from the ship arriving at the port to the invoice
 paid by the customer, covering trucks, warehouses, employee payroll and
 accounting along the way.
 
@@ -25,7 +25,7 @@ Congo, Chad, Central African Republic…) still run most of their business
 - Local accounting rules (OHADA standards) are applied "by hand", with
   all the error and tax-audit risks that entails.
 - When a field employee has no network coverage, they simply **cannot
-  enter anything** — and the data is lost.
+  enter anything** - and the data is lost.
 
 **EVO-LOG replaces all of this with a single system**, accessible from a
 desk computer as well as from a phone on the roadside.
@@ -49,7 +49,7 @@ desk computer as well as from a phone on the roadside.
 - Creation and tracking of transport missions, routes and deliveries.
 - Real-time GPS vehicle tracking, breakdown and maintenance management.
 - **Electronic proof-of-delivery signature** (the customer signs on the
-  driver's screen — no more lost paper delivery notes).
+  driver's screen - no more lost paper delivery notes).
 
 ### 4. Warehouse and inventory
 - Real-time stock management using international FEFO/FIFO rules
@@ -59,7 +59,7 @@ desk computer as well as from a phone on the roadside.
 - Management of bonded stock, consignments and returns.
 
 ### 5. Accounting and finance
-- Full accounting compliant with **OHADA/SYSCOHADA standards** — the
+- Full accounting compliant with **OHADA/SYSCOHADA standards** - the
   accounting framework in force across 17 African countries.
 - The 5 official financial statements (balance sheet, income statement,
   TAFIRE, TFT, SIG), fixed assets and depreciation, tax filings (VAT,
@@ -89,7 +89,7 @@ desk computer as well as from a phone on the roadside.
 - **Escalation engine**: when an operation drags on too long (an
   unanswered ticket, a critical maintenance job left open, a pending
   request), the system **automatically escalates the issue to the next
-  management level** — nobody can "forget" a file.
+  management level** - nobody can "forget" a file.
 
 ---
 
@@ -101,7 +101,7 @@ desk computer as well as from a phone on the roadside.
 | **Fine-grained access security** | Each employee only sees what concerns them. Automatic delegations cover absent managers. |
 | **Multi-agency / multi-site** | A group with several agencies runs everything from a single screen, with cross-comparison dashboards. |
 | **Native African business rules** | OHADA, CEMAC, CNPS, IRPP, port tariff schedules: no expensive exotic customization needed. |
-| **Full traceability** | Every operation is timestamped and linked to its author — essential for audits and disputes. |
+| **Full traceability** | Every operation is timestamped and linked to its author - essential for audits and disputes. |
 | **Scalable** | Customers activate only the modules they need; the platform grows with them. |
 
 ---
@@ -112,9 +112,9 @@ desk computer as well as from a phone on the roadside.
 - **Over 470 screens** for users, with dedicated portals per role
   (driver, warehouse staff, HR, customer, management…).
 - **Over 1,100 automated checks** continuously verifying that the
-  software does what it claims — every release is tested before
+  software does what it claims - every release is tested before
   delivery.
-- Amounts and taxes are **computed from real data** — no "demo"
+- Amounts and taxes are **computed from real data** - no "demo"
   figures are ever presented as real.
 
 ---
@@ -123,13 +123,13 @@ desk computer as well as from a phone on the roadside.
 
 - **Immediate target**: logistics operators, freight forwarders,
   transporters and port stevedoring companies in Cameroon and the CEMAC
-  region — a market with many players, strong growth, and currently
+  region - a market with many players, strong growth, and currently
   served by ill-fitting foreign tools or by nothing at all.
 - **Port ecosystem**: the Douala and Kribi ports are undergoing major
-  development — every new terminal and every new logistics operator is
+  development - every new terminal and every new logistics operator is
   a potential customer.
 - **SaaS model**: monthly subscription per company, with activatable
-  modules — recurring revenue, near-zero marginal cost per additional
+  modules - recurring revenue, near-zero marginal cost per additional
   customer.
 
 ---

@@ -18,11 +18,11 @@ interface Config {
 }
 
 const num = (v: unknown) => {
-  if (v === null || v === undefined) return '—';
+  if (v === null || v === undefined) return '-';
   const n = Number(v);
   return Number.isFinite(n) ? n.toLocaleString('fr-FR') : String(v);
 };
-const txt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v));
+const txt = (v: unknown) => (v === null || v === undefined || v === '' ? '-' : String(v));
 
 function ResourceTab({ cfg }: { cfg: Config }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -92,7 +92,7 @@ function ResourceTab({ cfg }: { cfg: Config }) {
           <tbody>
             {rows.map((r, i) => (
               <tr key={Number(r.id ?? i)} className="border-t">
-                {cfg.columns.map((c) => <td key={c.key} className="px-4 py-2">{num(r[c.key]) === '—' ? txt(r[c.key]) : num(r[c.key])}</td>)}
+                {cfg.columns.map((c) => <td key={c.key} className="px-4 py-2">{num(r[c.key]) === '-' ? txt(r[c.key]) : num(r[c.key])}</td>)}
               </tr>
             ))}
             {!loading && rows.length === 0 && (

@@ -56,7 +56,7 @@ class PaieService:
         = IRGM(cumul base / nb mois) x nb mois - IRGM deja retenu.
 
         Le barème IRGM (source unique : rh_avance_service) est applique
-        sur le salaire imposable mensuel moyen cumule — méthode
+        sur le salaire imposable mensuel moyen cumule - méthode
         progressive officielle de retenue à la source. L'ecart avec
         deductions_impot persiste est restitue honnetement."""
         from app.services.rh_avance_service import PaieOHADAService
@@ -151,7 +151,7 @@ class PaieService:
     @staticmethod
     def bulletin_pdf(db: Session, employe_id: int, annee: int, mois: int) -> bytes:
         """Genere le PDF du bulletin (WeasyPrint). RuntimeError si
-        bibliotheques natives absentes — l'appelant sert alors le HTML."""
+        bibliotheques natives absentes - l'appelant sert alors le HTML."""
         b = PaieService.bulletin(db, employe_id, annee, mois)
         if "note" in b:
             raise RuntimeError(b["note"])
@@ -190,9 +190,9 @@ class PaieService:
 <style>body{{font-family:sans-serif;margin:40px}}table{{width:100%;border-collapse:collapse}}
 td{{padding:6px;border-bottom:1px solid #ddd}}h1{{font-size:20px}}</style>
 </head><body>
-<h1>Bulletin de paie — {b['annee']}-{b['mois']:02d}</h1>
-<p>Employe #{b['employe_id']} — statut : {b['statut']}</p>
+<h1>Bulletin de paie - {b['annee']}-{b['mois']:02d}</h1>
+<p>Employe #{b['employe_id']} - statut : {b['statut']}</p>
 <table>{lignes}</table>
-<p><em>Document genere par EVO-LOG — donnees reelles, ecart impôt
+<p><em>Document genere par EVO-LOG - donnees reelles, ecart impôt
 {b['ecart_impot']:+.0f} XAF.</em></p>
 </body></html>"""

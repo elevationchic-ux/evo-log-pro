@@ -314,7 +314,7 @@ export default function PortailEmployePage() {
  // Pointage arrivee/depart : le serveur lit date_pointage + heure en
  // parametres de requete. Hors connexion (ou reseau coupe, sans reponse
  // HTTP), l'action part dans la file IndexedDB et est rejouee
- // automatiquement au retour du reseau — c'est le cas d'usage terrain
+ // automatiquement au retour du reseau - c'est le cas d'usage terrain
  // (zones sans couverture : autoroute, chantier, port).
   const pointer = async (sens: 'arrivee' | 'depart') => {
     if (!user || pointageEnCours) return;
@@ -331,12 +331,12 @@ export default function PortailEmployePage() {
         try {
           if (sens === 'arrivee') await portailRHAPI.pointerArrivee(datePointage, heure);
           else await portailRHAPI.pointerDepart(datePointage, heure);
-          toast.success(`${libelle} — ${heure}`);
-          setDernierPointage(`${libelle} — ${heure}`);
+          toast.success(`${libelle} - ${heure}`);
+          setDernierPointage(`${libelle} - ${heure}`);
           return;
         } catch (err: any) {
  // Le serveur a repondu (4xx/5xx) : c'est un refus metier, pas un
- // probleme de reseau — on ne met PAS en file pour eviter le doublon.
+ // probleme de reseau - on ne met PAS en file pour eviter le doublon.
           if (err?.response) {
             const detail = err?.response?.data?.detail;
             toast.error(typeof detail === 'string' && detail
@@ -351,10 +351,10 @@ export default function PortailEmployePage() {
         { company_id: user.companyId ?? 0, user_id: user.id }
       );
       toast.success(t(
-        `${libelle} hors-ligne — synchronisation automatique au retour du réseau.`,
-        `${libelle} offline — will sync automatically when the network is back.`
+        `${libelle} hors-ligne - synchronisation automatique au retour du réseau.`,
+        `${libelle} offline - will sync automatically when the network is back.`
       ));
-      setDernierPointage(`${libelle} — ${heure} (${t('en file', 'queued')})`);
+      setDernierPointage(`${libelle} - ${heure} (${t('en file', 'queued')})`);
     } catch {
       toast.error(t('Impossible d’enregistrer le pointage.', 'Could not record the clock action.'));
     } finally {
@@ -446,7 +446,7 @@ export default function PortailEmployePage() {
   };
 
   const nomComplet = profil?.full_name || user?.fullName || (user as any)?.username || dite(NAS);
-  const initiales = estVide(nomComplet) ? '–' : nomComplet.slice(0, 2).toUpperCase();
+  const initiales = estVide(nomComplet) ? '-' : nomComplet.slice(0, 2).toUpperCase();
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
@@ -669,7 +669,7 @@ export default function PortailEmployePage() {
             {!enLigne && (
               <span className="min-h-[44px] flex items-center gap-2 px-3 text-xs font-bold text-amber-300">
                 <WifiOff className="w-4 h-4" />
-                {t('Hors ligne — file d’attente active', 'Offline — queue active')}
+                {t('Hors ligne - file d’attente active', 'Offline - queue active')}
               </span>
             )}
           </div>

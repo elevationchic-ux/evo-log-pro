@@ -1,10 +1,10 @@
-"""118 : perimetre agence — colonnes agency_id sur les donnees metier.
+"""118 : perimetre agence - colonnes agency_id sur les donnees metier.
 
 Le module Agences (routeur ``agences`` + ``app.core.agency_enforcement``)
 scope les requetes ORM sur la colonne ``agency_id`` quand une agence est
 active. Cette migration ajoute la colonne aux tables metier concernees :
 
-  agencies        : + company_id (isolement tenant — avant, la table
+  agencies        : + company_id (isolement tenant - avant, la table
                     n'avait que organization_id et n'etait pas scopee par
                     tenant_enforcement), + type_agence, + parent_id
                     (hierarchie siege -> agence -> extension/bureau)
@@ -14,14 +14,14 @@ active. Cette migration ajoute la colonne aux tables metier concernees :
                     heritage joint)
   camions, conducteurs, missions (transport)
   vehicules       (parc)
-  navires, escales, conteneurs (acconage — port_id des escales pointe deja
+  navires, escales, conteneurs (acconage - port_id des escales pointe deja
                     vers agencies : coherence renforcee)
-  factures        (finance — CA par agence pour le comparatif)
+  factures        (finance - CA par agence pour le comparatif)
   tours, livraisons (transport_avance)
 
 Toutes les colonnes sont NULLABLE sans defaut : les lignes existantes
 deviennent « partagees / non rattachees » (visibles par toutes les
-agences) — aucune donnee n'est masquee retroactivement. Les nouvelles
+agences) - aucune donnee n'est masquee retroactivement. Les nouvelles
 insertions sont marquees automatiquement par agency_enforcement.
 
 SQLite : ADD COLUMN nullable = rejouable. PostgreSQL : idem. Les index
@@ -54,7 +54,7 @@ def _add(table: str, column: str, col_type=sa.Integer, fk=None):
     try:
         op.create_index(f"ix_{table}_{column}", table, [column])
     except Exception:
-        pass  # index deja present ou nom reserve — non bloquant
+        pass  # index deja present ou nom reserve - non bloquant
 
 
 def upgrade() -> None:

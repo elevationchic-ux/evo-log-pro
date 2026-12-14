@@ -119,12 +119,13 @@ export default function CompanyUsersPage() {
                   }`}>
                     {user.is_active ? 'Actif' : 'Inactif'}
                   </div>
-                  <button className="px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800">
+                  <a
+                    href={`mailto:${user.email}`}
+                    title={`Écrire à ${user.email}`}
+                    className="px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800 inline-flex"
+                  >
                     <Mail className="w-4 h-4" />
-                  </button>
-                  <button className="px-3 py-1.5 text-sm border border-slate-600 rounded-lg hover:bg-slate-800">
-                    <MoreVertical className="w-4 h-4" />
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>

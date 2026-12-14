@@ -349,6 +349,43 @@ def renouveler_subscription(
     return SubscriptionService.renouveler_subscription(db, subscription_id)
 
 
+@router.get("/subscriptions")
+def lister_subscriptions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """List all subscriptions with company and plan names (Super Admin only)"""
+    if not current_user.is_superuser:
+        raise HTTPException(status_code=403, detail="Super Admin required")
+
+    rows = (
+        db.query(Subscription, Company.nom, SubscriptionPlan.nom)
+        .join(Company, Company.id == Subscription.company_id)
+        .join(SubscriptionPlan, SubscriptionPlan.id == Subscription.plan_id)
+        .order_by(Subscription.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": s.id,
+            "company_id": s.company_id,
+            "company": company_nom,
+            "plan_id": s.plan_id,
+            "plan": plan_nom,
+            "start_date": s.start_date.isoformat() if s.start_date else None,
+            "end_date": s.end_date.isoformat() if s.end_date else None,
+            "trial_end_date": s.trial_end_date.isoformat() if s.trial_end_date else None,
+            "status": s.status.value if s.status else None,
+            "amount": float(s.amount) if s.amount is not None else None,
+            "currency": s.currency,
+            "payment_method": s.payment_method,
+            "auto_renew": s.auto_renew,
+            "created_at": s.created_at.isoformat() if s.created_at else None,
+        }
+        for s, company_nom, plan_nom in rows
+    ]
+
+
 # ============ DEPARTMENTS ============
 @router.post("/departments", response_model=DepartmentResponse, status_code=status.HTTP_201_CREATED)
 def creer_department(

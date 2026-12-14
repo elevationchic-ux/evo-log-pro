@@ -3,7 +3,7 @@
 WeasyPrint a besoin des bibliothèques système Pango/Cairo (installées dans
 l'image Docker de production). Si elles sont indisponibles (poste de dev
 Windows sans ces DLL, dépendance non installée), le service lève un HTTP 503
-(Service Unavailable) — on ne renvoie JAMAIS un faux PDF ni un HTML déguisé
+(Service Unavailable) - on ne renvoie JAMAIS un faux PDF ni un HTML déguisé
 en PDF, et le code 501 n'est plus utilisé.
 """
 from pathlib import Path

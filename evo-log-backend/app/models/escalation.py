@@ -1,4 +1,4 @@
-"""Moteur d'escalades generique — modeles.
+"""Moteur d'escalades generique - modeles.
 
 Principe : une ``EscalationPolicy`` declare, par domaine metier et par
 tenant, une echelle de paliers ``[{"role": "...", "delai_heures": N}]``.
@@ -9,7 +9,7 @@ palier franchi, en notifiant les utilisateurs portant le role cible.
 
 ``company_id NULL`` sur une policy = regle plateforme par defaut
 (meme role que les roles systeme : partagee-NULL dans tenant_enforcement
-serait desirable — la lecture policy se fait en explicite dans le service).
+serait desirable - la lecture policy se fait en explicite dans le service).
 """
 from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey, JSON
 from sqlalchemy.orm import relationship
@@ -42,7 +42,7 @@ class EscalationPolicy(Base):
     description = Column(Text)
     paliers = Column(JSON, nullable=False, default=list)
  # seuil optionnel : severite minimale declenchant l'escalade
- # ("basse"/"normale"/"haute"/"critique"/"mortel" — comparee par le service)
+ # ("basse"/"normale"/"haute"/"critique"/"mortel" - comparee par le service)
     severite_min = Column(String(20), default="normale")
     actif = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -54,7 +54,7 @@ class EscalationPolicy(Base):
 class Escalation(Base):
     """Escalade materialisee sur une entite metier donnee.
 
-    Une ligne par (domaine, entite, niveau) — contrainte unique =
+    Une ligne par (domaine, entite, niveau) - contrainte unique =
     idempotence du scan (rejouer ne cree jamais de doublon).
     """
     __tablename__ = "escalations"

@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
-  Book, Search, Filter, AlertCircle, CheckCircle,
-  Clock, User, Shield, Eye, Download, Calendar,
-  RefreshCw, ChevronDown, Activity
+  Book, Search, AlertCircle, CheckCircle,
+  Download, RefreshCw,
 } from "lucide-react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://EVO-LOG-backend-production.up.railway.app";
+import { apiClient } from "@/lib/api-client";
 
 interface AuditLog {
   id: number;
@@ -22,13 +20,35 @@ interface AuditLog {
   details?: string;
 }
 
-const FALLBACK_LOGS: AuditLog[] = [];
-
 const resultatConfig = {
   SUCCES: { color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30", icon: <CheckCircle size={12} /> },
   ECHEC: { color: "text-red-400 bg-red-400/10 border-red-400/30", icon: <AlertCircle size={12} /> },
   WARNING: { color: "text-amber-400 bg-amber-400/10 border-amber-400/30", icon: <AlertCircle size={12} /> },
 };
+
+function mapLog(item: any, idx: number): AuditLog {
+  const status = (item.status || "").toUpperCase();
+  return {
+    id: item.id ?? idx + 1,
+    timestamp: item.timestamp || new Date().toISOString(),
+    utilisateur: item.user_email || "Inconnu",
+    role: item.category || "-",
+    action: item.action || "OPERATION",
+    module: item.category || "SYSTEME",
+    ressource: item.target || "",
+    resultat: status === "SUCCESS" ? "SUCCES" : status === "FAILED" ? "ECHEC" : "WARNING",
+    ip_adresse: item.ip || "-",
+    details: item.id ? `Réf. ${item.id}` : undefined,
+  };
+}
+
+function timeAgo(dateStr: string) {
+  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+  if (diff < 60) return `il y a ${diff}s`;
+  if (diff < 3600) return `il y a ${Math.floor(diff / 60)}min`;
+  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)}h`;
+  return `il y a ${Math.floor(diff / 86400)}j`;
+}
 
 const actionColor: Record<string, string> = {
   LOGIN: "text-blue-400",
@@ -40,21 +60,44 @@ const actionColor: Record<string, string> = {
   CONFIG: "text-violet-400",
 };
 
-function timeAgo(dateStr: string) {
-  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (diff < 60) return `il y a ${diff}s`;
-  if (diff < 3600) return `il y a ${Math.floor(diff / 60)}min`;
-  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)}h`;
-  return `il y a ${Math.floor(diff / 86400)}j`;
-}
-
 export default function AdminJournalPage() {
-  const [logs, setLogs] = useState<AuditLog[]>(FALLBACK_LOGS);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
   const [search, setSearch] = useState("");
   const [filterResultat, setFilterResultat] = useState("TOUS");
   const [filterModule, setFilterModule] = useState("TOUS");
   const [filterAction, setFilterAction] = useState("TOUS");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadLogs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.get("/api/v1/audit/logs?limit=200");
+      const items = res.data?.items || res.data || [];
+      setLogs((Array.isArray(items) ? items : []).map(mapLog));
+    } catch {
+      setError("Journal d'audit indisponible (permission requise).");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadLogs(); }, [loadLogs]);
+
+  const exportCsv = () => {
+    const header = "Horodatage;Utilisateur;Role;Action;Module;Ressource;Resultat;IP\n";
+    const rows = filtered.map(l =>
+      [l.timestamp, l.utilisateur, l.role, l.action, l.module, l.ressource, l.resultat, l.ip_adresse]
+        .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")
+    ).join("\n");
+    const blob = new Blob(["﻿" + header + rows], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `journal-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   const modules = [...new Set(logs.map(l => l.module))];
   const actions = [...new Set(logs.map(l => l.action))];
@@ -77,14 +120,22 @@ export default function AdminJournalPage() {
             Journal d'Audit Système
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Traçabilité complète de toutes les actions utilisateurs  EVO-LOG ERP
+            Traçabilité complète de toutes les actions utilisateurs EVO-LOG ERP
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setLogs([])} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border text-sm hover:bg-accent transition-colors">
-            <RefreshCw size={14} />
+          <button
+            onClick={loadLogs}
+            disabled={loading}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border text-sm hover:bg-accent transition-colors disabled:opacity-50"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-sm hover:bg-accent transition-colors">
+          <button
+            onClick={exportCsv}
+            disabled={filtered.length === 0}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-sm hover:bg-accent transition-colors disabled:opacity-50"
+          >
             <Download size={14} />
             Export CSV
           </button>
@@ -127,6 +178,8 @@ export default function AdminJournalPage() {
           {actions.map(a => <option key={a}>{a}</option>)}
         </select>
       </div>
+
+      {error && <p className="text-sm text-red-500">{error}</p>}
 
       {/* Table */}
       <div className="rounded-2xl border border-border bg-card overflow-hidden">

@@ -232,9 +232,9 @@ export default function OutilsPage() {
                     const list = Array.isArray(d) ? d : ((d as { items?: Row[] })?.items ?? []);
                     return list.map((k, i) => (
                       <tr key={i} className="border-t">
-                        <td className="py-1.5">{String(k.key_name ?? '—')}</td>
-                        <td className="font-mono text-xs">{String(k.key_prefix ?? '—')}…</td>
-                        <td>{String(k.active ?? k.statut ?? '—')}</td>
+                        <td className="py-1.5">{String(k.key_name ?? '-')}</td>
+                        <td className="font-mono text-xs">{String(k.key_prefix ?? '-')}…</td>
+                        <td>{String(k.active ?? k.statut ?? '-')}</td>
                       </tr>
                     ));
                   })()}
@@ -277,7 +277,7 @@ export default function OutilsPage() {
               </button>
             </form>
             {publish.error && <p className="text-sm text-red-600 mt-2">{publish.error}</p>}
-            {publish.result && <p className="text-xs text-green-600 mt-1">Offre publiée — liste rechargée.</p>}
+            {publish.result && <p className="text-xs text-green-600 mt-1">Offre publiée - liste rechargée.</p>}
           </Panel>
           <Panel titre="Offres publiées (tous tenants)">
             <Json data={offers.data} loading={offers.loading} />
@@ -317,7 +317,7 @@ export default function OutilsPage() {
           </Panel>
           <Panel titre="Note">
             <p className="text-sm text-gray-500">
-              L'assistant IA conversationnel (<code>/ai/assistant/chat</code>) répond 501 côté backend — il n'est volontairement pas exposé tant qu'il n'est pas implémenté.
+              L'assistant IA conversationnel (<code>/ai/assistant/chat</code>) répond 501 côté backend - il n'est volontairement pas exposé tant qu'il n'est pas implémenté.
             </p>
           </Panel>
         </div>

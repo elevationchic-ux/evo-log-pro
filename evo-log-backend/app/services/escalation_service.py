@@ -4,7 +4,7 @@ Boucle : pour chaque ``EscalationPolicy`` active, on interroge le
 "checker" du domaine (registre ``CHECKERS``) qui renvoie les entites
 en retard. Pour chaque entite, on determine le palier courant atteint
 (delais cumules depuis la date d'origine) et on materialise les
-``Escalation`` manquantes — une notification in-app est emise vers les
+``Escalation`` manquantes - une notification in-app est emise vers les
 utilisateurs actifs portant le ``role_cible`` du palier dans le tenant.
 
 Idempotent : la contrainte unique (domaine, entite_type, entite_id,
@@ -137,7 +137,7 @@ def _notify(db: Session, esc: Escalation, company_id: int) -> int:
     user_ids = _users_for_role(db, company_id, esc.role_cible)
     if not user_ids:
         # Repli : les admins du tenant (role_level <= 1) si le role cible
-        # n'a aucun titulaire — une escalade ne doit jamais mourir faute
+        # n'a aucun titulaire - une escalade ne doit jamais mourir faute
         # de destinataire.
         user_ids = [r[0] for r in db.execute(text(
             "SELECT id FROM users WHERE company_id = :cid AND is_active = 1 "
@@ -145,7 +145,7 @@ def _notify(db: Session, esc: Escalation, company_id: int) -> int:
             {"cid": company_id}).fetchall()]
     now = _utcnow()
     titre = f"Escalade {esc.domaine} niveau {esc.niveau}"
-    corps = (f"{esc.motif or esc.entite_type} — entite #{esc.entite_id}. "
+    corps = (f"{esc.motif or esc.entite_type} - entite #{esc.entite_id}. "
              f"Action requise sous {_hours_left(esc)}.")
     count = 0
     for uid in user_ids:
@@ -251,7 +251,7 @@ def flush_pending_alerts() -> dict:
 def _hours_left(esc: Escalation) -> str:
     if esc.deadline_at:
         # deadline_at est DateTime(timezone=True) : en PostgreSQL la valeur
-        # relue est consciente alors que _utcnow() est naïf — _as_dt nivelle.
+        # relue est consciente alors que _utcnow() est naïf - _as_dt nivelle.
         deadline = _as_dt(esc.deadline_at) or esc.deadline_at
         delta = deadline - _utcnow()
         h = max(0, int(delta.total_seconds() // 3600))
@@ -330,7 +330,7 @@ def scan_company(db: Session, company_id: int, now: Optional[datetime] = None) -
                     entite_id=ent["entite_id"],
                     niveau=niveau,
                     role_cible=role_cible,
-                    motif=f"{ent.get('reference') or ent['entite_id']} — {ent.get('libelle') or ''}".strip(" —"),
+                    motif=f"{ent.get('reference') or ent['entite_id']} - {ent.get('libelle') or ''}".strip(" -"),
                     statut="ouverte",
                     deadline_at=_palier_deadline(origine, cumul_i) + timedelta(hours=4),
                 )

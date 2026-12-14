@@ -20,7 +20,7 @@ export interface DeepResourceConfig {
 }
 
 // Lookups verifies : endpoints de liste existants. En cas d'echec reseau ou
-// de shape inattendue, le champ reste une saisie libre (datalist vide) —
+// de shape inattendue, le champ reste une saisie libre (datalist vide) -
 // jamais de blocage, jamais de donnee inventee.
 const FIELD_LOOKUPS: Record<string, string> = {
   employe_id: '/api/rh/employes',
@@ -57,7 +57,7 @@ type Row = Record<string, unknown>;
 const SKIP_COLS = ['company_id', 'is_active', 'created_at', 'updated_at', 'tenant_id'];
 
 const fmt = (v: unknown) => {
-  if (v === null || v === undefined || v === '') return '—';
+  if (v === null || v === undefined || v === '') return '-';
   if (typeof v === 'boolean') return v ? 'Oui' : 'Non';
   if (typeof v === 'object') return JSON.stringify(v).slice(0, 60);
   const s = String(v);
@@ -196,7 +196,7 @@ function ResourcePanel({ cfg }: { cfg: DeepResourceConfig }) {
               {f.type === 'bool' ? (
                 <select value={vals[f.name] ?? ''} onChange={(e) => setVals({ ...vals, [f.name]: e.target.value })}
                   className="w-full border rounded px-2 py-1.5 text-sm">
-                  <option value="">—</option><option value="true">Oui</option><option value="false">Non</option>
+                  <option value="">-</option><option value="true">Oui</option><option value="false">Non</option>
                 </select>
               ) : (
                 <LookupInput name={f.name} lookupUrl={FIELD_LOOKUPS[f.name]}
@@ -243,7 +243,7 @@ function ResourcePanel({ cfg }: { cfg: DeepResourceConfig }) {
         </table>
         {rows.length > PAGE_SIZE && (
           <div className="flex items-center justify-between px-4 py-3 border-t text-xs text-gray-500">
-            <span>{rows.length.toLocaleString('fr-FR')} enregistrements — page {page + 1}/{Math.ceil(rows.length / PAGE_SIZE)}</span>
+            <span>{rows.length.toLocaleString('fr-FR')} enregistrements - page {page + 1}/{Math.ceil(rows.length / PAGE_SIZE)}</span>
             <div className="flex gap-2">
               <button disabled={page === 0} onClick={() => setPage(page - 1)}
                 className="px-3 py-1 border rounded disabled:opacity-40 hover:bg-gray-50">Préc.</button>

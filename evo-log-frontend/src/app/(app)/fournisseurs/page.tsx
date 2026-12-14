@@ -139,7 +139,23 @@ export default function FournisseursPage() {
             <option value="magasin">Magasin</option>
             <option value="autre">Autre</option>
           </select>
-          <button className="flex items-center gap-2 px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-800">
+          <button
+            onClick={() => {
+              const header = "Code;Nom;Email;Telephone;Adresse;Ville;Pays;Type;Statut\n"
+              const rows = filteredFournisseurs.map(f =>
+                [f.code, f.nom, f.email, f.telephone, f.adresse, f.ville, f.pays, f.type, f.status]
+                  .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(";")
+              ).join("\n")
+              const blob = new Blob(["﻿" + header + rows], { type: "text/csv;charset=utf-8" })
+              const a = document.createElement("a")
+              a.href = URL.createObjectURL(blob)
+              a.download = `fournisseurs-${new Date().toISOString().slice(0, 10)}.csv`
+              a.click()
+              URL.revokeObjectURL(a.href)
+            }}
+            disabled={filteredFournisseurs.length === 0}
+            className="flex items-center gap-2 px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-800 disabled:opacity-50"
+          >
             <Download className="w-4 h-4" />
             Exporter
           </button>

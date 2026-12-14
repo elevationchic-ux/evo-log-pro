@@ -68,7 +68,7 @@ class ChauffeurService:
     ) -> Dict[str, Any]:
         """Balayage transverse : tous les chauffeurs ayant au moins un
         arret ou une conduite enregistres sont evalues pour le jour donne
-        (defaut : aujourd'hui). Aucun chauffeur invente — seuls ceux
+        (defaut : aujourd'hui). Aucun chauffeur invente - seuls ceux
         presents dans les donnees reelles sont rapportes."""
         jour = jour or date.today()
         noms = {

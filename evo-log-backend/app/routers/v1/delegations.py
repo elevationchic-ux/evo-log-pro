@@ -1,8 +1,8 @@
-"""Delegations / suppleance — routeur.
+"""Delegations / suppleance - routeur.
 
 CRUD reserve aux détenteurs de ``rh.delegation.*`` (ADMIN_RH via ``rh.*.*``,
 admins entreprise via bypass). Tout utilisateur authentifie peut consulter
-les delegations le concernant (``GET /mes``) — la lecture est en outre
+les delegations le concernant (``GET /mes``) - la lecture est en outre
 delegable via le moteur ``require_perm``.
 """
 from datetime import date

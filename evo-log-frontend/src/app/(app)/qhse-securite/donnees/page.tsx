@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <DeepDomainPage
       titre="Qhse Securite"
-      description="Registres CRUD exposes par l'API — donnees reelles."
+      description="Registres CRUD exposes par l'API - donnees reelles."
       backHref="/referentiels"
       backLabel="Référentiels"
       resources={RESOURCES}

@@ -42,7 +42,7 @@ type Reversal = {
   statut?: string | null;
 };
 
-const fmt = (n?: number | null) => (n === null || n === undefined ? '—' : n.toLocaleString('fr-FR'));
+const fmt = (n?: number | null) => (n === null || n === undefined ? '-' : n.toLocaleString('fr-FR'));
 
 export default function RapprochementsPage() {
   const [rappro, setRappro] = useState<Rapprochement[]>([]);
@@ -152,11 +152,11 @@ export default function RapprochementsPage() {
               {rappro.map((r) => (
                 <tr key={r.id} className="border-t">
                   <td className="px-4 py-2 font-medium">{r.reference}</td>
-                  <td className="px-4 py-2">{r.compte_banque ?? '—'}</td>
+                  <td className="px-4 py-2">{r.compte_banque ?? '-'}</td>
                   <td className="px-4 py-2">{fmt(r.solde_banque_xaf)}</td>
                   <td className="px-4 py-2">{fmt(r.solde_compta_xaf)}</td>
                   <td className={`px-4 py-2 font-medium ${r.ecart_xaf ? 'text-red-600' : 'text-green-700'}`}>{fmt(r.ecart_xaf)}</td>
-                  <td className="px-4 py-2">{r.statut ?? '—'}</td>
+                  <td className="px-4 py-2">{r.statut ?? '-'}</td>
                 </tr>
               ))}
               {!loading && rappro.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Aucun rapprochement</td></tr>}
@@ -189,12 +189,12 @@ export default function RapprochementsPage() {
               {budgets.map((b) => (
                 <tr key={b.id} className="border-t">
                   <td className="px-4 py-2 font-medium">{b.reference}</td>
-                  <td className="px-4 py-2">{b.centre_cout ?? '—'}</td>
-                  <td className="px-4 py-2">{b.exercice ?? '—'}</td>
+                  <td className="px-4 py-2">{b.centre_cout ?? '-'}</td>
+                  <td className="px-4 py-2">{b.exercice ?? '-'}</td>
                   <td className="px-4 py-2">{fmt(b.budget_prevu_xaf)}</td>
                   <td className="px-4 py-2">{fmt(b.consomme_xaf)}</td>
-                  <td className={`px-4 py-2 font-medium ${b.ecart_pct && b.ecart_pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{b.ecart_pct ?? '—'} %</td>
-                  <td className="px-4 py-2">{b.statut ?? '—'}</td>
+                  <td className={`px-4 py-2 font-medium ${b.ecart_pct && b.ecart_pct > 0 ? 'text-red-600' : 'text-green-700'}`}>{b.ecart_pct ?? '-'} %</td>
+                  <td className="px-4 py-2">{b.statut ?? '-'}</td>
                 </tr>
               ))}
               {!loading && budgets.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">Aucun contrôle budgétaire</td></tr>}
@@ -229,12 +229,12 @@ export default function RapprochementsPage() {
               {reversals.map((v) => (
                 <tr key={v.id} className="border-t">
                   <td className="px-4 py-2 font-medium">{v.reference}</td>
-                  <td className="px-4 py-2">{v.ecriture_origine ?? '—'}</td>
-                  <td className="px-4 py-2">{v.compte_debit ?? '—'}</td>
-                  <td className="px-4 py-2">{v.compte_credit ?? '—'}</td>
+                  <td className="px-4 py-2">{v.ecriture_origine ?? '-'}</td>
+                  <td className="px-4 py-2">{v.compte_debit ?? '-'}</td>
+                  <td className="px-4 py-2">{v.compte_credit ?? '-'}</td>
                   <td className="px-4 py-2">{fmt(v.montant)}</td>
-                  <td className="px-4 py-2">{v.motif ?? '—'}</td>
-                  <td className="px-4 py-2">{v.statut ?? '—'}</td>
+                  <td className="px-4 py-2">{v.motif ?? '-'}</td>
+                  <td className="px-4 py-2">{v.statut ?? '-'}</td>
                 </tr>
               ))}
               {!loading && reversals.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">Aucune contre-passation</td></tr>}

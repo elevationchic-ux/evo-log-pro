@@ -280,7 +280,7 @@ class TenantReportingService:
         """Rapport entreprises : comptes SQL réels, aucune valeur inventée.
 
         Correction : l'ancienne version écrivait
-        `{c.subscription_plan.code: 1 for c in companies}` — une répartition
+        `{c.subscription_plan.code: 1 for c in companies}` - une répartition
         factice où chaque plan affichait « 1 » quelle que soit la volumétrie
         (5 entreprises sur un plan n'étaient comptées qu'une fois, la dernière
         écrasant les autres). Ici on compte réellement par plan (jointure +

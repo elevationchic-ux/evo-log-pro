@@ -1,4 +1,4 @@
-"""126 : company_id vague 4 — perimetre tenant generalise.
+"""126 : company_id vague 4 - perimetre tenant generalise.
 
 267 tables metier depourvues de company_id scopees (audit tenant).
 85 backfillees par jointure FK (users/tiers/missions/vehicules/

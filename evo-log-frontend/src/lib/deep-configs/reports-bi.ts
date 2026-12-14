@@ -1,6 +1,6 @@
 import type { DeepResourceConfig } from '@/lib/deep-crud';
 
-// Genere depuis reports_deep — ne pas editer a la main.
+// Genere depuis reports_deep - ne pas editer a la main.
 export const RESOURCES: DeepResourceConfig[] = [
   { label: 'Warehouse tables', listUrl: '/api/v1/reports-bi/warehouse-tables', createUrl: '/api/v1/reports-bi/warehouse-tables', fields: [{name: 'code_table', label: 'Code table', type: 'text', required: true}, {name: 'domaine', label: 'Domaine', type: 'text', required: false}, {name: 'frequence_refresh', label: 'Frequence refresh', type: 'text', required: false}, {name: 'volume_lignes', label: 'Volume lignes', type: 'number', required: false}, {name: 'dernier_refresh', label: 'Dernier refresh', type: 'date', required: false}, {name: 'statut', label: 'Statut', type: 'text', required: false}] },
   { label: 'Industry benchmarks', listUrl: '/api/v1/reports-bi/industry-benchmarks', createUrl: '/api/v1/reports-bi/industry-benchmarks', fields: [{name: 'reference', label: 'Reference', type: 'text', required: true}, {name: 'indicateur', label: 'Indicateur', type: 'text', required: false}, {name: 'valeur_interne', label: 'Valeur interne', type: 'number', required: false}, {name: 'valeur_benchmark', label: 'Valeur benchmark', type: 'number', required: false}, {name: 'port_reference', label: 'Port reference', type: 'text', required: false}, {name: 'source', label: 'Source', type: 'text', required: false}, {name: 'ecart_pct', label: 'Ecart pct', type: 'number', required: false}] },

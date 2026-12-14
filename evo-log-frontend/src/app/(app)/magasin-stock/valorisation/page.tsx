@@ -64,7 +64,7 @@ export default function ValorisationStockPage() {
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
           <div className="text-[10px] uppercase text-slate-500">Articles en stock</div>
-          <div className="text-xl font-bold text-slate-100">{globale?.nb_articles ?? '—'}</div>
+          <div className="text-xl font-bold text-slate-100">{globale?.nb_articles ?? '-'}</div>
         </div>
         <div className="col-span-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
           <div className="text-[10px] uppercase text-amber-400/70">Valorisation totale</div>
@@ -93,13 +93,13 @@ export default function ValorisationStockPage() {
 
         {fefo && (
           <div className="mt-4 space-y-2 font-mono text-xs">
-            <p className="text-slate-300">Demandé {fefo.quantite_demandee} — couvert {fefo.quantite_couverte}
-              {fefo.quantite_non_couverte > 0 && <span className="text-red-400"> — NON COUVERT {fefo.quantite_non_couverte}</span>}
+            <p className="text-slate-300">Demandé {fefo.quantite_demandee} - couvert {fefo.quantite_couverte}
+              {fefo.quantite_non_couverte > 0 && <span className="text-red-400"> - NON COUVERT {fefo.quantite_non_couverte}</span>}
             </p>
             <ul className="space-y-1">
               {fefo.lots.map(l => (
                 <li key={l.peremption_id} className="flex justify-between rounded bg-slate-900/60 px-2 py-1">
-                  <span className="text-cyan-300">lot {l.lot_numero} · péremption {l.date_peremption || '—'}</span>
+                  <span className="text-cyan-300">lot {l.lot_numero} · péremption {l.date_peremption || '-'}</span>
                   <span>{l.quantite_allouee} {l.cout_unitaire != null ? `· ${fmt(l.cout_unitaire)} XAF/u` : ''}</span>
                 </li>
               ))}

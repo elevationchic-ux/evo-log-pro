@@ -1,7 +1,7 @@
-"""Escalades — moteur generique transverse.
+"""Escalades - moteur generique transverse.
 
 Lecture : tout utilisateur authentifie du tenant (module « escalades »
-declare shared — un level 3 ne voit que les escalades ciblant ses roles).
+declare shared - un level 3 ne voit que les escalades ciblant ses roles).
 Gestion (policies, scan, resolution) : role_level <= 2 ou superuser.
 """
 from datetime import datetime
@@ -239,7 +239,7 @@ def resume(
 
 
 # NB : les codes escalades.* sont catalogues mais volontairement NON
-# accordes aux roles (0 grant) — la gestion passe par _require_manager
+# accordes aux roles (0 grant) - la gestion passe par _require_manager
 # (role_level <= 2), coherent avec /policies et /scan. Un require_perm
 # ici ouvrirait un trou : le module etant shared, le fallback
 # can_access_module laisserait passer tout authentifie sans codes

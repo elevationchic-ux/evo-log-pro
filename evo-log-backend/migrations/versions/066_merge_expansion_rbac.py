@@ -38,7 +38,7 @@ import sqlalchemy as sa
 revision = "066_merge_expansion_rbac"
 # Queue de la chaine lineaire : 065_log3pl -> 062_rbac_amenagement_extra_grants -> 066.
 # (La branche RBAC a ete re-rattachee apres les tables de modes pour garder une
-# chaine strictement lineaire — le downgrade "base" du test de chaine ne sait pas
+# chaine strictement lineaire - le downgrade "base" du test de chaine ne sait pas
 # traverser un merge point.)
 down_revision = "062_rbac_amenagement_extra_grants"
 branch_labels = None

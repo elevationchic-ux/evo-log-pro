@@ -5,7 +5,7 @@ Zero-Mock () : chaque demande est REELLEMENT persistee en base
 (PAYMENT_ORANGE_* / PAYMENT_MTN_* / PAYMENT_BANK_*), un veritable appel HTTP
 est emis vers elle. Sans gateway declaree, la ligne reste un brouillon
 explicitement identifie comme tel : aucun faux « succes », aucun statut
-invente, et plus aucun 501 nu — les operations impossibles sans fournisseur
+invente, et plus aucun 501 nu - les operations impossibles sans fournisseur
 renvoient 503 avec la raison.
 """
 from datetime import datetime
