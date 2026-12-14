@@ -705,14 +705,12 @@ def retirer_docker_temporaire(
     current_user: User = Depends(require_perm("acconage.dockers.delete"))
 ):
     """Remove temporary docker from current escale assignment"""
-    try:
-        from app.models.acconage import DockerTemporaire
-        docker = db.query(DockerTemporaire).filter(DockerTemporaire.id == docker_id).first()
-        if docker:
-            db.delete(docker)
-            db.commit()
-    except Exception:
-        db.rollback()
+    from app.models.acconage import DockerTemporaire
+    docker = db.query(DockerTemporaire).filter(DockerTemporaire.id == docker_id).first()
+    if not docker:
+        raise HTTPException(status_code=404, detail="Docker temporaire introuvable")
+    db.delete(docker)
+    db.commit()
     return None
 
 
@@ -723,14 +721,10 @@ def cloturer_dockers_escale(
     current_user: User = Depends(require_perm("acconage.dockers.approve"))
 ):
     """Expire ALL temporary dockers when escale is closed. Called automatically on escale TERMINE."""
-    try:
-        from app.models.acconage import DockerTemporaire
-        updated = db.query(DockerTemporaire).filter(
-            DockerTemporaire.escale_id == escale_id,
-            DockerTemporaire.statut == 'ACTIF'
-        ).update({"statut": "EXPIRE"})
-        db.commit()
-        return {"expired_count": updated, "message": "Tous les dockers temporaires ont été clôturés."}
-    except Exception:
-        db.rollback()
-        return {"expired_count": 0, "message": "Aucun docker à clôturer."}
+    from app.models.acconage import DockerTemporaire
+    updated = db.query(DockerTemporaire).filter(
+        DockerTemporaire.escale_id == escale_id,
+        DockerTemporaire.statut == 'ACTIF'
+    ).update({"statut": "EXPIRE"})
+    db.commit()
+    return {"expired_count": updated, "message": "Tous les dockers temporaires ont été clôturés."}

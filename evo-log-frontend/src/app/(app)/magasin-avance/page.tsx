@@ -6,6 +6,7 @@ import {
   Layers, BarChart2, ShieldAlert, PlusCircle, X, Save, Clock
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function MagasinAvancePage() {
   const [peremptions, setPeremptions] = useState<any[]>([]);
@@ -48,14 +49,14 @@ export default function MagasinAvancePage() {
       });
       setShowReservationForm(false);
       fetchData();
-    } catch (err) { console.error('Erreur création réservation:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur création réservation.'); }
   };
 
   const handleLiberer = async (id: number) => {
     try {
       await apiClient.put(`/api/v1/magasin-avance/reservations/${id}/liberer`);
       fetchData();
-    } catch (err) { console.error('Erreur libération:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur libération.'); }
   };
 
   return (

@@ -6,6 +6,7 @@ import {
   Settings, Layers, Lock, Edit2, Trash2, UserCheck, X, Save
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function RolePage() {
   const [roles, setRoles] = useState<any[]>([]);
@@ -42,7 +43,7 @@ export default function RolePage() {
     try {
       await apiClient.post('/api/v1/roles/init-system-roles');
       fetchData();
-    } catch (err) { console.error('Erreur init rôles système:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Initialisation impossible.'); }
   };
 
   const handleCreateRole = async () => {
@@ -50,14 +51,14 @@ export default function RolePage() {
       await apiClient.post('/api/v1/roles/', { ...newRole });
       setShowCreateForm(false);
       fetchData();
-    } catch (err) { console.error('Erreur création rôle:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'La création du rôle a échoué.'); }
   };
 
   const handleUpdateModules = async (id: number, modules_allowed: string[]) => {
     try {
       await apiClient.put(`/api/v1/roles/${id}/modules`, modules_allowed);
       fetchData();
-    } catch (err) { console.error('Erreur mise à jour modules:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'La mise à jour des modules a échoué.'); }
   };
 
   const toggleModule = (m: string) => {

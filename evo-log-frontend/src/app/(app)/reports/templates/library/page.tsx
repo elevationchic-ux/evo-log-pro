@@ -101,6 +101,7 @@ export default function ReportLibraryPage() {
   };
 
   const handleDelete = async (model: RapportModele) => {
+    if (!confirm(t('Retirer ce modèle de la bibliothèque ?', 'Remove this model from the library?'))) return;
     try {
       await api.delete(`/api/v1/reporting/rapports/${model.id}`);
       setModels((prev) => prev.filter((m) => m.id !== model.id));

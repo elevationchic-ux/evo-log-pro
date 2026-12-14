@@ -6,6 +6,7 @@ import {
   CheckCircle2, AlertTriangle, Map, X, Save, ArrowRight
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function TransitAvancePage() {
   const [dossiers, setDossiers] = useState<any[]>([]);
@@ -45,7 +46,7 @@ export default function TransitAvancePage() {
       await apiClient.post('/api/v1/transit-avance/bureaux-douane', newBureau);
       setShowForm(false);
       fetchData();
-    } catch (err) { console.error('Erreur création bureau:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur création bureau.'); }
   };
 
   const getStatutBadge = (s: string) => {

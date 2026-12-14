@@ -6,6 +6,7 @@ import {
   CheckCircle2, Clock, Users, Smartphone, AlertTriangle, X, Save
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -52,14 +53,14 @@ export default function NotificationsPage() {
       });
       setShowNotifForm(false);
       fetchData();
-    } catch (err) { console.error('Erreur création notification:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || "La notification n'a pas pu être créée."); }
   };
 
   const handleEnvoyer = async (id: number) => {
     try {
       await apiClient.put(`/api/v1/notifications/${id}/envoyer`);
       fetchData();
-    } catch (err) { console.error('Erreur envoi:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || "L'envoi a échoué."); }
   };
 
   const getTypeBadge = (t: string) => {

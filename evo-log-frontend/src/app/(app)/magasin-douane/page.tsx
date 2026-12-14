@@ -6,6 +6,7 @@ import {
   AlertTriangle, Package, BarChart2, X, Save, Shield
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function MagasinDouanePage() {
   const [entrepots, setEntrepots] = useState<any[]>([]);
@@ -53,14 +54,14 @@ export default function MagasinDouanePage() {
       });
       setShowEntrepotForm(false);
       fetchData();
-    } catch (err) { console.error('Erreur création entrepôt:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur création entrepôt.'); }
   };
 
   const handleAccepterDeclaration = async (id: number) => {
     try {
       await apiClient.put(`/api/v1/magasin-douane/declarations/${id}/accepter`);
       fetchData();
-    } catch (err) { console.error('Erreur acceptation:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur acceptation.'); }
   };
 
   return (

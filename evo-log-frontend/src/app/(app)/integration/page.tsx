@@ -6,6 +6,7 @@ import {
   Activity, Server, Globe, Database, Zap, ArrowRight, XCircle
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function IntegrationPage() {
   const [integrations, setIntegrations] = useState<any[]>([]);
@@ -44,7 +45,7 @@ export default function IntegrationPage() {
     try {
       await apiClient.put(`/api/v1/integration/integrations/${id}/activer`);
       fetchData();
-    } catch (err) { console.error('Erreur activation:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur activation.'); }
   };
 
   const systemCards = [

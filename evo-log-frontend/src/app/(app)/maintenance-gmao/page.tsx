@@ -6,6 +6,7 @@ import {
   Settings, ClipboardList, Cpu, Calendar, BarChart2, X, Save
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 export default function MaintenanceGMAOPage() {
   const [ordres, setOrdres] = useState<any[]>([]);
@@ -50,7 +51,7 @@ export default function MaintenanceGMAOPage() {
       });
       setShowForm(false);
       fetchData();
-    } catch (err) { console.error('Erreur création ordre:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur création ordre.'); }
   };
 
   const handleCompleter = async (id: number) => {
@@ -63,7 +64,7 @@ export default function MaintenanceGMAOPage() {
         }
       });
       fetchData();
-    } catch (err) { console.error('Erreur complétion:', err); }
+    } catch (err: any) { toast.error(err?.response?.data?.detail || 'Erreur complétion.'); }
   };
 
   const getPrioriteBadge = (p: string) => {

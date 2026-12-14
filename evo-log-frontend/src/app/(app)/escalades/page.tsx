@@ -6,6 +6,7 @@ import {
   Play, Plus, RefreshCw, Settings2, Trash2, UserCheck, XCircle
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 interface Escalation {
   id: number;
@@ -104,7 +105,7 @@ export default function EscaladesPage() {
     try {
       await apiClient.post(`/api/v1/escalades/${id}/prendre-en-charge`, {});
       await fetchAll();
-    } catch (e) { console.error(e); }
+    } catch (e: any) { toast.error(e?.response?.data?.detail || 'Action impossible.'); }
     finally { setActionId(null); }
   };
 
@@ -113,7 +114,7 @@ export default function EscaladesPage() {
     try {
       await apiClient.post(`/api/v1/escalades/${id}/resoudre`, {});
       await fetchAll();
-    } catch (e) { console.error(e); }
+    } catch (e: any) { toast.error(e?.response?.data?.detail || 'Action impossible.'); }
     finally { setActionId(null); }
   };
 
@@ -122,7 +123,7 @@ export default function EscaladesPage() {
     try {
       await apiClient.post('/api/v1/escalades/scan');
       await fetchAll();
-    } catch (e) { console.error(e); }
+    } catch (e: any) { toast.error(e?.response?.data?.detail || 'Action impossible.'); }
     finally { setScanning(false); }
   };
 
@@ -130,14 +131,15 @@ export default function EscaladesPage() {
     try {
       await apiClient.post('/api/v1/escalades/policies/defaults');
       await fetchAll();
-    } catch (e) { console.error(e); }
+    } catch (e: any) { toast.error(e?.response?.data?.detail || 'Action impossible.'); }
   };
 
   const supprimerPolicy = async (id: number) => {
+    if (!confirm('Supprimer definitivement cette policy d\'escalade ?')) return;
     try {
       await apiClient.delete(`/api/v1/escalades/policies/${id}`);
       await fetchAll();
-    } catch (e) { console.error(e); }
+    } catch (e: any) { toast.error(e?.response?.data?.detail || 'Action impossible.'); }
   };
 
   const creerPolicy = async () => {
@@ -152,7 +154,7 @@ export default function EscaladesPage() {
       setShowPolicyForm(false);
       setForm({ domaine: 'support_ticket', libelle: '', severite_min: 'normale', paliers: [{ role: 'ADMIN', delai_heures: 24 }] });
       await fetchAll();
-    } catch (e) { console.error(e); }
+    } catch (e: any) { toast.error(e?.response?.data?.detail || 'Action impossible.'); }
   };
 
   const setPalier = (i: number, field: 'role' | 'delai_heures', value: string | number) => {
