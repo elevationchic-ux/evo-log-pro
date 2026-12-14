@@ -22,14 +22,16 @@ export default function B2BCotationsPage() {
   const [step, setStep] = useState(1);
   const [isCalculating, setIsCalculating] = useState(false);
   const [showQuote, setShowQuote] = useState(false);
+  const [quoteResult, setQuoteResult] = useState<any | null>(null);
 
   const [form, setForm] = useState({
     serviceType: 'TRANSIT_IMPORT',
     containerType: '40HC',
     containerCount: 1,
     cargoNature: '',
-    portOfLoading: 'CNSHA', // Shanghai
-    finalDestination: 'CMTNG', // N'Djamena via Douala
+    clientNom: '',
+    portOfLoading: '',
+    finalDestination: '',
     incoterm: 'CIF',
     urgency: 'STANDARD',
     additionalServices: [] as string[],
@@ -70,13 +72,30 @@ export default function B2BCotationsPage() {
 
   const handleCalculate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.clientNom.trim()) {
+      toast.error('Le nom de la société est requis pour rattacher le devis.');
+      return;
+    }
     setIsCalculating(true);
     try {
-      await b2bPortalAPI.createQuote(form);
+      const res = await b2bPortalAPI.createQuote({
+        service_type: form.serviceType,
+        container_count: form.containerCount,
+        container_type: form.containerType,
+        client_nom: form.clientNom.trim(),
+        cargo_nature: form.cargoNature || undefined,
+        port_of_loading: form.portOfLoading || undefined,
+        final_destination: form.finalDestination || undefined,
+        incoterm: form.incoterm,
+        urgence: form.urgency,
+        services_additionnels: form.additionalServices,
+      });
+      setQuoteResult(res.data);
       setShowQuote(true);
       setStep(3);
-    } catch {
-      toast.error('Cotation indisponible : aucune grille tarifaire persistée n’est configurée.');
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      toast.error(typeof detail === 'string' ? detail : 'Cotation indisponible : vérifiez le service et la grille tarifaire.');
       setShowQuote(false);
     } finally {
       setIsCalculating(false);
@@ -161,6 +180,17 @@ export default function B2BCotationsPage() {
         <form onSubmit={handleCalculate} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
+              <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">Société / Client *</label>
+              <input
+                type="text"
+                value={form.clientNom}
+                onChange={e => setForm(f => ({ ...f, clientNom: e.target.value }))}
+                placeholder="Raison sociale du donneur d'ordre"
+                required
+                className="w-full h-11 px-4 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"
+              />
+            </div>
+            <div>
               <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">Nature de la Marchandise</label>
               <input
                 type="text"
@@ -215,9 +245,53 @@ export default function B2BCotationsPage() {
         </form>
       )}
 
-      {step === 3 && showQuote && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm text-amber-200">
-          La demande a été transmise au service de cotation persistant.
+      {step === 3 && showQuote && quoteResult && (
+        <div className="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-black text-amber-300">Devis {quoteResult.reference || `#${quoteResult.id}`}</h3>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">{quoteResult.statut}</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs font-mono">
+              <thead>
+                <tr className="text-slate-500 uppercase text-[10px] border-b border-slate-800">
+                  <th className="text-left py-2">Prestation</th>
+                  <th className="text-right py-2">Qté</th>
+                  <th className="text-right py-2">P.U. HT</th>
+                  <th className="text-right py-2">HT</th>
+                  <th className="text-right py-2">TVA</th>
+                  <th className="text-right py-2">TTC</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {(quoteResult.lignes || []).map((l: any, i: number) => (
+                  <tr key={i}>
+                    <td className="py-2 text-slate-300">{l.designation}</td>
+                    <td className="py-2 text-right text-slate-400">{l.quantite}</td>
+                    <td className="py-2 text-right text-slate-400">{(l.prix_unitaire_ht ?? 0).toLocaleString('fr-FR')}</td>
+                    <td className="py-2 text-right text-slate-300">{(l.montant_ht ?? 0).toLocaleString('fr-FR')}</td>
+                    <td className="py-2 text-right text-blue-400">{(l.montant_tva ?? 0).toLocaleString('fr-FR')}</td>
+                    <td className="py-2 text-right font-bold text-slate-100">{(l.montant_ttc ?? 0).toLocaleString('fr-FR')}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-slate-700 text-slate-200 font-bold">
+                  <td colSpan={3} className="py-2 text-right">Totaux</td>
+                  <td className="py-2 text-right">{(quoteResult.total_ht ?? 0).toLocaleString('fr-FR')}</td>
+                  <td className="py-2 text-right text-blue-400">{(quoteResult.total_tva ?? 0).toLocaleString('fr-FR')}</td>
+                  <td className="py-2 text-right text-emerald-400">{(quoteResult.total_ttc ?? 0).toLocaleString('fr-FR')} XAF</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="text-[11px] text-slate-500">{quoteResult.valabilite || 'Devis soumis : les tarifs peuvent évoluer.'}</p>
+          <button
+            onClick={() => { setStep(1); setShowQuote(false); setQuoteResult(null); }}
+            className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700"
+          >
+            Nouvelle demande
+          </button>
         </div>
       )}
     </div>

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle, Camera, CheckCircle2, Clock, ChevronDown,
-  FileText, ImagePlus, Send, MessageSquare, Shield, Phone
+  FileText, Send, MessageSquare, Shield, Phone
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supportAPI } from '@/lib/api-client';
@@ -11,7 +11,7 @@ import { supportAPI } from '@/lib/api-client';
 export default function B2BIncidentsPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
-    type: 'AVARIE', operationRef: '', description: '', photos: []
+    type: 'AVARIE', operationRef: '', description: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -34,11 +34,15 @@ export default function B2BIncidentsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.operationRef.trim() || !form.description.trim()) {
+      toast.error('La référence de l’opération et la description sont requises.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await supportAPI.createTicket({
-        category: form.type,
-        subject: form.operationRef,
+        categorie: form.type,
+        sujet: form.operationRef,
         description: form.description,
       });
       setIsSubmitting(false);
@@ -112,6 +116,7 @@ export default function B2BIncidentsPage() {
                   value={form.operationRef}
                   onChange={e => setForm(f => ({ ...f, operationRef: e.target.value }))}
                   placeholder="Référence de l’opération concernée"
+                  required
                   className="w-full h-11 px-4 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 font-mono"
                 />
               </div>
@@ -129,14 +134,9 @@ export default function B2BIncidentsPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase mb-1.5">Photos / Preuves Visuelles</label>
-                <div
-                  className="border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center cursor-pointer hover:border-amber-500/50 transition-colors"
-                  onClick={() => toast.info('Sélection de fichiers photos disponible en version mobile (appareil photo direct)')}
-                >
-                  <ImagePlus className="w-8 h-8 text-slate-500 mx-auto mb-2" />
-                  <p className="text-xs text-slate-400">Cliquez pour ajouter des photos (JPG, PNG, max 10 Mo/fichier)</p>
-                  <p className="text-[11px] text-slate-500 mt-1">Recommandé: photos du conteneur, des colis, du dommage visible, de la plaque de réserves</p>
-                </div>
+                <p className="text-[11px] text-slate-500 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3">
+                  L'ajout de photos n'est pas encore supporté par le portail. Décrivez les éléments visuels dans la description ci-dessus.
+                </p>
               </div>
 
               <div className="flex gap-3 pt-2">
