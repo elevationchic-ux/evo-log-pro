@@ -15,6 +15,7 @@ import {
   FileText
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient, transitAvanceAPI, acconageAPI, transportAPI, magasinAPI } from '@/lib/api-client';
 
 interface ExportDataset {
   id: string;
@@ -33,7 +34,7 @@ const DATASETS: ExportDataset[] = [
     name: 'Dossiers de Transit CEMAC & DUM',
     category: 'Transit & Douane',
     description: 'Numéros DUM, bureaux de dédouanement, BAE, régimes suspensifs et taxes liquidées.',
-    formatSupported: ['CSV', 'XLSX', 'JSON'],
+    formatSupported: ['CSV', 'XLS', 'JSON'],
     approxCount: 'En temps réel'
   },
   {
@@ -41,7 +42,7 @@ const DATASETS: ExportDataset[] = [
     name: 'Escales Navires & Mouvements Quai',
     category: 'Acconage & Port',
     description: 'Manifestes navires, numéros escale PAD/PAK, pointages grues et cadences de manutention.',
-    formatSupported: ['CSV', 'XLSX'],
+    formatSupported: ['CSV', 'XLS'],
     approxCount: 'En temps réel'
   },
   {
@@ -49,7 +50,7 @@ const DATASETS: ExportDataset[] = [
     name: 'Lettres de Voiture & Missions Transport',
     category: 'Flotte & Transport',
     description: 'Trajets Douala/Yaoundé/N\'Djamena, immatriculations, chauffeurs, e-POD et pesées VGM.',
-    formatSupported: ['CSV', 'XLSX', 'JSON'],
+    formatSupported: ['CSV', 'XLS', 'JSON'],
     approxCount: 'En temps réel'
   },
   {
@@ -57,7 +58,7 @@ const DATASETS: ExportDataset[] = [
     name: 'Journal des Pleins & Consommation Carburant',
     category: 'Flotte & Carburant',
     description: 'Tickets stations-services partenaires, litres pris, kilométrages et ratios FuelGuard L/100km.',
-    formatSupported: ['CSV', 'XLSX'],
+    formatSupported: ['CSV', 'XLS'],
     approxCount: 'En temps réel'
   },
   {
@@ -65,7 +66,7 @@ const DATASETS: ExportDataset[] = [
     name: 'Grand Livre & Écritures OHADA',
     category: 'Finances & Comptabilité',
     description: 'Journaux d\'achats, ventes, trésorerie, TVA déductible et balances auxiliaires tiers.',
-    formatSupported: ['CSV', 'XLSX', 'XML'],
+    formatSupported: ['CSV', 'XLS', 'JSON'],
     approxCount: 'En temps réel'
   },
   {
@@ -73,43 +74,188 @@ const DATASETS: ExportDataset[] = [
     name: 'Inventaire Entrepôts MAD & Positions WMS',
     category: 'Magasin & Stock',
     description: 'Articles, lots conteneurs, travées de stockage, réceptions et bons de sortie.',
-    formatSupported: ['CSV', 'XLSX'],
+    formatSupported: ['CSV', 'XLS'],
     approxCount: 'En temps réel'
   }
 ];
 
+// Chaque jeu de données correspond à un endpoint réel ; la période est
+// appliquée sur le premier champ date disponible dans les lignes.
+const DATASET_FETCHERS: Record<string, { fetch: () => Promise<any[]>; dateKey?: string }> = {
+  dossiers_transit: {
+    fetch: async () => {
+      const res = await transitAvanceAPI.getDossiers({ limit: 500 });
+      return unwrapList(res.data);
+    },
+    dateKey: 'date_ouverture',
+  },
+  escales_quai: {
+    fetch: async () => {
+      const res = await acconageAPI.getEscales({ limit: 500 });
+      return unwrapList(res.data);
+    },
+    dateKey: 'date_escale',
+  },
+  ordres_transport: {
+    fetch: async () => {
+      const res = await transportAPI.getMissions({ limit: 500 });
+      return unwrapList(res.data);
+    },
+    dateKey: 'date_debut_prevue',
+  },
+  tickets_carburant: {
+    fetch: async () => {
+      const res = await transportAPI.getTicketsCarburant({ limit: 500 });
+      return unwrapList(res.data);
+    },
+    dateKey: 'date',
+  },
+  ecritures_comptables: {
+    fetch: async () => {
+      const res = await apiClient.get('/api/v1/comptabilite-avance/ecritures', { params: { limit: 500 } });
+      return unwrapList(res.data);
+    },
+    dateKey: 'date_ecriture',
+  },
+  stocks_mad: {
+    fetch: async () => {
+      const res = await magasinAPI.getStocks({ limit: 500 });
+      return unwrapList(res.data);
+    },
+    dateKey: 'date_maj',
+  },
+};
+
+function unwrapList(d: any): any[] {
+  if (Array.isArray(d)) return d;
+  if (Array.isArray(d?.items)) return d.items;
+  if (Array.isArray(d?.results)) return d.results;
+  if (Array.isArray(d?.data)) return d.data;
+  return [];
+}
+
+function collectColumns(rows: any[]): string[] {
+  const cols: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows.slice(0, 200)) {
+    for (const k of Object.keys(row || {})) {
+      if (!seen.has(k) && cols.length < 40) { seen.add(k); cols.push(k); }
+    }
+  }
+  return cols;
+}
+
+function csvEscape(v: any): string {
+  if (v === null || v === undefined) return '';
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function rowsToCsv(rows: any[], cols: string[]): string {
+  const lines = [cols.map(csvEscape).join(';')];
+  for (const row of rows) lines.push(cols.map(c => csvEscape(row?.[c])).join(';'));
+  return '﻿' + lines.join('\r\n');
+}
+
+function rowsToXls(rows: any[], cols: string[]): string {
+  const esc = (v: any) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const head = `<tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr>`;
+  const body = rows.map(r => `<tr>${cols.map(c => `<td>${esc(r?.[c])}</td>`).join('')}</tr>`).join('');
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"></head><body><table border="1">${head}${body}</table></body></html>`;
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function ReportsBiDataExportPage() {
   const [selectedDataset, setSelectedDataset] = useState(DATASETS[0]);
   const [selectedFormat, setSelectedFormat] = useState('CSV');
-  const [dateFilter, setDateFilter] = useState({ from: '2025-01-01', to: '2025-12-31' });
+  const [dateFilter, setDateFilter] = useState({ from: '', to: '' });
   const [isExporting, setIsExporting] = useState(false);
   const [exportHistory, setExportHistory] = useState<any[]>([]);
 
-  const handleTriggerExport = () => {
+  const handleTriggerExport = async () => {
+    const fetcher = DATASET_FETCHERS[selectedDataset.id];
+    if (!fetcher) {
+      toast.error('Jeu de données non pris en charge par un endpoint réel.');
+      return;
+    }
     setIsExporting(true);
-    setTimeout(() => {
-      setIsExporting(false);
+    try {
+      let rows = await fetcher.fetch();
+
+      if (fetcher.dateKey && (dateFilter.from || dateFilter.to)) {
+        rows = rows.filter((r: any) => {
+          const raw = r?.[fetcher.dateKey!];
+          if (!raw) return false;
+          const d = new Date(raw);
+          if (isNaN(d.getTime())) return false;
+          const ds = d.toISOString().slice(0, 10);
+          if (dateFilter.from && ds < dateFilter.from) return false;
+          if (dateFilter.to && ds > dateFilter.to) return false;
+          return true;
+        });
+      }
+
+      if (rows.length === 0) {
+        toast.info('Aucune donnée ne correspond à ces critères.');
+        return;
+      }
+
+      const cols = collectColumns(rows);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      let blob: Blob;
+      let ext: string;
+      let mime: string;
+      if (selectedFormat === 'JSON') {
+        blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json;charset=utf-8' });
+        ext = 'json';
+        mime = 'application/json';
+      } else if (selectedFormat === 'XLS') {
+        blob = new Blob([rowsToXls(rows, cols)], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        ext = 'xls';
+        mime = 'application/vnd.ms-excel';
+      } else {
+        blob = new Blob([rowsToCsv(rows, cols)], { type: 'text/csv;charset=utf-8' });
+        ext = 'csv';
+        mime = 'text/csv';
+      }
+
+      const filename = `${selectedDataset.id}_${stamp}.${ext}`;
+      downloadBlob(blob, filename);
+
       const newEntry = {
         id: `EXP-${Date.now().toString().slice(-4)}`,
         name: selectedDataset.name,
         format: selectedFormat,
-        date: new Date().toLocaleTimeString('fr-FR'),
-        status: 'Terminé',
-        size: '18.4 KB'
+        date: new Date().toLocaleString('fr-FR'),
+        status: `${rows.length} ligne(s)`,
+        size: `${(blob.size / 1024).toFixed(1)} Ko`,
+        filename,
+        blobUrl: URL.createObjectURL(blob),
       };
-      setExportHistory([newEntry, ...exportHistory]);
-      toast.success(`Export « ${selectedDataset.name} » généré au format ${selectedFormat}. Téléchargement lancé.`);
+      setExportHistory(prev => [newEntry, ...prev].slice(0, 20));
+      toast.success(`Export « ${selectedDataset.name} » : ${rows.length} ligne(s) exportée(s) en ${selectedFormat}.`);
+    } catch (err: any) {
+      console.error('Erreur export', err);
+      toast.error(err?.response?.data?.detail || 'Erreur lors de la récupération des données.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
- // Create downloadable empty template / CSV
-      const content = `Date,Reference,Description,Statut\n${new Date().toISOString()},INIT,Donnees Entreprise,ACTIF\n`;
-      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${selectedDataset.id}_export_${Date.now()}.${selectedFormat.toLowerCase()}`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }, 800);
+  const reDownload = (entry: any) => {
+    if (!entry.blobUrl) { toast.error('Fichier non disponible (session expirée).'); return; }
+    const a = document.createElement('a');
+    a.href = entry.blobUrl;
+    a.download = entry.filename || `${entry.id}.${entry.format.toLowerCase()}`;
+    a.click();
   };
 
   return (
@@ -172,7 +318,7 @@ export default function ReportsBiDataExportPage() {
             <div>
               <label className="block text-xs font-semibold text-on-surface mb-1">Format de sortie :</label>
               <div className="grid grid-cols-3 gap-2">
-                {['CSV', 'XLSX', 'JSON'].map((fmt) => (
+                {['CSV', 'XLS', 'JSON'].map((fmt) => (
                   <button
                     key={fmt}
                     onClick={() => setSelectedFormat(fmt)}
@@ -223,7 +369,7 @@ export default function ReportsBiDataExportPage() {
             </div>
 
             <p className="text-[11px] text-on-surface-variant text-center">
-              L'archive générée contient les métadonnées certifiées de votre entreprise.
+              Le fichier contient les enregistrements réels renvoyés par l'API pour la période choisie.
             </p>
           </div>
         </div>
@@ -271,7 +417,7 @@ export default function ReportsBiDataExportPage() {
                     </td>
                     <td className="p-3 text-right pr-5">
                       <button
-                        onClick={() => toast.success(`Téléchargement de ${entry.id} relancé.`)}
+                        onClick={() => reDownload(entry)}
                         className="text-primary hover:underline font-bold text-xs"
                       >
                         Télécharger ({entry.size})

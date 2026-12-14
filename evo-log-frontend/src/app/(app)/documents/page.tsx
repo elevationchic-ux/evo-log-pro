@@ -67,6 +67,20 @@ export default function DocumentsGedPage() {
     loadDocuments();
   }, []);
 
+  const downloadDocument = async (doc: any) => {
+    try {
+      const res = await apiClient.get(`/api/v1/documents/${doc.id}/fichier`, { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = doc.nom_fichier || `${doc.numero_document || doc.id}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Aucun fichier téléchargeable pour ce document.');
+    }
+  };
+
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     setUploading(true);
@@ -249,7 +263,7 @@ export default function DocumentsGedPage() {
                     <td className="px-5 py-3.5 text-right">
                       <div className="flex justify-end gap-1.5">
                         <button
-                          onClick={() => toast.success(`Téléchargement de ${doc.titre}...`)}
+                          onClick={() => downloadDocument(doc)}
                           className="p-1.5 rounded-lg border border-outline hover:bg-surface-container text-on-surface-variant"
                           title="Télécharger"
                         >

@@ -1,5 +1,5 @@
 """Documents router - Electronic document management"""
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Response, status, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import datetime, date
@@ -52,6 +52,31 @@ def lister_documents(
     if dossier_id is not None:
         q = q.filter(Document.dossier_id == dossier_id)
     return q.order_by(Document.id.desc()).offset(skip).limit(limit).all()
+
+
+@router.get("/{document_id}/fichier")
+def telecharger_fichier_document(
+    document_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Sert le binaire reellement stocke en base pour un document.
+
+    Sans ce endpoint, le fichier depose via /upload n'etait jamais
+    retreivable : la page documents proposait un telechargement fictif.
+    """
+    doc = db.query(Document).filter(Document.id == document_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    if not doc.fichier:
+        raise HTTPException(status_code=404, detail="Aucun fichier n'est stocke pour ce document")
+    return Response(
+        content=bytes(doc.fichier),
+        media_type=doc.type_mime or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'inline; filename="{doc.nom_fichier or doc.numero_document}"',
+        },
+    )
 
 
 @router.post("/", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
