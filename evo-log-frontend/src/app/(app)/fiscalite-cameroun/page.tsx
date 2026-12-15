@@ -15,7 +15,7 @@ export default function FiscaliteCamerounPage() {
   const [retenueData, setRetenueData] = useState<any>({});
   const [tvaData, setTvaData] = useState<any>({ montant_ht: '', taux: '19.25' });
   const [tvaResult, setTvaResult] = useState<any>(null);
-  const [centimeData, setCentimeData] = useState<any>({ montant: '', taux: '10' });
+  const [centimeData, setCentimeData] = useState<any>({ montant: '', taux: '' });
   const [centimeResult, setCentimeResult] = useState<any>(null);
   const [isMinData, setIsMinData] = useState<any>({ chiffre_affaires: '' });
   const [isMinResult, setIsMinResult] = useState<any>(null);
@@ -72,7 +72,7 @@ export default function FiscaliteCamerounPage() {
     try {
       const result = await fiscaliteCamerounApi.calculerCentimes(
         parseFloat(centimeData.montant || '0'),
-        parseFloat(centimeData.taux || '10')
+        centimeData.taux ? parseFloat(centimeData.taux) : undefined
       );
       setCentimeResult(result?.data ?? result);
     } catch (error: any) {
@@ -493,9 +493,10 @@ export default function FiscaliteCamerounPage() {
                 />
               </div>
               <div className="mb-3">
-                <label className="block text-sm font-medium text-slate-200 mb-2">Taux (%)</label>
+                <label className="block text-sm font-medium text-slate-200 mb-2">Taux (%) - vide = barème configuré</label>
                 <input
                   type="number"
+                  placeholder="10"
                   className="w-full border border-slate-600 rounded-md px-3 py-2"
                   value={centimeData.taux}
                   onChange={(e) => setCentimeData({ ...centimeData, taux: e.target.value })}

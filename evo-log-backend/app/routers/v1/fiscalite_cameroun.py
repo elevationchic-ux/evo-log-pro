@@ -145,11 +145,11 @@ def calculer_tva_ohada(montant_ht: float, taux_tva: float = 19.25,
 
 
 @router.post("/ohada/centimes")
-def calculer_centimes_additionnels(montant: float, taux: float = 10,
+def calculer_centimes_additionnels(montant: float, taux: Optional[float] = None, db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("fiscalite.tva.read"))):
-    """Calculer centimes additionnels (10% standard)"""
+    """Calculer centimes additionnels - taux absent = barème configuré."""
     try:
-        centimes = OHADAService.calculer_centimes_additionnels(montant, taux)
+        centimes = OHADAService.calculer_centimes_additionnels(montant, taux, db)
         return {"success": True, "data": centimes}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

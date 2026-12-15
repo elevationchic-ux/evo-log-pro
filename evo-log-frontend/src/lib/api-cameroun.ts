@@ -323,7 +323,7 @@ export const fiscaliteCamerounApi = {
     return response.data
   },
 
-  calculerCentimes: async (montant: number, taux: number = 10) => {
+  calculerCentimes: async (montant: number, taux?: number) => {
     const response = await api.post(
       '/api/v1/fiscalite-cameroun/ohada/centimes',
       null,

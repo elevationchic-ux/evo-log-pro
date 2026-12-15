@@ -9,6 +9,7 @@ const GROUPES: Record<string, { titre: string; cles: string[] }> = {
     titre: 'Paie - CNPS & IRPP',
     cles: [
       'cnps_pension_taux', 'cnps_pf_taux', 'cnps_at_taux', 'plafond_cnps_mensuel',
+      'taxe_apprentissage_taux', 'fonds_promotion_taux',
       'irpp_abattement_annuel', 'irpp_tranches',
     ],
   },

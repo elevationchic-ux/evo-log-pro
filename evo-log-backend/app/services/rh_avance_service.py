@@ -222,9 +222,12 @@ class PaieOHADAService:
         cnps_accidents = salaire_brut * taux_at
         cnps_total = cnps_patronal_pension + prestations_familiales + cnps_accidents
 
- # Taxes parafiscales formation (taux indicatifs CEMAC - a valider)
-        taxe_apprentissage = salaire_brut * 0.0025
-        fonds_promotion = salaire_brut * 0.001
+ # Taxes parafiscales formation (taux configurables - estimations
+ # documentées, à valider par un expert-comptable).
+        taxe_apprentissage = salaire_brut * float(PaieOHADAService._param_fiscal(
+            db, "taxe_apprentissage_taux", 0.0025))
+        fonds_promotion = salaire_brut * float(PaieOHADAService._param_fiscal(
+            db, "fonds_promotion_taux", 0.001))
 
         total_charges = cnps_total + taxe_apprentissage + fonds_promotion
 

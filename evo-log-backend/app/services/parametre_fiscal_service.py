@@ -27,6 +27,8 @@ DEFAUTS: dict[str, dict[str, Any]] = {
     "cnps_pf_taux": {"valeur": 0.07, "libelle": "CNPS prestations familiales (patronal)", "unite": "fraction"},
     "cnps_at_taux": {"valeur": 0.0175, "libelle": "CNPS accidents du travail (patronal, risque faible)", "unite": "fraction"},
     "plafond_cnps_mensuel": {"valeur": 750000.0, "libelle": "Plafond mensuel CNPS (pension + PF)", "unite": "XAF/mois"},
+    "taxe_apprentissage_taux": {"valeur": 0.0025, "libelle": "Taxe d'apprentissage (estimée, à valider)", "unite": "fraction"},
+    "fonds_promotion_taux": {"valeur": 0.001, "libelle": "Fonds de promotion des compétences (estimé, à valider)", "unite": "fraction"},
     "irpp_abattement_annuel": {"valeur": 500000.0, "libelle": "Abattement forfaitaire annuel IRPP", "unite": "XAF/an"},
     "irpp_tranches": {
         "valeur": [

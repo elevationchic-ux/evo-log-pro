@@ -204,9 +204,19 @@ class OHADAService:
         }
     
     @staticmethod
-    def calculer_centimes_additionnels(montant: float, taux: float = 10) -> Dict[str, Any]:
-        """Calculer centimes additionnels (10% standard)"""
-        montant_centimes = montant * (taux / 100)
+    def calculer_centimes_additionnels(montant: float, taux: Optional[float] = None,
+                                       db: Optional[Session] = None) -> Dict[str, Any]:
+        """Calculer centimes additionnels sur TVA.
+
+        ``taux`` en pourcentage ; absent = paramètre fiscal configuré
+        ``tva_centimes_additionnels`` (fraction), défaut officiel 10 %."""
+        if taux is None:
+            try:
+                from app.services.parametre_fiscal_service import get as _pfget
+                taux = float(_pfget(db, "tva_centimes_additionnels", defaut=0.10)) * 100
+            except Exception:
+                taux = 10.0
+        montant_centimes = montant * (float(taux) / 100)
         
         return {
             "montant_base": montant,
