@@ -121,9 +121,10 @@ class PaieService:
                     "note": "Aucun bulletin pour cette periode."}
 
         brut = float(s.salaire_brut or 0)
-        cnps_retraite = brut * PaieOHADAService.TAUX_CNPS_PENSION
-        cnps_accident = brut * PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        total_cnps = cnps_retraite + cnps_accident
+        assiette = PaieOHADAService._assiette_cnps(brut)
+        cnps_retraite = assiette * PaieOHADAService.TAUX_CNPS_PENSION
+        cnps_accident = 0.0  # AT = charge patronale, jamais précomptée
+        total_cnps = cnps_retraite
         base = brut - total_cnps
         irgm_calcule = PaieOHADAService.calculer_irmg(base)
         retenu = float(s.deductions_impot or 0)
@@ -177,8 +178,7 @@ class PaieService:
                 ("Salaire brut", b["salaire_brut"]),
                 ("Heures supplementaires", b["heures_sup"]),
                 ("Primes", b["primes"]),
-                ("CNPS retraite (4,2 %)", b["cnps_retraite"]),
-                ("CNPS accidents (0,5 %)", b["cnps_accident"]),
+                ("CNPS pension (4,2 %, plafond 750 000)", b["cnps_retraite"]),
                 ("Base imposable", b["base_imposable"]),
                 ("IRGM calcule", b["irmg_calcule"]),
                 ("Impôt retenu", b["impot_retenu"]),

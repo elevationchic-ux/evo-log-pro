@@ -112,6 +112,7 @@ export default function FiscaliteCamerounPage() {
         montant_brut: parseFloat(retenueData.montant_brut || '0'),
         beneficiaire: retenueData.beneficiaire || '',
         numero_contribuable: retenueData.numero_contribuable || '',
+        taux_retenue: parseFloat(retenueData.taux_retenue || '0'),
         company_id: user.companyId,
       });
       setRetenues(prev => [...prev, result?.data ?? result]);
@@ -333,11 +334,26 @@ export default function FiscaliteCamerounPage() {
                 value={retenueData.type_retenue || 'SALAIRE'}
                 onChange={(e) => setRetenueData({ ...retenueData, type_retenue: e.target.value })}
               >
-                <option value="SALAIRE">Salaire (15%)</option>
-                <option value="HONORAIRE">Honoraires (20%)</option>
-                <option value="DIVIDENDE">Dividendes (15%)</option>
-                <option value="LOYER">Loyer (15%)</option>
+                <option value="SALAIRE">Salaire</option>
+                <option value="HONORAIRE">Honoraires</option>
+                <option value="DIVIDENDE">Dividendes</option>
+                <option value="LOYER">Loyer</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-200 mb-2">Taux de Retenue (%)</label>
+              <input
+                type="number"
+                required
+                min={0.01}
+                max={100}
+                step="0.01"
+                className="w-full border border-slate-600 rounded-md px-3 py-2"
+                placeholder="Ex: 15"
+                value={retenueData.taux_retenue ?? ''}
+                onChange={(e) => setRetenueData({ ...retenueData, taux_retenue: e.target.value })}
+              />
+              <p className="text-[11px] text-slate-400 mt-1">Taux selon le barème DGI applicable à ce type de retenue.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-200 mb-2">Montant Brut (FCFA)</label>

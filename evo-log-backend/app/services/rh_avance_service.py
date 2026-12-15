@@ -31,10 +31,25 @@ def _bornes_periode(periode: str):
 class PaieOHADAService:
     """Service de paie OHADA Cameroon"""
 
- # Taux CNPS salariés (pension + risques professionnels).
- # À re-vérifier à chaque loi de finances; source unique pour tout le backend.
+ # Taux CNPS Cameroun - sources officielles CNPS.cm / CLEISS (a
+ # re-verifier a chaque loi de finances). Source unique pour tout le backend.
+ #   - pension : 4,2 % cote salaries ET 4,2 % cote employeur, plafond
+ #     750 000 FCFA/mois pour chacun ;
+ #   - accidents du travail : charge PATRONALE uniquement (1,75 % risque
+ #     faible, 2,5 % ou 5 % selon la classe - ici le taux plancher),
+ #     assise sur la totalite du salaire (pas de plafond) ;
+ #   - prestations familiales : 7 % patronal (regime general), meme
+ #     plafond 750 000 FCFA/mois que la pension.
     TAUX_CNPS_PENSION = 0.042
-    TAUX_CNPS_ACCIDENTS = 0.005
+    TAUX_CNPS_PATRONAL_PENSION = TAUX_CNPS_PENSION
+    TAUX_CNPS_AT = 0.0175
+    TAUX_CNPS_PRESTATIONS_FAMILIALES = 0.07
+    PLAFOND_CNPS_MENSUEL = 750_000.0
+
+    @staticmethod
+    def _assiette_cnps(salaire_brut: float) -> float:
+        """Assiette plafonnee CNPS (pension + prestations familiales)."""
+        return min(float(salaire_brut or 0), PaieOHADAService.PLAFOND_CNPS_MENSUEL)
 
     @staticmethod
     def _brut_enregistre(db: Session, employe_id: int, periode: str) -> float:
@@ -85,11 +100,15 @@ class PaieOHADAService:
         ).scalar()
         montant_primes_table = float(primes_approuvees or 0)
 
-        cnps_retraites = salaire_brut * PaieOHADAService.TAUX_CNPS_PENSION
-        cnps_accidents = salaire_brut * PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        total_cnps = cnps_retraites + cnps_accidents
+        assiette_cnps = PaieOHADAService._assiette_cnps(salaire_brut)
+        cnps_retraites = assiette_cnps * PaieOHADAService.TAUX_CNPS_PENSION
+ # Les accidents du travail sont une charge PATRONALE : jamais retenus
+ # sur le salaire du salarié (corrigé - l'ancien code précomptait 0,5 %).
+        cnps_accidents = 0.0
+        total_cnps = cnps_retraites
 
- # IRGM (Impôt sur revenus) barème progressif, source unique du backend
+ # IRPP (Impôt sur le Revenu des Personnes Physiques - Cameroun ;
+ # « IRGM » est le sigle gabonais, conservé comme alias historique).
         base_imposable = salaire_brut - total_cnps
         irgm = PaieOHADAService.calculer_irmg(base_imposable)
 
@@ -112,21 +131,31 @@ class PaieOHADAService:
         }
     
     @staticmethod
-    def calculer_irmg(base_imposable: float) -> float:
-        """Calculer l'IRGM selon barème Cameroun"""
- # Barème simplifié Cameroun 2026
-        if base_imposable <= 50000:
-            return 0
-        elif base_imposable <= 100000:
-            return (base_imposable - 50000) * 0.10
-        elif base_imposable <= 200000:
-            return 5000 + (base_imposable - 100000) * 0.15
-        elif base_imposable <= 500000:
-            return 20000 + (base_imposable - 200000) * 0.20
-        elif base_imposable <= 1000000:
-            return 80000 + (base_imposable - 500000) * 0.25
-        else:
-            return 205000 + (base_imposable - 1000000) * 0.30
+    def calculer_irpp(base_annuelle: float) -> float:
+        """IRPP annuel - barème officiel MINFI/Cameroun.
+
+        Revenu net global après abattement forfaitaire de 500 000 FCFA/an :
+          0 - 2 000 000        : 10 %
+          2 000 001 - 3 000 000: 15 %
+          3 000 001 - 5 000 000: 25 %
+          > 5 000 000          : 35 %
+        """
+        revenu = max(0.0, float(base_annuelle) - 500_000.0)
+        if revenu <= 2_000_000:
+            return revenu * 0.10
+        if revenu <= 3_000_000:
+            return 200_000 + (revenu - 2_000_000) * 0.15
+        if revenu <= 5_000_000:
+            return 350_000 + (revenu - 3_000_000) * 0.25
+        return 850_000 + (revenu - 5_000_000) * 0.35
+
+    @staticmethod
+    def calculer_irmg(base_imposable_mensuelle: float) -> float:
+        """Retenue mensuelle IRPP sur base mensuelle.
+
+        Applique le barème annuel officiel sur la base annualisée puis
+        divise par 12 (équivalent au barème mensuel progressif)."""
+        return PaieOHADAService.calculer_irpp(float(base_imposable_mensuelle) * 12) / 12
     
     @staticmethod
     def charges_sociales(
@@ -134,33 +163,40 @@ class PaieOHADAService:
         employe_id: int,
         periode: str
     ) -> Dict[str, Any]:
-        """Calculer les charges sociales OHADA depuis la fiche de paie enregistrée."""
+        """Charges PATRONALES CNPS depuis la fiche de paie enregistrée.
+
+        Assiette officielle : pension patronale 4,2 % + prestations
+        familiales 7 % sur le brut plafonné à 750 000 FCFA/mois ;
+        accidents du travail 1,75 % (risque faible) sur la totalité du
+        brut. Les taxes parafiscales formation ci-dessous sont des
+        estimations documentées, à valider par un expert-comptable."""
         salaire_brut = PaieOHADAService._brut_enregistre(db, employe_id, periode)
-        
- # CNPS
-        cnps_retraites = salaire_brut * PaieOHADAService.TAUX_CNPS_PENSION
-        cnps_accidents = salaire_brut * PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        cnps_total = cnps_retraites + cnps_accidents
-        
- # Taxe apprentissage
+        assiette = PaieOHADAService._assiette_cnps(salaire_brut)
+
+        cnps_patronal_pension = assiette * PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
+        prestations_familiales = assiette * PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES
+        cnps_accidents = salaire_brut * PaieOHADAService.TAUX_CNPS_AT
+        cnps_total = cnps_patronal_pension + prestations_familiales + cnps_accidents
+
+ # Taxes parafiscales formation (taux indicatifs CEMAC - a valider)
         taxe_apprentissage = salaire_brut * 0.0025
-        
- # Fonds de promotion
         fonds_promotion = salaire_brut * 0.001
-        
+
         total_charges = cnps_total + taxe_apprentissage + fonds_promotion
-        
+
         return {
             "employe_id": employe_id,
             "periode": periode,
             "salaire_brut": salaire_brut,
-            "cnps_retraites": cnps_retraites,
+            "cnps_patronal_pension": cnps_patronal_pension,
+            "prestations_familiales": prestations_familiales,
             "cnps_accidents": cnps_accidents,
             "cnps_total": cnps_total,
             "taxe_apprentissage": taxe_apprentissage,
             "fonds_promotion": fonds_promotion,
             "total_charges": total_charges,
-            "devise": "XAF"
+            "devise": "XAF",
+            "note": "Taxes parafiscales formation = taux indicatifs à valider ; CNPS selon barème officiel (plafond 750 000 FCFA/mois)."
         }
     
     @staticmethod
@@ -187,22 +223,30 @@ class PaieOHADAService:
             )
 
         total_salaires = 0.0
+        cotis_salariales = 0.0
+        cotis_patronales = 0.0
         for rec in fiches:
-            total_salaires += PaieOHADAService._brut_enregistre(db, rec.employe_id, periode)
-
-        total_cnps = total_salaires * (
-            PaieOHADAService.TAUX_CNPS_PENSION + PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        )
+            brut = PaieOHADAService._brut_enregistre(db, rec.employe_id, periode)
+            total_salaires += brut
+            assiette = PaieOHADAService._assiette_cnps(brut)
+            cotis_salariales += assiette * PaieOHADAService.TAUX_CNPS_PENSION
+            cotis_patronales += (
+                assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
+                            + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
+                + brut * PaieOHADAService.TAUX_CNPS_AT
+            )
 
         return {
             "periode": periode,
             "nombre_employes_declares": len({rec.employe_id for rec in fiches}),
             "nombre_fiches_paie": len(fiches),
             "total_salaires": total_salaires,
-            "total_cnps": total_cnps,
+            "cotisations_salariales": round(cotis_salariales, 2),
+            "cotisations_patronales": round(cotis_patronales, 2),
+            "total_cnps": round(cotis_salariales + cotis_patronales, 2),
             "date_declaration": date.today(),
             "statut": "a_deposer",
-            "source": "table salaires (calcul réel)"
+            "source": "table salaires (calcul réel, barème CNPS officiel)"
         }
     
     @staticmethod
@@ -221,37 +265,38 @@ class PaieOHADAService:
                 "pré-remplie avec des zéros comme si l'entreprise n'avait pas de salariés."
             )
 
-        masse_salariale = sum(
-            PaieOHADAService._brut_enregistre(db, rec.employe_id, periode) for rec in fiches
-        )
-        charges = masse_salariale * (
-            PaieOHADAService.TAUX_CNPS_PENSION + PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        )
+        masse_salariale = 0.0
+        charges = 0.0
+        for rec in fiches:
+            brut = PaieOHADAService._brut_enregistre(db, rec.employe_id, periode)
+            masse_salariale += brut
+            assiette = PaieOHADAService._assiette_cnps(brut)
+            charges += (
+                assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
+                            + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
+                + brut * PaieOHADAService.TAUX_CNPS_AT
+            )
 
         return {
             "periode": periode,
             "nombre_employes": len({rec.employe_id for rec in fiches}),
             "masse_salariale": masse_salariale,
-            "charges_sociales": charges,
+            "charges_sociales": round(charges, 2),
             "statut": "a_deposer",
-            "source": "table salaires (calcul réel)"
+            "source": "table salaires (calcul réel, barème CNPS officiel)"
         }
 
-
- # Part patronale CNPS (Cameroun/CEMAC) : pension 4,2 % + accidents du
- # travail 1,75 % (taux standard milieu de risque - a ajuster par classe
- # d'activite selon l'arrete en vigueur). Source unique, a reverifier.
-    TAUX_CNPS_PATRONAL_PENSION = 0.042
-    TAUX_CNPS_PATRONAL_AT = 0.0175
 
     @staticmethod
     def recapitulatif_annuel(db: Session, annee: int) -> List[Dict[str, Any]]:
         """Etat recapitulatif annuel de paie par employe.
 
         Cumule les fiches `salaires` de l'exercice : brut, net, CNPS
-        salarial enregistre, et recalcule la part patronale CNPS sur le
-        brut cumule. Aucun montant n'est estime : les cumuls viennent des
-        fiches reellement enregistrees."""
+        salarial enregistre, et recalcule la part patronale CNPS
+        (pension 4,2 % + prestations familiales 7 % plafonnées à
+        750 000 FCFA/mois, AT 1,75 % sur la totalité) fiche par fiche.
+        Aucun montant n'est estime : les cumuls viennent des fiches
+        reellement enregistrees."""
         lignes = (
             db.query(Salaire)
             .filter(Salaire.annee == annee)
@@ -273,14 +318,17 @@ class PaieOHADAService:
             e["salaire_net"] += float(s.salaire_net or 0)
             e["cnps_salarial"] += float(s.deductions_cnps or 0)
             e["irgm"] += float(s.deductions_impot or 0)
+            assiette = PaieOHADAService._assiette_cnps(brut)
+            e["cnps_patronal"] = e.get("cnps_patronal", 0.0) + (
+                assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
+                            + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
+                + brut * PaieOHADAService.TAUX_CNPS_AT
+            )
 
         resultats = []
         for e in par_employe.values():
-            brut = e["salaire_brut"]
-            e["cnps_patronal"] = round(
-                brut * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
-                        + PaieOHADAService.TAUX_CNPS_PATRONAL_AT), 2)
-            e["cout_total_employeur"] = round(brut + e["cnps_patronal"], 2)
+            e["cnps_patronal"] = round(e.get("cnps_patronal", 0.0), 2)
+            e["cout_total_employeur"] = round(e["salaire_brut"] + e["cnps_patronal"], 2)
             resultats.append(e)
 
         resultats.sort(key=lambda x: x["salaire_brut"], reverse=True)

@@ -784,10 +784,10 @@ class PaieService:
         total_primes = sum(p["montant"] for p in primes)
         salaire_brut += total_primes
         
- # CNPS: source unique = PaieOHADAService (plus de taux 7% divergent ici).
+ # CNPS salarial: pension 4,2 % sur assiette plafonnée 750 000 FCFA/mois.
+ # Les accidents du travail sont une charge patronale (jamais précomptés).
         from app.services.rh_avance_service import PaieOHADAService
-        taux_cnps = PaieOHADAService.TAUX_CNPS_PENSION + PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        cotisation_cnps = salaire_brut * taux_cnps
+        cotisation_cnps = PaieOHADAService._assiette_cnps(salaire_brut) * PaieOHADAService.TAUX_CNPS_PENSION
         
  # Tax on salary barème progressif unique du backend (IRGM Cameroun),
  # assiette = brut - cotisations salariales. L'ancien « 2% plat sur le
@@ -816,7 +816,7 @@ class PaieService:
             "salaire_brut": round(salaire_brut, 2),
             "cotisations": {
                 "cnps": round(cotisation_cnps, 2),
-                "taux_cnps": taux_cnps
+                "taux_cnps": PaieOHADAService.TAUX_CNPS_PENSION
             },
             "base_imposable": round(base_imposable, 2),
             "impot_revenu": round(impot_revenu, 2),

@@ -19,11 +19,12 @@ def test_centimes_additionnels_10_pourcent():
     assert r["montant_centimes"] == 50_000
 
 
-def test_is_minimum_paliers(db):
-    """Paliers IS minimum camerounais : <10M -> 300K ; 50-100M -> 1M."""
-    assert OHADAService.calculer_is_minimum(db, 5_000_000)["is_minimum"] == 300_000
-    assert OHADAService.calculer_is_minimum(db, 75_000_000)["is_minimum"] == 1_000_000
-    assert OHADAService.calculer_is_minimum(db, 500_000_000)["is_minimum"] == 2_000_000
+def test_is_minimum_non_certifie(db):
+    """Le barème IS minimum n'étant pas paramétré, le service refuse
+    honnêtement au lieu de renvoyer des paliers inventés."""
+    import pytest
+    with pytest.raises(ValueError, match="non paramétré"):
+        OHADAService.calculer_is_minimum(db, 5_000_000)
 
 
 def test_duree_retention_selon_type():

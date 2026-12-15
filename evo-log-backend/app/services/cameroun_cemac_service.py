@@ -16,21 +16,24 @@ class CamerounConfig(BaseModel):
     devise: str = "XAF"
     taux_echange_xaf_eur: float = 655.957  # To be updated periodically
     
- # Tax rates (CONFIGURATION REQUIRED - subject to change)
+ # Tax rates (barème officiel - sources MINFI/CNPS.cm, à re-vérifier LF)
     taux_tva: float = 0.1925  # 19.25% standard VAT
     taux_tva_reduit: float = 0.05  # 5% reduced VAT
-    taux_is: float = 0.33  # 33% corporate tax
-    taux_irpp: float = 0.35  # 35% personal income tax max rate
-    
- # Social contributions (CONFIGURATION REQUIRED - subject to change)
-    taux_cnps_employe: float = 0.07  # 7% employee CNPS
-    taux_cnps_employeur: float = 0.115  # 11.5% employer CNPS
-    
+    taux_is: float = 0.30  # 30% corporate tax (IS Cameroun)
+    taux_irpp: float = 0.35  # 35% personal income tax top bracket
+
+ # Social contributions (CNPS officiel : salarié = pension 4,2 % ;
+ # employeur = pension 4,2 % + prestations familiales 7 % + AT 1,75 %
+ # = 12,95 % en approximation - les assiettes réelles diffèrent :
+ # pension/PF plafonnées à 750 000 FCFA/mois, AT sur totalité du salaire)
+    taux_cnps_employe: float = 0.042
+    taux_cnps_employeur: float = 0.1295
+
  # Labor law (Cameroon Labor Code)
-    conges_annuels_jours: float = 2.5  # 2.5 days per month
+    conges_annuels_jours: float = 2.5  # 2.5 days per month (30 jours/an)
     heures_travail_hebdo: int = 40  # 40 hours weekly
-    periode_essai_cdi_jours: int = 90  # 3 months for CDI
-    salaire_minimum: float = 41664  # SMIG 2024 (XAF)
+    periode_essai_cdi_jours: int = 30  # 1 mois (renouvelable une fois)
+    salaire_minimum: float = 60000  # SMIG mensuel 60 000 FCFA (Cameroun)
     
  # Transport regulations
     max_heures_conduite_journalier: float = 9.0
@@ -333,39 +336,16 @@ class PaieCamerounService:
     
     @staticmethod
     def calculer_irpp(salaire_imposable: float, config: CamerounConfig) -> Dict[str, float]:
-        """
-        Calculate IRPP (Income Tax) using progressive tax brackets
-        This is a simplified calculation - actual calculation requires
-        current tax tables from Cameroon tax administration
-        """
- # Simplified progressive brackets (to be configured with actual rates)
-        tranches = [
-            {"min": 0, "max": 53000, "taux": 0.10, "fixe": 0},
-            {"min": 53001, "max": 150000, "taux": 0.15, "fixe": 5300},
-            {"min": 150001, "max": 400000, "taux": 0.25, "fixe": 23000},
-            {"min": 400001, "max": None, "taux": 0.35, "fixe": 85500}
-        ]
-        
-        irpp = 0
-        base = salaire_imposable
-        
-        for tranche in tranches:
-            if base <= tranche["min"]:
-                continue
-            
-            if tranche["max"] is None or base <= tranche["max"]:
-                taxable = base - tranche["min"]
-                irpp += (taxable * tranche["taux"]) + tranche["fixe"]
-                break
-            else:
-                taxable = tranche["max"] - tranche["min"]
-                irpp += (taxable * tranche["taux"]) + tranche["fixe"]
-        
+        """IRPP mensuel sur base mensuelle - barème annuel officiel MINFI
+        (10/15/25/35 % après abattement 500 000 FCFA/an), délégué à la
+        source unique PaieOHADAService.calculer_irmg."""
+        from app.services.rh_avance_service import PaieOHADAService
+        irpp = PaieOHADAService.calculer_irmg(salaire_imposable)
         return {
             "salaire_imposable": salaire_imposable,
             "irpp": round(irpp, 2),
             "devise": config.devise,
-            "note": "Barèmes à configurer selon législation Cameroun actuelle"
+            "note": "Barème officiel MINFI : abattement 500 000 FCFA/an puis 10/15/25/35 %."
         }
 
 

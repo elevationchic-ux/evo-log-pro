@@ -155,5 +155,7 @@ def test_recapitulatif_annuel_cumule_et_patronal(db):
     assert l["salaire_brut"] == 1_000_000
     assert l["salaire_net"] == 800_000
     assert l["cnps_salarial"] == 47_000
-    assert l["cnps_patronal"] == round(1_000_000 * (0.042 + 0.0175), 2)
+ # Barème patronal officiel par fiche (500k < plafond 750k) :
+ # 500k×(4,2%+7%) + 500k×1,75% = 64 750/mois → 129 500 sur 2 mois.
+    assert l["cnps_patronal"] == round(2 * (500_000 * 0.112 + 500_000 * 0.0175), 2)
     assert l["cout_total_employeur"] == l["salaire_brut"] + l["cnps_patronal"]

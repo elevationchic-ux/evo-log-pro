@@ -302,6 +302,7 @@ export const fiscaliteCamerounApi = {
     montant_brut: number
     beneficiaire: string
     numero_contribuable: string
+    taux_retenue?: number
   }) => {
     const response = await api.post('/api/v1/fiscalite-cameroun/retenues-source', null, { params: data })
     return response.data

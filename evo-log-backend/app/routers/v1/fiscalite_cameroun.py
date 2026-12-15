@@ -99,10 +99,14 @@ def creer_retenue_source(
     montant_brut: float,
     beneficiaire: str,
     numero_contribuable: str,
+    taux_retenue: Optional[float] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("fiscalite.declarations.create"))
 ):
-    """Créer retenue à la source"""
+    """Créer retenue à la source.
+
+    ``taux_retenue`` est OBLIGATOIRE (fraction ou pourcentage) : aucun
+    barème DGI n'est paramétré, le taux n'est jamais deviné."""
     try:
         retenue = FiscaliteCamerounService.creer_retenue_source(
             db=db,
@@ -110,7 +114,8 @@ def creer_retenue_source(
             type_retenue=type_retenue,
             montant_brut=montant_brut,
             beneficiaire=beneficiaire,
-            numero_contribuable=numero_contribuable
+            numero_contribuable=numero_contribuable,
+            taux_retenue=taux_retenue
         )
         return {"success": True, "data": retenue}
     except Exception as e:

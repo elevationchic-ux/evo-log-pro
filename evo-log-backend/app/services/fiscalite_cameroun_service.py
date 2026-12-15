@@ -133,18 +133,24 @@ class FiscaliteCamerounService:
         type_retenue: str,
         montant_brut: float,
         beneficiaire: str,
-        numero_contribuable: str
+        numero_contribuable: str,
+        taux_retenue: Optional[float] = None
     ) -> RetenueSource:
-        """Créer retenue à la source"""
- # Determine rate based on type
-        taux_map = {
-            "SALAIRE": 0.15,  # 15%
-            "HONORAIRE": 0.20,  # 20%
-            "DIVIDENDE": 0.15,  # 15%
-            "LOYER": 0.15  # 15%
-        }
-        
-        taux = taux_map.get(type_retenue, 0.15)
+        """Créer retenue à la source.
+
+        Le taux N'EST PAS deviné : le barème de retenue à la source DGI
+        n'est pas paramétré en base. L'appelant doit fournir
+        ``taux_retenue`` (fraction 0.15 ou pourcentage 15)."""
+        if taux_retenue is None:
+            raise ValueError(
+                "Taux de retenue requis : aucun barème DGI paramétré. "
+                "Saisir taux_retenue explicitement (ex. 15 pour 15 %)."
+            )
+        taux = float(taux_retenue)
+        if taux > 1:
+            taux = taux / 100.0
+        if not (0 < taux <= 1):
+            raise ValueError("taux_retenue doit être compris entre 0 et 100 %.")
         montant_retenue = montant_brut * taux
         montant_net = montant_brut - montant_retenue
         
@@ -211,68 +217,62 @@ class OHADAService:
     
     @staticmethod
     def calculer_is_minimum(db: Session, chiffre_affaires: float) -> Dict[str, Any]:
-        """Calculer IS minimum (Cameroon)"""
- # IS minimum calculation based on CA
-        if chiffre_affaires <= 10000000:  # < 10M FCFA
-            is_minimum = 300000  # 300K FCFA
-        elif chiffre_affaires <= 50000000:  # < 50M FCFA
-            is_minimum = 500000  # 500K FCFA
-        elif chiffre_affaires <= 100000000:  # < 100M FCFA
-            is_minimum = 1000000  # 1M FCFA
-        else:
-            is_minimum = 2000000  # 2M FCFA
-        
-        return {
-            "chiffre_affaires": chiffre_affaires,
-            "is_minimum": is_minimum,
-            "devise": "XAF"
-        }
+        """IS minimum (Cameroon).
+
+        Le barème de la cotisation minimale IS n'est pas paramétré de
+        façon vérifiable : on refuse de renvoyer un montant inventé."""
+        raise ValueError(
+            "Barème IS minimum non paramétré : montant non calculable "
+            "honnêtement. À renseigner depuis le texte fiscal en vigueur."
+        )
     
+    @staticmethod
+    def _resoudre_exercice(db: Session, exercice: int):
+        """``exercice`` = année comptable (ou id d'exercice en repli)."""
+        from app.models.finance_ohada import ExerciceComptable
+        ex = db.query(ExerciceComptable).filter(ExerciceComptable.annee == exercice).first()
+        if ex is None:
+            ex = db.query(ExerciceComptable).filter(ExerciceComptable.id == exercice).first()
+        if ex is None:
+            raise ValueError(f"Aucun exercice comptable pour {exercice}.")
+        return ex
+
     @staticmethod
     def generer_bilan(db: Session, company_id: int, exercice: int) -> Dict[str, Any]:
-        """Générer bilan OHADA"""
- # Simplified OHADA balance sheet generation
-        return {
-            "company_id": company_id,
-            "exercice": exercice,
-            "actif": {
-                "immobilisations": 0,
-                "stocks": 0,
-                "creances": 0,
-                "disponibilites": 0
-            },
-            "passif": {
-                "capital": 0,
-                "dettes": 0,
-                "provisions": 0
-            },
-            "resultat": {
-                "benefice": 0,
-                "perte": 0
-            },
-            "date_generation": date.today()
-        }
-    
+        """Retourne le Bilan OHADA DÉTAILLÉ persisté pour l'exercice.
+
+        Lève ValueError si aucun bilan n'a été généré (via
+        /comptabilite-avance/etats-financiers/bilan) : on ne fabrique
+        pas un bilan à zéro."""
+        from app.models.finance_ohada import BilanOHADADetaille
+        ex = FiscaliteCamerounService._resoudre_exercice(db, exercice)
+        bilan = (
+            db.query(BilanOHADADetaille)
+            .filter(BilanOHADADetaille.exercice_id == ex.id)
+            .order_by(BilanOHADADetaille.id.desc())
+            .first()
+        )
+        if bilan is None:
+            raise ValueError(
+                f"Aucun bilan généré pour l'exercice {ex.annee} : "
+                "le générer depuis la comptabilité OHADA."
+            )
+        return bilan
+
     @staticmethod
     def generer_compte_resultat(db: Session, company_id: int, exercice: int) -> Dict[str, Any]:
-        """Générer compte de résultat OHADA"""
-        return {
-            "company_id": company_id,
-            "exercice": exercice,
-            "produits": {
-                "ventes": 0,
-                "autres_produits": 0
-            },
-            "charges": {
-                "achats": 0,
-                "services": 0,
-                "personnel": 0,
-                "amortissements": 0,
-                "autres_charges": 0
-            },
-            "resultat_exploitation": 0,
-            "resultat_financier": 0,
-            "resultat_exceptionnel": 0,
-            "resultat_net": 0,
-            "date_generation": date.today()
-        }
+        """Retourne le Compte de Résultat OHADA DÉTAILLÉ persisté."""
+        from app.models.finance_ohada import CompteResultatOHADADetaille
+        ex = FiscaliteCamerounService._resoudre_exercice(db, exercice)
+        cr = (
+            db.query(CompteResultatOHADADetaille)
+            .filter(CompteResultatOHADADetaille.exercice_id == ex.id)
+            .order_by(CompteResultatOHADADetaille.id.desc())
+            .first()
+        )
+        if cr is None:
+            raise ValueError(
+                f"Aucun compte de résultat généré pour l'exercice {ex.annee} : "
+                "le générer depuis la comptabilité OHADA."
+            )
+        return cr

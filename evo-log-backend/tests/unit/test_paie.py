@@ -49,20 +49,21 @@ def test_cumuls_progressifs(db):
     r = PaieService.cumuls_progressifs(db, annee=2026, employe_id=5)
     assert len(r["mois"]) == 2
     assert r["mois"][0]["base_imposable"] == 600_000
-    # barème: 80000 + (600k-500k)*0.25 = 105000/mois
-    assert r["impot_annuel_calcule"] == pytest.approx(210_000, abs=1)
+    # barème IRPP officiel: 600k*12 - 500k abattement = 7,2M -> 1 445 000/an -> /12 par mois
+    # 2 mois cumules = 240 833,33
+    assert r["impot_annuel_calcule"] == pytest.approx(240_833.33, abs=1)
     assert r["impot_annuel_retenu"] == 0  # deductions_impot = 0 dans la fixture
-    assert r["ecart_annuel"] == pytest.approx(-210_000, abs=1)
+    assert r["ecart_annuel"] == pytest.approx(-240_833.33, abs=1)
 
 
 def test_bulletin(db):
-    """Bulletin detaille : brut 500k, cnps 4.7%, IRGM calcule."""
+    """Bulletin detaille : brut 500k, cnps 4.2% plafonne, IRPP officiel."""
     _sal(db, 7, 2026, 3, 500_000, 95_000, 405_000)
     b = PaieService.bulletin(db, employe_id=7, annee=2026, mois=3)
     assert "note" not in b
     assert b["salaire_brut"] == 500_000
-    assert b["total_cnps"] == pytest.approx(500_000 * 0.047, abs=1)
-    assert b["base_imposable"] == pytest.approx(500_000 * 0.953, abs=1)
+    assert b["total_cnps"] == pytest.approx(500_000 * 0.042, abs=1)
+    assert b["base_imposable"] == pytest.approx(500_000 * 0.958, abs=1)
     assert b["salaire_net"] == 405_000
     assert b["devise"] == "XAF"
 

@@ -199,8 +199,8 @@ def test_is_derivation_from_cr(db, plan_tva):
     assert res["taux_is"] == 30
 
 
-def test_is_minimum_perception(db, plan_tva):
-    """Si résultat < ~3.33M, IS = minimum 1 000 000."""
+def test_is_pas_de_plancher_invente(db, plan_tva):
+    """Résultat 1M → IS = 30 % = 300 000 (aucun plancher inventé)."""
     ex = plan_tva["exercice"]
     cr = CompteResultatOHADADetaille(
         exercice_id=ex.id,
@@ -212,7 +212,7 @@ def test_is_minimum_perception(db, plan_tva):
 
     res = ISService.deriver_is(db, 2026)
     assert res["is_brut"] == 300_000.0
-    assert res["is_exigible"] == 1_000_000.0  # minimum perception
+    assert res["is_exigible"] == 300_000.0
 
 
 def test_is_pas_de_cr_rejette(db, plan_tva):

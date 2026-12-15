@@ -16,68 +16,73 @@ import pytest
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 1. IRGM Impot sur les revenus (art. 69 CGI Cameroun)
+# 1. IRPP Impot sur le revenu (barème officiel MINFI Cameroun)
 #
-# Service reel: app.services.rh_avance_service.PaieOHADAService.calculer_irmg
-# Bareme编码 (mensuel, base imposable = brut - CNPS):
-# ≤ 50 000 → 0 %
-# ≤ 100 000 → (base - 50k) × 10 %
-# ≤ 200 000 → 5 000 + (base - 100k) × 15 %
-# ≤ 500 000 → 20 000 + (base - 200k) × 20 %
-# ≤ 1 000 000 → 80 000 + (base - 500k) × 25 %
-# > 1 000 000 → 205 000 + (base - 1M) × 30 %
+# Service reel: app.services.rh_avance_service.PaieOHADAService
+#   - calculer_irpp(base_annuelle) : abattement 500 000 FCFA/an puis
+#     10 % (0-2M), 15 % (2-3M), 25 % (3-5M), 35 % (>5M)
+#   - calculer_irmg(base_mensuelle) : barème annuel / 12
 # ══════════════════════════════════════════════════════════════════════════════
 
 from app.services.rh_avance_service import PaieOHADAService
 
 
-class TestIRGMServicesReel:
+class TestIRPPServicesReel:
     """Appelle le VRAI service, pas une formule parallele."""
 
-    def test_exonere_50000(self):
-        assert PaieOHADAService.calculer_irmg(50_000) == 0
-
-    def test_dessous_seuil(self):
+    def test_exonere_sous_abattement(self):
+        """base 30 000 -> 360 000/an < 500 000 abattement -> 0"""
         assert PaieOHADAService.calculer_irmg(30_000) == 0
 
+    def test_exonere_50000(self):
+        """base 50 000 -> 600 000/an - 500 000 = 100 000 x 10 % / 12"""
+        assert PaieOHADAService.calculer_irmg(50_000) == pytest.approx(10_000 / 12)
+
     def test_tranche_10pct(self):
-        """base 75 000  (75k - 50k) × 10% = 2 500"""
-        assert PaieOHADAService.calculer_irmg(75_000) == pytest.approx(2_500.0)
+        """base 75 000 -> 900 000/an - 500 000 = 400 000 x 10 % / 12 = 3 333,33"""
+        assert PaieOHADAService.calculer_irmg(75_000) == pytest.approx(40_000 / 12)
 
     def test_boundary_100k(self):
-        """base 100 000  (100k - 50k) × 10% = 5 000"""
-        assert PaieOHADAService.calculer_irmg(100_000) == pytest.approx(5_000.0)
+        """base 100 000 -> 1,2M/an - 500k = 700k x 10 % / 12 = 5 833,33"""
+        assert PaieOHADAService.calculer_irmg(100_000) == pytest.approx(70_000 / 12)
 
     def test_tranche_15pct(self):
-        """base 150 000  5 000 + (150k - 100k) × 15% = 5 000 + 7 500 = 12 500"""
-        assert PaieOHADAService.calculer_irmg(150_000) == pytest.approx(12_500.0)
+        """base 150 000 -> 1,8M/an - 500k = 1,3M x 10 % / 12 = 10 833,33"""
+        assert PaieOHADAService.calculer_irmg(150_000) == pytest.approx(130_000 / 12)
 
     def test_boundary_200k(self):
-        """base 200 000  5 000 + 100k × 15% = 20 000"""
-        assert PaieOHADAService.calculer_irmg(200_000) == pytest.approx(20_000.0)
-
-    def test_tranche_20pct(self):
-        """base 350 000  20 000 + (350k - 200k) × 20% = 20 000 + 30 000 = 50 000"""
-        assert PaieOHADAService.calculer_irmg(350_000) == pytest.approx(50_000.0)
-
-    def test_boundary_500k(self):
-        """base 500 000  20 000 + 300k × 20% = 80 000"""
-        assert PaieOHADAService.calculer_irmg(500_000) == pytest.approx(80_000.0)
+        """base 200 000 -> 2,4M/an - 500k = 1,9M x 10 % / 12 = 15 833,33"""
+        assert PaieOHADAService.calculer_irmg(200_000) == pytest.approx(190_000 / 12)
 
     def test_tranche_25pct(self):
-        """base 750 000  80 000 + (750k - 500k) × 25% = 80 000 + 62 500 = 142 500"""
-        assert PaieOHADAService.calculer_irmg(750_000) == pytest.approx(142_500.0)
+        """base 350 000 -> 4,2M/an - 500k = 3,7M -> 525 000/an / 12 = 43 750"""
+        assert PaieOHADAService.calculer_irmg(350_000) == pytest.approx(525_000 / 12)
+
+    def test_boundary_500k(self):
+        """base 500 000 -> 6M/an - 500k = 5,5M -> 1 025 000/an / 12"""
+        assert PaieOHADAService.calculer_irmg(500_000) == pytest.approx(1_025_000 / 12)
+
+    def test_tranche_35pct(self):
+        """base 750 000 -> 9M/an - 500k = 8,5M -> 2 075 000/an / 12"""
+        assert PaieOHADAService.calculer_irmg(750_000) == pytest.approx(2_075_000 / 12)
 
     def test_boundary_1M(self):
-        """base 1 000 000  80 000 + 500k × 25% = 205 000"""
-        assert PaieOHADAService.calculer_irmg(1_000_000) == pytest.approx(205_000.0)
+        """base 1 000 000 -> 12M/an - 500k = 11,5M -> 3 125 000/an / 12"""
+        assert PaieOHADAService.calculer_irmg(1_000_000) == pytest.approx(3_125_000 / 12)
 
-    def test_tranche_30pct(self):
-        """base 1 500 000  205 000 + (1.5M - 1M) × 30% = 205 000 + 150 000 = 355 000"""
-        assert PaieOHADAService.calculer_irmg(1_500_000) == pytest.approx(355_000.0)
+    def test_tranche_35pct_haut(self):
+        """base 1 500 000 -> 18M/an - 500k = 17,5M -> 5 225 000/an / 12"""
+        assert PaieOHADAService.calculer_irmg(1_500_000) == pytest.approx(5_225_000 / 12)
+
+    def test_irpp_annuel_officiel(self):
+        """Barème annuel direct : 6M/an - 500k = 5,5M -> 1 025 000."""
+        assert PaieOHADAService.calculer_irpp(6_000_000) == pytest.approx(1_025_000.0)
+
+    def test_irpp_annuel_sous_abattement(self):
+        assert PaieOHADAService.calculer_irpp(400_000) == 0
 
     def test_progressivite_stricte(self):
-        """L'IRGM doit etre strictement croissant avec la base imposable."""
+        """L'IRPP doit etre strictement croissant avec la base imposable."""
         bases = [30_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000]
         irgms = [PaieOHADAService.calculer_irmg(b) for b in bases]
         for i in range(1, len(irgms)):
@@ -86,7 +91,7 @@ class TestIRGMServicesReel:
         assert irgms[2] > irgms[1]
 
     def test_zero_et_negatif(self):
-        """Base nulle ou negative  IRGM = 0 (pas d'exception)."""
+        """Base nulle ou negative  IRPP = 0 (pas d'exception)."""
         assert PaieOHADAService.calculer_irmg(0) == 0
         assert PaieOHADAService.calculer_irmg(-1000) == 0
 
@@ -102,29 +107,50 @@ class TestIRGMServicesReel:
 
 
 class TestCNPSReel:
-    """Verifie les constants reelles et la formule utilisee dans le bulletin."""
+    """Verifie les constants officielles CNPS (CNPS.cm / CLEISS) et la
+    formule utilisee dans le bulletin : salarial = pension 4,2 % sur
+    assiette plafonnée 750 000 FCFA/mois ; AT = charge patronale."""
 
     def test_taux_pension_officiel(self):
         assert PaieOHADAService.TAUX_CNPS_PENSION == 0.042  # 4.2%
 
-    def test_taux_accidents_officiel(self):
-        assert PaieOHADAService.TAUX_CNPS_ACCIDENTS == 0.005  # 0.5%
+    def test_taux_accidents_patronal(self):
+        """AT 1,75 % (risque faible) - jamais précompté au salarié."""
+        assert PaieOHADAService.TAUX_CNPS_AT == 0.0175
 
-    def test_total_cnps_4_7pct(self):
-        total = PaieOHADAService.TAUX_CNPS_PENSION + PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        assert total == pytest.approx(0.047)
+    def test_prestations_familiales_patronales(self):
+        assert PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES == 0.07
 
-    def test_cotisation_500k(self):
-        """Brut 500 000 : CNPS = 500k × 4.2% + 500k × 0.5% = 21 000 + 2 500 = 23 500"""
+    def test_plafond_officiel(self):
+        assert PaieOHADAService.PLAFOND_CNPS_MENSUEL == 750_000.0
+
+    def test_assiette_plafonnee(self):
+        assert PaieOHADAService._assiette_cnps(500_000) == 500_000
+        assert PaieOHADAService._assiette_cnps(2_000_000) == 750_000
+
+    def test_cotisation_salariale_500k(self):
+        """Brut 500 000 : part salariale = 500k × 4,2 % = 21 000 (AT non retenu)."""
         brut = 500_000.0
-        cnps = brut * PaieOHADAService.TAUX_CNPS_PENSION + brut * PaieOHADAService.TAUX_CNPS_ACCIDENTS
-        assert cnps == pytest.approx(23_500.0)
+        cnps = PaieOHADAService._assiette_cnps(brut) * PaieOHADAService.TAUX_CNPS_PENSION
+        assert cnps == pytest.approx(21_000.0)
 
-    def test_pas_de_plafond(self):
-        """Pas de plafond 750k dans le service : 2M × 4.7% = 94 000."""
+    def test_cotisation_patronale_500k(self):
+        """Brut 500 000 : patronal = 500k×(4,2%+7%) + 500k×1,75% = 56 000 + 8 750."""
+        brut = 500_000.0
+        assiette = PaieOHADAService._assiette_cnps(brut)
+        patronal = (assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
+                               + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
+                    + brut * PaieOHADAService.TAUX_CNPS_AT)
+        assert patronal == pytest.approx(64_750.0)
+
+    def test_patronal_plafond_sauf_at(self):
+        """Brut 2M : pension+PF plafonnées à 750k, AT sur 2M."""
         brut = 2_000_000.0
-        cnps = brut * (PaieOHADAService.TAUX_CNPS_PENSION + PaieOHADAService.TAUX_CNPS_ACCIDENTS)
-        assert cnps == pytest.approx(94_000.0)
+        assiette = PaieOHADAService._assiette_cnps(brut)
+        patronal = (assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
+                               + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
+                    + brut * PaieOHADAService.TAUX_CNPS_AT)
+        assert patronal == pytest.approx(750_000 * 0.112 + 2_000_000 * 0.0175)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

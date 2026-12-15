@@ -1592,8 +1592,12 @@ class ISService:
         benefice_fiscal = float(cr.resultat_net or 0)
         taux = 30.0
         is_brut = max(0.0, benefice_fiscal * (taux / 100.0))
-        minimum_perception = 1_000_000.0
-        is_exigible = max(is_brut, minimum_perception)
+
+ # Pas de plancher inventé : l'ancien « minimum de perception » de
+ # 1 000 000 FCFA était appliqué même à résultat nul. L'IS exigible =
+ # 30 % du bénéfice fiscal ; tout minimum légal éventuel reste à
+ # paramétrer depuis le texte fiscal en vigueur.
+        is_exigible = is_brut
 
  # acomptes versés: chercher les ISDeclarables payés pour cet exercice
         is_declarations = db.query(ISDeclarable).filter(ISDeclarable.annee == annee).all()
@@ -1612,7 +1616,7 @@ class ISService:
             "base_imposable": round(benefice_fiscal, 2),
             "is_brut": round(is_brut, 2),
             "taux_is": taux,
-            "minimum_perception": minimum_perception,
+            "minimum_perception": None,
             "is_exigible": round(is_exigible, 2),
             "acomptes_verses": round(acomptes, 2),
             "solde_is": round(solde, 2),
