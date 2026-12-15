@@ -47,9 +47,22 @@ class PaieOHADAService:
     PLAFOND_CNPS_MENSUEL = 750_000.0
 
     @staticmethod
-    def _assiette_cnps(salaire_brut: float) -> float:
+    def _param_fiscal(db: Optional[Session], cle: str, defaut: Any) -> Any:
+        """Paramètre fiscal effectif : surcharge tenant/global > défaut officiel."""
+        if db is None:
+            return defaut
+        try:
+            from app.services.parametre_fiscal_service import get as _pfget
+            return _pfget(db, cle)
+        except Exception:
+            return defaut
+
+    @staticmethod
+    def _assiette_cnps(salaire_brut: float, db: Optional[Session] = None) -> float:
         """Assiette plafonnee CNPS (pension + prestations familiales)."""
-        return min(float(salaire_brut or 0), PaieOHADAService.PLAFOND_CNPS_MENSUEL)
+        plafond = PaieOHADAService._param_fiscal(
+            db, "plafond_cnps_mensuel", PaieOHADAService.PLAFOND_CNPS_MENSUEL)
+        return min(float(salaire_brut or 0), float(plafond))
 
     @staticmethod
     def _brut_enregistre(db: Session, employe_id: int, periode: str) -> float:
@@ -100,8 +113,10 @@ class PaieOHADAService:
         ).scalar()
         montant_primes_table = float(primes_approuvees or 0)
 
-        assiette_cnps = PaieOHADAService._assiette_cnps(salaire_brut)
-        cnps_retraites = assiette_cnps * PaieOHADAService.TAUX_CNPS_PENSION
+        assiette_cnps = PaieOHADAService._assiette_cnps(salaire_brut, db)
+        taux_pension = PaieOHADAService._param_fiscal(
+            db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PENSION)
+        cnps_retraites = assiette_cnps * float(taux_pension)
  # Les accidents du travail sont une charge PATRONALE : jamais retenus
  # sur le salaire du salarié (corrigé - l'ancien code précomptait 0,5 %).
         cnps_accidents = 0.0
@@ -110,7 +125,7 @@ class PaieOHADAService:
  # IRPP (Impôt sur le Revenu des Personnes Physiques - Cameroun ;
  # « IRGM » est le sigle gabonais, conservé comme alias historique).
         base_imposable = salaire_brut - total_cnps
-        irgm = PaieOHADAService.calculer_irmg(base_imposable)
+        irgm = PaieOHADAService.calculer_irmg(base_imposable, db)
 
         net_a_payer = salaire_brut - total_cnps - irgm
 
@@ -131,16 +146,38 @@ class PaieOHADAService:
         }
     
     @staticmethod
-    def calculer_irpp(base_annuelle: float) -> float:
-        """IRPP annuel - barème officiel MINFI/Cameroun.
+    def calculer_irpp(base_annuelle: float, db: Optional[Session] = None) -> float:
+        """IRPP annuel - barème configurable (défaut : officiel MINFI/Cameroun).
 
-        Revenu net global après abattement forfaitaire de 500 000 FCFA/an :
+        Revenu net global après abattement forfaitaire (défaut 500 000
+        FCFA/an), puis barème progressif par tranches configurables
+        (paramètres fiscaux ``irpp_abattement_annuel`` /
+        ``irpp_tranches``) :
           0 - 2 000 000        : 10 %
           2 000 001 - 3 000 000: 15 %
           3 000 001 - 5 000 000: 25 %
           > 5 000 000          : 35 %
         """
-        revenu = max(0.0, float(base_annuelle) - 500_000.0)
+        abattement = float(PaieOHADAService._param_fiscal(
+            db, "irpp_abattement_annuel", 500_000.0))
+        revenu = max(0.0, float(base_annuelle) - abattement)
+        tranches = PaieOHADAService._param_fiscal(db, "irpp_tranches", None)
+        if isinstance(tranches, list) and tranches:
+            impôt = 0.0
+            bas_tranche = 0.0
+            for t in tranches:
+                plafond = t.get("jusqua")
+                taux = float(t.get("taux", 0))
+                if plafond is None:
+                    impôt += max(0.0, revenu - bas_tranche) * taux
+                    break
+                plafond = float(plafond)
+                if revenu <= plafond:
+                    impôt += max(0.0, revenu - bas_tranche) * taux
+                    break
+                impôt += (plafond - bas_tranche) * taux
+                bas_tranche = plafond
+            return impôt
         if revenu <= 2_000_000:
             return revenu * 0.10
         if revenu <= 3_000_000:
@@ -150,12 +187,13 @@ class PaieOHADAService:
         return 850_000 + (revenu - 5_000_000) * 0.35
 
     @staticmethod
-    def calculer_irmg(base_imposable_mensuelle: float) -> float:
+    def calculer_irmg(base_imposable_mensuelle: float, db: Optional[Session] = None) -> float:
         """Retenue mensuelle IRPP sur base mensuelle.
 
         Applique le barème annuel officiel sur la base annualisée puis
         divise par 12 (équivalent au barème mensuel progressif)."""
-        return PaieOHADAService.calculer_irpp(float(base_imposable_mensuelle) * 12) / 12
+        return PaieOHADAService.calculer_irpp(
+            float(base_imposable_mensuelle) * 12, db) / 12
     
     @staticmethod
     def charges_sociales(
@@ -171,11 +209,17 @@ class PaieOHADAService:
         brut. Les taxes parafiscales formation ci-dessous sont des
         estimations documentées, à valider par un expert-comptable."""
         salaire_brut = PaieOHADAService._brut_enregistre(db, employe_id, periode)
-        assiette = PaieOHADAService._assiette_cnps(salaire_brut)
+        assiette = PaieOHADAService._assiette_cnps(salaire_brut, db)
 
-        cnps_patronal_pension = assiette * PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
-        prestations_familiales = assiette * PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES
-        cnps_accidents = salaire_brut * PaieOHADAService.TAUX_CNPS_AT
+        taux_pat_pension = float(PaieOHADAService._param_fiscal(
+            db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION))
+        taux_pf = float(PaieOHADAService._param_fiscal(
+            db, "cnps_pf_taux", PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES))
+        taux_at = float(PaieOHADAService._param_fiscal(
+            db, "cnps_at_taux", PaieOHADAService.TAUX_CNPS_AT))
+        cnps_patronal_pension = assiette * taux_pat_pension
+        prestations_familiales = assiette * taux_pf
+        cnps_accidents = salaire_brut * taux_at
         cnps_total = cnps_patronal_pension + prestations_familiales + cnps_accidents
 
  # Taxes parafiscales formation (taux indicatifs CEMAC - a valider)
@@ -228,12 +272,16 @@ class PaieOHADAService:
         for rec in fiches:
             brut = PaieOHADAService._brut_enregistre(db, rec.employe_id, periode)
             total_salaires += brut
-            assiette = PaieOHADAService._assiette_cnps(brut)
-            cotis_salariales += assiette * PaieOHADAService.TAUX_CNPS_PENSION
+            assiette = PaieOHADAService._assiette_cnps(brut, db)
+            cotis_salariales += assiette * float(PaieOHADAService._param_fiscal(
+                db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PENSION))
             cotis_patronales += (
-                assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
-                            + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
-                + brut * PaieOHADAService.TAUX_CNPS_AT
+                assiette * (float(PaieOHADAService._param_fiscal(
+                    db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION))
+                    + float(PaieOHADAService._param_fiscal(
+                        db, "cnps_pf_taux", PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)))
+                + brut * float(PaieOHADAService._param_fiscal(
+                    db, "cnps_at_taux", PaieOHADAService.TAUX_CNPS_AT))
             )
 
         return {
@@ -270,11 +318,14 @@ class PaieOHADAService:
         for rec in fiches:
             brut = PaieOHADAService._brut_enregistre(db, rec.employe_id, periode)
             masse_salariale += brut
-            assiette = PaieOHADAService._assiette_cnps(brut)
+            assiette = PaieOHADAService._assiette_cnps(brut, db)
             charges += (
-                assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
-                            + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
-                + brut * PaieOHADAService.TAUX_CNPS_AT
+                assiette * (float(PaieOHADAService._param_fiscal(
+                    db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION))
+                    + float(PaieOHADAService._param_fiscal(
+                        db, "cnps_pf_taux", PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)))
+                + brut * float(PaieOHADAService._param_fiscal(
+                    db, "cnps_at_taux", PaieOHADAService.TAUX_CNPS_AT))
             )
 
         return {
@@ -318,11 +369,14 @@ class PaieOHADAService:
             e["salaire_net"] += float(s.salaire_net or 0)
             e["cnps_salarial"] += float(s.deductions_cnps or 0)
             e["irgm"] += float(s.deductions_impot or 0)
-            assiette = PaieOHADAService._assiette_cnps(brut)
+            assiette = PaieOHADAService._assiette_cnps(brut, db)
             e["cnps_patronal"] = e.get("cnps_patronal", 0.0) + (
-                assiette * (PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION
-                            + PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)
-                + brut * PaieOHADAService.TAUX_CNPS_AT
+                assiette * (float(PaieOHADAService._param_fiscal(
+                    db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PATRONAL_PENSION))
+                    + float(PaieOHADAService._param_fiscal(
+                        db, "cnps_pf_taux", PaieOHADAService.TAUX_CNPS_PRESTATIONS_FAMILIALES)))
+                + brut * float(PaieOHADAService._param_fiscal(
+                    db, "cnps_at_taux", PaieOHADAService.TAUX_CNPS_AT))
             )
 
         resultats = []

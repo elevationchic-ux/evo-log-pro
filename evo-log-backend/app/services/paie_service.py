@@ -83,7 +83,7 @@ class PaieService:
             cumul_impot_retenu += retenu
             # IRGM du mois = barème sur moyenne mensuelle cumulee x mois - cumule du
             moy = float(cumul_base) / i
-            impot_cumule_attendu = PaieOHADAService.calculer_irmg(moy) * i
+            impot_cumule_attendu = PaieOHADAService.calculer_irmg(moy, db) * i
             impot_mois = max(Decimal(str(impot_cumule_attendu)) - cumul_impot_du, Decimal(0))
             cumul_impot_du += impot_mois
             lignes.append({
@@ -121,12 +121,14 @@ class PaieService:
                     "note": "Aucun bulletin pour cette periode."}
 
         brut = float(s.salaire_brut or 0)
-        assiette = PaieOHADAService._assiette_cnps(brut)
-        cnps_retraite = assiette * PaieOHADAService.TAUX_CNPS_PENSION
+        assiette = PaieOHADAService._assiette_cnps(brut, db)
+        taux_pension = PaieOHADAService._param_fiscal(
+            db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PENSION)
+        cnps_retraite = assiette * float(taux_pension)
         cnps_accident = 0.0  # AT = charge patronale, jamais précomptée
         total_cnps = cnps_retraite
         base = brut - total_cnps
-        irgm_calcule = PaieOHADAService.calculer_irmg(base)
+        irgm_calcule = PaieOHADAService.calculer_irmg(base, db)
         retenu = float(s.deductions_impot or 0)
 
         return {

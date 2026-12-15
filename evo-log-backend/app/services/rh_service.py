@@ -787,13 +787,15 @@ class PaieService:
  # CNPS salarial: pension 4,2 % sur assiette plafonnée 750 000 FCFA/mois.
  # Les accidents du travail sont une charge patronale (jamais précomptés).
         from app.services.rh_avance_service import PaieOHADAService
-        cotisation_cnps = PaieOHADAService._assiette_cnps(salaire_brut) * PaieOHADAService.TAUX_CNPS_PENSION
+        cotisation_cnps = PaieOHADAService._assiette_cnps(
+            salaire_brut, db) * float(PaieOHADAService._param_fiscal(
+                db, "cnps_pension_taux", PaieOHADAService.TAUX_CNPS_PENSION))
         
  # Tax on salary barème progressif unique du backend (IRGM Cameroun),
  # assiette = brut - cotisations salariales. L'ancien « 2% plat sur le
  # brut » (placeholder) est supprimé: il sous-imposait tout le monde.
         base_imposable = salaire_brut - cotisation_cnps
-        impot_revenu = PaieOHADAService.calculer_irmg(base_imposable)
+        impot_revenu = PaieOHADAService.calculer_irmg(base_imposable, db)
         
  # Total deductions
         total_deductions = cotisation_cnps + impot_revenu

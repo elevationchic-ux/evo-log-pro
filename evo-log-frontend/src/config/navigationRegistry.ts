@@ -2915,6 +2915,7 @@ const ADVANCED_SUBMODULES: AdvancedSubModuleEntry[] = [
   { family: 'finance-ohada', label: 'Paiement Local Mobile', path: '/paiement-local', icon: CreditCard, badge: 'Mobile Money', description: 'Encaissements mobile money et paiement locaux', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FINANCE'] },
   { family: 'finance-ohada', label: 'Transactions', path: '/transactions', icon: ArrowUpDown, badge: 'Journal', description: 'Journal detaille des transactions financieres', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FINANCE'] },
   { family: 'finance-ohada', label: 'Fiscalité Cameroun', path: '/fiscalite-cameroun', icon: Calculator, badge: 'CEMAC', description: 'Obligations fiscales camerounaises (impots, taxes, declarations)', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FINANCE'] },
+  { family: 'finance-ohada', label: 'Barèmes fiscaux', path: '/fiscalite-cameroun/parametres', icon: Calculator, badge: 'Barèmes', description: 'Taux CNPS, IRPP, TVA, douane et IS configurables par tenant', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FINANCE'] },
 
  // 🔧 Parc & Maintenance (GMAO)
   { family: 'parc-vehicules', label: 'Maintenance Véhicules', path: '/maintenance', icon: Wrench, badge: 'Avancé', description: 'Ordres de maintenance, interventions et historique', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'MAINTENANCE'] },

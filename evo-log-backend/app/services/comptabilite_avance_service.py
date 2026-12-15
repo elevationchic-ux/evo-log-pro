@@ -1590,7 +1590,11 @@ class ISService:
             raise ValueError(f"Aucun compte de résultat établi pour l'exercice {annee}. Générez-le d'abord.")
 
         benefice_fiscal = float(cr.resultat_net or 0)
-        taux = 30.0
+        try:
+            from app.services.parametre_fiscal_service import get as _pfget
+            taux = float(_pfget(db, "is_taux", defaut=0.30)) * 100.0
+        except Exception:
+            taux = 30.0
         is_brut = max(0.0, benefice_fiscal * (taux / 100.0))
 
  # Pas de plancher inventé : l'ancien « minimum de perception » de

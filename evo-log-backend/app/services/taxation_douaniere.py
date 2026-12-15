@@ -58,6 +58,15 @@ def _round(value: float) -> float:
     return round(value, 2)
 
 
+def _param_fiscal(db: Optional[Session], cle: str, defaut: float) -> float:
+    """Paramètre fiscal effectif : surcharge tenant/global > défaut officiel."""
+    try:
+        from app.services.parametre_fiscal_service import get as _pfget
+        return float(_pfget(db, cle, defaut=defaut))
+    except Exception:
+        return defaut
+
+
 def _normaliser_taux(taux: float) -> float:
     """Accepte un taux en pourcentage (20.0) ou en fraction (0.20).
 
@@ -135,6 +144,8 @@ def calculer_liquidation(
 
     if taux_tva_explicite is not None:
         taux_tva = _normaliser_taux(float(taux_tva_explicite))
+    elif db is not None:
+        taux_tva = _normaliser_taux(float(_param_fiscal(db, "tva_taux", TAUX_TVA_CMR)))
     else:
         taux_tva = TAUX_TVA_CMR
 
@@ -148,13 +159,18 @@ def calculer_liquidation(
         source_taux = "exoneration_origine"
 
     droit_douane = assiette * taux_dd_applique
-    redevance_info = assiette * TAUX_REDEVANCE_INFORMATIQUE
-    cci_cemac = assiette * TAUX_CCI_COMMUNAUTAIRE
-    prelevement_ohada = assiette * TAUX_PRELEVEMENT_OHADA
+    redevance_info = assiette * float(_param_fiscal(
+        db, "redevance_informatique_taux", TAUX_REDEVANCE_INFORMATIQUE)) if db else assiette * TAUX_REDEVANCE_INFORMATIQUE
+    cci_cemac = assiette * float(_param_fiscal(
+        db, "cci_taux", TAUX_CCI_COMMUNAUTAIRE)) if db else assiette * TAUX_CCI_COMMUNAUTAIRE
+    prelevement_ohada = assiette * float(_param_fiscal(
+        db, "prelevement_ohada_taux", TAUX_PRELEVEMENT_OHADA)) if db else assiette * TAUX_PRELEVEMENT_OHADA
 
     base_tva = assiette + droit_douane + redevance_info + cci_cemac
     tva = base_tva * taux_tva if en_mise_en_consommation else 0.0
-    precompte_is = assiette * TAUX_PRECOMPTE_IS if (avec_precompte_is and en_mise_en_consommation) else 0.0
+    precompte_is = (assiette * float(_param_fiscal(
+        db, "precompte_is_taux", TAUX_PRECOMPTE_IS)) if db else assiette * TAUX_PRECOMPTE_IS
+    ) if (avec_precompte_is and en_mise_en_consommation) else 0.0
 
     total = droit_douane + redevance_info + cci_cemac + prelevement_ohada + tva + precompte_is
 

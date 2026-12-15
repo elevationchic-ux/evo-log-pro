@@ -186,3 +186,45 @@ def generer_compte_resultat(company_id: int, exercice: int, db: Session = Depend
         return {"success": True, "data": compte_resultat}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+# ============ PARAMÈTRES FISCAUX (barèmes configurables) ============
+
+@router.get("/parametres-fiscaux")
+def lister_parametres_fiscaux(db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.tva.read"))):
+    """Liste tous les barèmes fiscaux avec leur valeur effective."""
+    from app.services.parametre_fiscal_service import liste
+    return {"success": True, "data": liste(db, current_user.company_id)}
+
+
+@router.put("/parametres-fiscaux/{cle}")
+def modifier_parametre_fiscal(cle: str, payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.approve"))):
+    """Surcharge un barème pour le tenant courant (ou global si superuser
+    sans company_id). ``valeur`` accepte nombre, chaîne ou liste JSON."""
+    from app.services.parametre_fiscal_service import set_valeur
+    try:
+        row = set_valeur(
+            db, cle, payload.get("valeur"),
+            company_id=current_user.company_id,
+            user=current_user.username or current_user.email or "inconnu",
+            libelle=payload.get("libelle"),
+            description=payload.get("description"),
+        )
+        return {"success": True, "data": {"cle": row.cle, "valeur": row.valeur}}
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/parametres-fiscaux/{cle}")
+def reinitialiser_parametre_fiscal(cle: str, db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("fiscalite.declarations.approve"))):
+    """Supprime la surcharge tenant : retour au défaut officiel."""
+    from app.services.parametre_fiscal_service import reinitialiser
+    if not reinitialiser(db, cle, current_user.company_id):
+        raise HTTPException(status_code=404, detail="Aucune surcharge pour ce paramètre")
+    return {"success": True}

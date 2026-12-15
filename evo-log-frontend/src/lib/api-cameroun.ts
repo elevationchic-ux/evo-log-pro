@@ -352,3 +352,35 @@ export const fiscaliteCamerounApi = {
     return response.data
   }
 }
+
+// Paramètres fiscaux (barèmes CNPS/IRPP/TVA/douane/IS)
+export interface ParametreFiscal {
+  cle: string
+  valeur: any
+  valeur_defaut: any
+  personnalise: boolean
+  portee: 'tenant' | 'global' | 'defaut'
+  libelle: string
+  unite?: string
+  description?: string | null
+}
+
+export const parametresFiscauxApi = {
+  lister: async (): Promise<ParametreFiscal[]> => {
+    const response = await api.get('/api/v1/fiscalite-cameroun/parametres-fiscaux')
+    return response.data?.data ?? []
+  },
+
+  modifier: async (cle: string, valeur: any, description?: string) => {
+    const response = await api.put(`/api/v1/fiscalite-cameroun/parametres-fiscaux/${cle}`, {
+      valeur,
+      description,
+    })
+    return response.data
+  },
+
+  reinitialiser: async (cle: string) => {
+    const response = await api.delete(`/api/v1/fiscalite-cameroun/parametres-fiscaux/${cle}`)
+    return response.data
+  },
+}

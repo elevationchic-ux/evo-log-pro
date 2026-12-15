@@ -1330,3 +1330,7 @@ __all__.extend(["EscalationPolicy", "Escalation"])
 # Delegations / suppleance (le suppleant herite des droits du titulaire).
 from app.models.delegation import Delegation
 __all__.extend(["Delegation"])
+
+# Parametres fiscaux configurables par tenant (barèmes CNPS/IRPP/TVA/douane).
+from app.models.parametre_fiscal import ParametreFiscal
+__all__.extend(["ParametreFiscal"])
