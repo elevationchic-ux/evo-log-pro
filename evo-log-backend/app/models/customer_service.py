@@ -1,0 +1,116 @@
+"""Customer Service - demandes de retrait client (magasinage / acconage / transport).
+
+Workflow issu du besoin metier :
+
+1. Le client (portail B2B) ou le customer service saisit une demande de
+   retrait : code article, quantite, conditionnement, entrepot, navire
+   (optionnel), vehicules (matricules - jamais de nom de chauffeur,
+   il est variable et se renseigne a l'execution), choix camions
+  societe ou vehicules du client.
+2. La demande arrive **bloquee** (proforma) : le magasinier la voit
+   dans ses listes mais ne peut pas l'executer.
+3. Le customer service verifie que le client est « en regle »
+   (aucune facture impayee) puis **valide** : la commande se debloque.
+4. Le magasinier execute ligne par ligne : generation d'un bon de
+   livraison avec matricules vehicules et cases de signature
+   multi-parties (representant client, assureur client, representant
+   fournisseur, representant societe, inspecteur SGS, assureur
+   marchandise).
+
+La traçabilité est conservee : qui a demande, qui a valide, qui a
+rejete, qui a execute - les donnees ne sont jamais effacees.
+"""
+from sqlalchemy import (
+    Column, Integer, String, Boolean, DateTime, ForeignKey, Text,
+    Numeric, Date, UniqueConstraint,
+)
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from app.core.database import Base
+
+
+# Cycle de vie d'une demande de retrait.
+RETRAIT_BLOQUEE = "bloquee"        # proforma : visible, non executable
+RETRAIT_VALIDEE = "validee"        # customer service a verifie et debloque
+RETRAIT_EN_EXECUTION = "en_execution"
+RETRAIT_EXECUTEE = "executee"      # bon de livraison genere
+RETRAIT_REJETEE = "rejetee"
+RETRAIT_ANNULEE = "annulee"
+RETRAIT_STATUTS = (
+    RETRAIT_BLOQUEE, RETRAIT_VALIDEE, RETRAIT_EN_EXECUTION,
+    RETRAIT_EXECUTEE, RETRAIT_REJETEE, RETRAIT_ANNULEE,
+)
+
+# Canaux de creation.
+CANAL_PORTAIL_B2B = "portail_b2b"
+CANAL_CUSTOMER_SERVICE = "customer_service"
+
+# Roles de signature du bon de livraison (multi-parties, metier reel :
+# assureur du client, representant du fournisseur, representant de la
+# societe, inspecteur SGS, assureur marchandise).
+SIGNATURES_BON_DE_LIVRAISON = [
+    "representant_client",
+    "assureur_client",
+    "representant_fournisseur",
+    "representant_societe",
+    "inspecteur_sgs",
+    "assureur_marchandise",
+]
+
+
+class DemandeRetrait(Base):
+    """Demande de retrait de marchandise par un client."""
+    __tablename__ = "demandes_retrait"
+    __table_args__ = (
+        UniqueConstraint("company_id", "reference", name="uix_demande_retrait_ref"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+
+    reference = Column(String(50), nullable=False, index=True)
+
+ # --- Marchandise / localisation ---
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+    article_id = Column(Integer, ForeignKey("articles.id"), nullable=False)
+    quantite = Column(Numeric(15, 3), nullable=False)
+    unite = Column(String(20), default="sacs")          # sacs / kg / tonnes
+    conditionnement = Column(String(80))                # ex: "sac 25 kg"
+    entrepot_id = Column(Integer, ForeignKey("entrepots.id"))
+    navire_id = Column(Integer, ForeignKey("navires.id"))
+    escale_id = Column(Integer, ForeignKey("escales.id"))
+
+ # --- Transport de sortie ---
+    use_camions_societe = Column(Boolean, default=False)
+ # JSON [{"matricule": "LT-1234-A", "type": "camion", "quantite": 10}]
+    vehicules = Column(Text)
+
+ # --- Workflow ---
+    canal = Column(String(30), default=CANAL_CUSTOMER_SERVICE)
+    statut = Column(String(20), default=RETRAIT_BLOQUEE, nullable=False, index=True)
+    date_demande = Column(DateTime(timezone=True), server_default=func.now())
+
+    demande_par = Column(Integer, ForeignKey("users.id"))
+    valide_par = Column(Integer, ForeignKey("users.id"))
+    date_validation = Column(DateTime(timezone=True))
+    motif_validation = Column(Text)
+    rejete_par = Column(Integer, ForeignKey("users.id"))
+    date_rejet = Column(DateTime(timezone=True))
+    motif_rejet = Column(Text)
+    execute_par = Column(Integer, ForeignKey("users.id"))
+    date_execution = Column(DateTime(timezone=True))
+
+ # --- Bon de livraison genere a l'execution ---
+    reference_bon = Column(String(50))
+ # JSON : champs du BL + cases de signature vide a remplir
+    bon_livraison = Column(Text)
+    signatures = Column(Text)  # JSON {role: {nom, date}}
+
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    client = relationship("Client", foreign_keys=[client_id])
+    article = relationship("Article", foreign_keys=[article_id])
+    entrepot = relationship("Entrepot", foreign_keys=[entrepot_id])
+    navire = relationship("Navire", foreign_keys=[navire_id])

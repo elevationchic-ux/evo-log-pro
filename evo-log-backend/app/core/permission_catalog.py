@@ -375,6 +375,17 @@ DOMAINS: Dict[str, Dict] = {
                 "sla_management": ["read", "create", "modify"]}},
         },
     },
+ # Customer service (routeur customer_service) : demandes de retrait
+ # client - saisie (portail B2B ou CS), verification solvabilite et
+ # validation par le CS, execution magasin et bon de livraison
+ # multi-signataires. Plusieurs agents CS peuvent etre habilites par
+ # accreditation (sous-module / perimetre) sans changer de role.
+    "service_client": {
+        "label": "Customer service (retraits clients)",
+        "modules": {
+            "service_client": {"label": "Demandes de retrait", "sub_modules": {"commandes": ACTIONS}},
+        },
+    },
  # Consoles de plateforme (SaaS operateur). Ces quatre modules ne sont PAS un
  # perimetre metier: ils sont reservees au proprietaire de la plateforme
  # (SUPER_ADMIN, niveau 0) et a l'administrateur de l'entreprise locataire
@@ -528,6 +539,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "agences.*.read",
  # Lecture transverse des achats et du referentiel fournisseurs.
         "achats.*.read", "fournisseurs.*.read",
+        "service_client.*.read",
  # Lecture transverse des domaines combles par l'audit 2025 :
  # reports/BI, dashboards, objectifs departements, communication.
         "reports.scheduled_report.read", "reports.report_template.read", "reports.data_export.read", "reports.ad_hoc_query.read", "reports.olap_cube.read",
@@ -550,6 +562,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "magasin.article_catalog.read", "magasin.article_catalog.create", "magasin.article_catalog.modify",
         "magasin.mouvement.read", "magasin.mouvement.create", "magasin.mouvement.modify",
         "magasin.picking.read", "magasin.picking.create", "magasin.picking.modify",
+ # Le magasinier voit les demandes de retrait (bloquees ou validees)
+ # pour les executer ; la validation reste au customer service.
+        "service_client.commandes.read",
         "magasin.inventaire.read", "magasin.inventaire.create", "magasin.inventaire.modify",
         "achats.reception.read", "achats.reception.create", "achats.reception.modify",
     ]),
@@ -562,13 +577,17 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "achats.reception.approve",
         "achats.commande.read", "achats.commande.create",
         "fournisseurs.referentiel.read",
+        "service_client.commandes.read",
     ]),
  # Portail client B2B (routeur b2b_deep). Le responsable commercial pilote la
  # relation client en libre-service (reservations, contrats/tarifs, credit,
  # documents, reclamations, SLA, rapports de compte). Il lit la facturation
  # pour afficher factures et devis du client dans son portail, sans y toucher.
-    ("RESPONSABLE_COMMERCIAL", 2, "Responsable commercial : pilotage du portail client B2B", [
+    ("RESPONSABLE_COMMERCIAL", 2, "Responsable commercial / customer service : pilotage du portail client B2B et des demandes de retrait", [
         "b2b.*.*", "facturation.*.read",
+ # Customer service : le CS cause avec le client, verifie la solvabilite
+ # et valide les retraits avant execution magasin (acces complet).
+        "service_client.*.*",
     ]),
     ("CHEF_PARC", 2, "Chef de parc : gestion complete de la flotte et du fret", [
         "parc.*.*",

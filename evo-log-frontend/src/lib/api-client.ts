@@ -1409,5 +1409,29 @@ export const deepAPI = {
   getClientRiskScore: (clientId: number) => apiClient.get(`/api/v1/ai/predictive/client-risk-score/${clientId}`),
 };
 
+
+// ─── Service Customer Service (demandes de retrait) ────────
+export const customerServiceAPI = {
+  listerDemandes: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/customer-service/demandes-retrait', { params }),
+  detailDemande: (id: number) =>
+    apiClient.get(`/api/v1/customer-service/demandes-retrait/${id}`),
+  creerDemande: (data: Record<string, unknown>) =>
+    apiClient.post('/api/v1/customer-service/demandes-retrait', data),
+  solvabiliteClient: (clientId: number) =>
+    apiClient.get(`/api/v1/customer-service/clients/${clientId}/solvabilite`),
+  validerDemande: (id: number, motif?: string) =>
+    apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/valider`, { motif }),
+  rejeterDemande: (id: number, motif: string) =>
+    apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/rejeter`, { motif }),
+  annulerDemande: (id: number, motif?: string) =>
+    apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/annuler`, { motif }),
+  executerDemande: (id: number) =>
+    apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/executer`),
+  signerBon: (id: number, role: string, nom_signataire: string) =>
+    apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/signatures`, { role, nom_signataire }),
+};
+
 export default apiClient;
+
 

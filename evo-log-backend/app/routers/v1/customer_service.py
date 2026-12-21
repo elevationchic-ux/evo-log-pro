@@ -1,0 +1,182 @@
+"""Customer Service - demandes de retrait client.
+
+Workflow : creation (bloquee) -> verification solvabilite + validation
+par le customer service -> execution magasin -> bon de livraison
+multi-signataires. Monte sous /api/v1/customer-service.
+"""
+from datetime import date
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.permissions import require_perm
+from app.core.security import get_current_user
+from app.models.user import User
+from app.services.customer_service_service import (
+    CustomerServiceService, CustomerServiceError,
+)
+
+router = APIRouter(dependencies=[Depends(get_current_user)])
+
+
+class VehiculeDemande(BaseModel):
+    matricule: str
+    type: str = "camion"
+    quantite: Optional[float] = None
+
+
+class DemandeRetraitCreate(BaseModel):
+    client_id: int
+    article_id: int
+    quantite: float = Field(gt=0)
+    unite: str = "sacs"
+    conditionnement: Optional[str] = None
+    entrepot_id: Optional[int] = None
+    navire_id: Optional[int] = None
+    escale_id: Optional[int] = None
+    use_camions_societe: bool = False
+    vehicules: List[VehiculeDemande] = []
+    canal: str = "customer_service"
+    notes: Optional[str] = None
+
+
+class ValidationPayload(BaseModel):
+    motif: Optional[str] = None
+
+
+class RejetPayload(BaseModel):
+    motif: str
+
+
+class SignaturePayload(BaseModel):
+    role: str
+    nom_signataire: str
+
+
+def _wrap(fn, *args, **kwargs):
+    try:
+        return {"success": True, "data": fn(*args, **kwargs)}
+    except CustomerServiceError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/demandes-retrait", status_code=201)
+def creer_demande(
+    payload: DemandeRetraitCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.commandes.create")),
+):
+    """Cree une demande de retrait - entre toujours « bloquee »."""
+    return _wrap(
+        CustomerServiceService.creer_demande, db,
+        client_id=payload.client_id,
+        article_id=payload.article_id,
+        quantite=payload.quantite,
+        entrepot_id=payload.entrepot_id,
+        unite=payload.unite,
+        conditionnement=payload.conditionnement,
+        navire_id=payload.navire_id,
+        escale_id=payload.escale_id,
+        use_camions_societe=payload.use_camions_societe,
+        vehicules=[v.model_dump() for v in payload.vehicules],
+        canal=payload.canal,
+        notes=payload.notes,
+        user=current_user,
+    )
+
+
+@router.get("/demandes-retrait")
+def lister_demandes(
+    _perm: User = Depends(require_perm("service_client.commandes.read")),
+    code_article: Optional[str] = Query(None),
+    date_debut: Optional[date] = Query(None),
+    date_fin: Optional[date] = Query(None),
+    navire_id: Optional[int] = Query(None),
+    statut: Optional[str] = Query(None),
+    client_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Tableau des demandes : code article, client, matricules,
+    tonnage et quantite - filtrable par dates et navire."""
+    rows = CustomerServiceService.lister(
+        db, code_article=code_article, date_debut=date_debut,
+        date_fin=date_fin, navire_id=navire_id, statut=statut,
+        client_id=client_id)
+    return {"success": True, "data": rows, "total": len(rows)}
+
+
+@router.get("/demandes-retrait/{demande_id}")
+def detail_demande(demande_id: int, db: Session = Depends(get_db),
+                   _perm: User = Depends(require_perm("service_client.commandes.read"))):
+    d = CustomerServiceService.detail(db, demande_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="Demande introuvable")
+    return {"success": True, "data": d}
+
+
+@router.get("/clients/{client_id}/solvabilite")
+def solvabilite_client(client_id: int, db: Session = Depends(get_db),
+                       _perm: User = Depends(require_perm("service_client.commandes.read"))):
+    """Etat « en regle » du client (factures impayees, montant du)."""
+    return {"success": True, "data":
+            CustomerServiceService.verifier_client_en_regle(db, client_id)}
+
+
+@router.post("/demandes-retrait/{demande_id}/valider")
+def valider_demande(
+    demande_id: int,
+    payload: ValidationPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.commandes.approve")),
+):
+    """Verification CS : refuse si le client n'est pas en regle."""
+    return _wrap(CustomerServiceService.valider, db, demande_id,
+                 user=current_user, motif=payload.motif)
+
+
+@router.post("/demandes-retrait/{demande_id}/rejeter")
+def rejeter_demande(
+    demande_id: int,
+    payload: RejetPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.commandes.approve")),
+):
+    return _wrap(CustomerServiceService.rejeter, db, demande_id,
+                 user=current_user, motif=payload.motif)
+
+
+@router.post("/demandes-retrait/{demande_id}/annuler")
+def annuler_demande(
+    demande_id: int,
+    payload: ValidationPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.commandes.modify")),
+):
+    return _wrap(CustomerServiceService.annuler, db, demande_id,
+                 user=current_user, motif=payload.motif)
+
+
+@router.post("/demandes-retrait/{demande_id}/executer")
+def executer_demande(
+    demande_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.commandes.modify")),
+):
+    """Execute la commande validee : genere le bon de livraison."""
+    return _wrap(CustomerServiceService.executer, db, demande_id, user=current_user)
+
+
+@router.post("/demandes-retrait/{demande_id}/signatures")
+def signer_bon(
+    demande_id: int,
+    payload: SignaturePayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.commandes.modify")),
+):
+    """Pose une signature sur le bon de livraison (multi-parties)."""
+    return _wrap(CustomerServiceService.signer, db, demande_id,
+                 role=payload.role, nom_signataire=payload.nom_signataire,
+                 user=current_user)

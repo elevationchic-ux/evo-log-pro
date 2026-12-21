@@ -1,0 +1,428 @@
+"""Customer Service - demandes de retrait client (magasinage/acconage).
+
+Logique du workflow « blocage-déblocage » :
+
+- Toute demande arrive ``bloquee`` : visible par le magasinier mais
+  NON executable tant que le customer service n'a pas verifie la
+  solvabilite du client (« en regle » = aucune facture impayee).
+- ``valider`` exige la solvabilite ; ``executer`` exige ``validee`` et
+  produit le bon de livraison avec cases de signature multi-parties.
+- ``verifier_client_en_regle`` lit les DEUX tables de facturation
+  (``factures`` et ``factures_ohada``) - jamais de verdict invente.
+"""
+import json
+import random
+import string
+from datetime import date, datetime
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy.orm import Session
+
+from app.models.customer_service import (
+    DemandeRetrait,
+    RETRAIT_BLOQUEE, RETRAIT_VALIDEE, RETRAIT_EXECUTEE,
+    RETRAIT_REJETEE, RETRAIT_ANNULEE, SIGNATURES_BON_DE_LIVRAISON,
+)
+from app.models.tiers import Client
+from app.models.magasin import Article, Entrepot
+from app.models.acconage import Navire, Escale
+from app.models.finance import Facture, FactureStatus
+from app.models.finance_ohada import FactureNew
+from app.models.user import User
+
+
+def _ref(prefix: str) -> str:
+    suffix = "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    return f"{prefix}-{date.today().strftime('%Y%m%d')}-{suffix}"
+
+
+def _json_loads(raw: Optional[str], defaut: Any) -> Any:
+    if not raw:
+        return defaut
+    try:
+        return json.loads(raw)
+    except (json.TypeError, json.JSONDecodeError):
+        return defaut
+
+
+def _json_dumps(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False, default=str)
+
+
+class CustomerServiceError(Exception):
+    """Erreur metier customer service (renvoyee en 400 par le routeur)."""
+
+
+class CustomerServiceService:
+    """Demandes de retrait client : creation, solvabilite, validation,
+    execution et bon de livraison."""
+
+ # ------------------------------------------------------------------
+ # Solvabilite (« client en regle »)
+ # ------------------------------------------------------------------
+    @staticmethod
+    def verifier_client_en_regle(db: Session, client_id: int) -> Dict[str, Any]:
+        """Verifie que le client n'a aucune facture impayee.
+
+        Lit les deux tables de facturation reelles :
+        - ``factures`` (FactureStatus : emise / payee_partiellement /
+          retard = impayee) ;
+        - ``factures_ohada`` (FactureNew : solde_restant > 0 ou statut
+          non solde).
+        Retourne le detail des impayes - jamais un booleen sans preuve.
+        """
+        impayes: List[Dict[str, Any]] = []
+        montant_du = 0.0
+
+        for f in db.query(Facture).filter(Facture.client_id == client_id).all():
+            st = getattr(f.statut, "value", f.statut)
+            if st in (
+                FactureStatus.EMISE.value, FactureStatus.PAYEE_PARTIELLEMENT.value,
+                FactureStatus.RETARD.value,
+            ):
+                impayes.append({
+                    "table": "factures",
+                    "numero": f.numero_facture,
+                    "statut": st,
+                    "montant_ttc": float(f.montant_ttc or 0),
+                })
+                montant_du += float(f.montant_ttc or 0)
+
+        for f in db.query(FactureNew).filter(FactureNew.client_id == client_id).all():
+            st = (f.statut or "").lower()
+            solde = float(f.solde_restant or 0)
+            if st not in ("payee", "annulee", "brouillon") and (solde > 0 or st in ("emise", "payee_partiel", "retard")):
+                impayes.append({
+                    "table": "factures_ohada",
+                    "numero": f.numero_facture,
+                    "statut": st,
+                    "montant_ttc": float(f.montant_ttc or 0),
+                    "solde_restant": solde,
+                })
+                montant_du += solde if solde > 0 else float(f.montant_ttc or 0)
+
+        return {
+            "client_id": client_id,
+            "en_regle": len(impayes) == 0,
+            "nb_factures_impayees": len(impayes),
+            "montant_du": round(montant_du, 2),
+            "factures_impayees": impayes,
+        }
+
+ # ------------------------------------------------------------------
+ # Creation
+ # ------------------------------------------------------------------
+    @staticmethod
+    def creer_demande(
+        db: Session,
+        *,
+        client_id: int,
+        article_id: int,
+        quantite: float,
+        entrepot_id: Optional[int] = None,
+        unite: str = "sacs",
+        conditionnement: Optional[str] = None,
+        navire_id: Optional[int] = None,
+        escale_id: Optional[int] = None,
+        use_camions_societe: bool = False,
+        vehicules: Optional[List[Dict[str, Any]]] = None,
+        canal: str = "customer_service",
+        notes: Optional[str] = None,
+        user: Optional[User] = None,
+    ) -> DemandeRetrait:
+        """Cree une demande de retrait, toujours entree ``bloquee``.
+
+        Le client via le portail B2B ou le customer service en direct
+        saisissent la meme forme ; dans les deux cas la commande est une
+        proforma tant que le CS n'a pas verifie la solvabilite.
+        """
+        if not client_id or not article_id:
+            raise CustomerServiceError("client_id et article_id sont requis.")
+        if quantite is None or float(quantite) <= 0:
+            raise CustomerServiceError("La quantite doit etre strictement positive.")
+
+        client = db.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            raise CustomerServiceError(f"Client {client_id} introuvable.")
+        article = db.query(Article).filter(Article.id == article_id).first()
+        if not article:
+            raise CustomerServiceError(f"Article {article_id} introuvable (code article inconnu).")
+        if entrepot_id and not db.query(Entrepot).filter(Entrepot.id == entrepot_id).first():
+            raise CustomerServiceError(f"Entrepot {entrepot_id} introuvable.")
+        if navire_id and not db.query(Navire).filter(Navire.id == navire_id).first():
+            raise CustomerServiceError(f"Navire {navire_id} introuvable.")
+        if escale_id and not db.query(Escale).filter(Escale.id == escale_id).first():
+            raise CustomerServiceError(f"Escale {escale_id} introuvable.")
+
+        vehicules_json = None
+        if vehicules:
+            nettoyes = [
+                {"matricule": str(v.get("matricule") or "").strip(),
+                 "type": str(v.get("type") or "camion"),
+                 "quantite": v.get("quantite")}
+                for v in vehicules
+                if str(v.get("matricule") or "").strip()
+            ]
+            if nettoyes:
+                vehicules_json = _json_dumps(nettoyes)
+
+        d = DemandeRetrait(
+            reference=_ref("RET"),
+            client_id=client_id,
+            article_id=article_id,
+            quantite=float(quantite),
+            unite=(unite or "sacs")[:20],
+            conditionnement=conditionnement,
+            entrepot_id=entrepot_id,
+            navire_id=navire_id,
+            escale_id=escale_id,
+            use_camions_societe=bool(use_camions_societe),
+            vehicules=vehicules_json,
+            canal=canal,
+            statut=RETRAIT_BLOQUEE,
+            demande_par=getattr(user, "id", None),
+            notes=notes,
+        )
+        db.add(d)
+        db.commit()
+        db.refresh(d)
+        return d
+
+ # ------------------------------------------------------------------
+ # Consultation (tableau magasin : code article / client / matricules /
+ # tonnage / quantite en sacs)
+ # ------------------------------------------------------------------
+    @staticmethod
+    def _to_dict(d: DemandeRetrait) -> Dict[str, Any]:
+        return {
+            "id": d.id,
+            "reference": d.reference,
+            "client_id": d.client_id,
+            "client_nom": d.client.name if d.client else None,
+            "article_id": d.article_id,
+            "code_article": d.article.code if d.article else None,
+            "produit": d.article.designation if d.article else None,
+            "quantite": float(d.quantite or 0),
+            "unite": d.unite,
+            "conditionnement": d.conditionnement,
+            "poids_unitaire_kg": float(d.article.poids_kg) if d.article and d.article.poids_kg else None,
+            "entrepot_id": d.entrepot_id,
+            "entrepot_nom": d.entrepot.nom if d.entrepot else None,
+            "navire_id": d.navire_id,
+            "navire_nom": d.navire.nom if d.navire else None,
+            "escale_id": d.escale_id,
+            "use_camions_societe": bool(d.use_camions_societe),
+            "vehicules": _json_loads(d.vehicules, []),
+            "matricules": [v.get("matricule") for v in _json_loads(d.vehicules, []) if v.get("matricule")],
+            "canal": d.canal,
+            "statut": d.statut,
+            "date_demande": d.date_demande.isoformat() if d.date_demande else None,
+            "valide_par": d.valide_par,
+            "date_validation": d.date_validation.isoformat() if d.date_validation else None,
+            "motif_validation": d.motif_validation,
+            "motif_rejet": d.motif_rejet,
+            "execute_par": d.execute_par,
+            "date_execution": d.date_execution.isoformat() if d.date_execution else None,
+            "reference_bon": d.reference_bon,
+            "bon_livraison": _json_loads(d.bon_livraison, None),
+            "signatures": _json_loads(d.signatures, {}),
+            "notes": d.notes,
+            "executable": d.statut == RETRAIT_VALIDEE,
+        }
+
+    @staticmethod
+    def lister(
+        db: Session,
+        *,
+        code_article: Optional[str] = None,
+        date_debut: Optional[date] = None,
+        date_fin: Optional[date] = None,
+        navire_id: Optional[int] = None,
+        statut: Optional[str] = None,
+        client_id: Optional[int] = None,
+    ) -> List[Dict[str, Any]]:
+        """Liste les demandes avec les filtres du besoin metier :
+        code article (obligatoire cote UI), plage de dates optionnelle
+        (absente = toutes dates), navire optionnel (absent = tous)."""
+        q = db.query(DemandeRetrait)
+        if code_article:
+            q = q.join(Article, DemandeRetrait.article_id == Article.id).filter(
+                Article.code.ilike(f"%{code_article}%"))
+        if navire_id is not None:
+            q = q.filter(DemandeRetrait.navire_id == navire_id)
+        if client_id is not None:
+            q = q.filter(DemandeRetrait.client_id == client_id)
+        if statut:
+            q = q.filter(DemandeRetrait.statut == statut)
+        if date_debut:
+            q = q.filter(DemandeRetrait.date_demande >= datetime.combine(date_debut, datetime.min.time()))
+        if date_fin:
+            q = q.filter(DemandeRetrait.date_demande <= datetime.combine(date_fin, datetime.max.time()))
+
+        rows = q.order_by(DemandeRetrait.date_demande.desc()).all()
+        return [CustomerServiceService._to_dict(d) for d in rows]
+
+    @staticmethod
+    def detail(db: Session, demande_id: int) -> Optional[Dict[str, Any]]:
+        d = db.query(DemandeRetrait).filter(DemandeRetrait.id == demande_id).first()
+        return CustomerServiceService._to_dict(d) if d else None
+
+ # ------------------------------------------------------------------
+ # Validation / rejet (customer service)
+ # ------------------------------------------------------------------
+    @staticmethod
+    def _get(db: Session, demande_id: int) -> DemandeRetrait:
+        d = db.query(DemandeRetrait).filter(DemandeRetrait.id == demande_id).first()
+        if not d:
+            raise CustomerServiceError(f"Demande {demande_id} introuvable.")
+        return d
+
+    @staticmethod
+    def valider(db: Session, demande_id: int, *, user: User, motif: Optional[str] = None) -> Dict[str, Any]:
+        """Le customer service verifie la solvabilite puis debloque."""
+        d = CustomerServiceService._get(db, demande_id)
+        if d.statut != RETRAIT_BLOQUEE:
+            raise CustomerServiceError(f"Seule une demande « bloquee » peut etre validee (statut actuel : {d.statut}).")
+
+        regle = CustomerServiceService.verifier_client_en_regle(db, d.client_id)
+        if not regle["en_regle"]:
+            raise CustomerServiceError(
+                f"Client non en regle : {regle['nb_factures_impayees']} facture(s) "
+                f"impayee(s), montant du {regle['montant_du']} XAF. "
+                "La commande reste bloquee."
+            )
+
+        d.statut = RETRAIT_VALIDEE
+        d.valide_par = user.id
+        d.date_validation = datetime.utcnow()
+        d.motif_validation = motif
+        db.commit()
+        db.refresh(d)
+        return CustomerServiceService._to_dict(d)
+
+    @staticmethod
+    def rejeter(db: Session, demande_id: int, *, user: User, motif: str) -> Dict[str, Any]:
+        d = CustomerServiceService._get(db, demande_id)
+        if d.statut not in (RETRAIT_BLOQUEE, RETRAIT_VALIDEE):
+            raise CustomerServiceError(f"Statut {d.statut} non rejetable.")
+        if not motif:
+            raise CustomerServiceError("Un motif de rejet est obligatoire.")
+        d.statut = RETRAIT_REJETEE
+        d.rejete_par = user.id
+        d.date_rejet = datetime.utcnow()
+        d.motif_rejet = motif
+        db.commit()
+        db.refresh(d)
+        return CustomerServiceService._to_dict(d)
+
+    @staticmethod
+    def annuler(db: Session, demande_id: int, *, user: User, motif: Optional[str] = None) -> Dict[str, Any]:
+        d = CustomerServiceService._get(db, demande_id)
+        if d.statut in (RETRAIT_EXECUTEE, RETRAIT_REJETEE, RETRAIT_ANNULEE):
+            raise CustomerServiceError(f"Une demande « {d.statut} » ne peut plus etre annulee.")
+        d.statut = RETRAIT_ANNULEE
+        d.motif_rejet = motif or d.motif_rejet
+        d.rejete_par = user.id
+        d.date_rejet = datetime.utcnow()
+        db.commit()
+        db.refresh(d)
+        return CustomerServiceService._to_dict(d)
+
+ # ------------------------------------------------------------------
+ # Execution : bon de livraison multi-signataires
+ # ------------------------------------------------------------------
+    @staticmethod
+    def executer(db: Session, demande_id: int, *, user: User) -> Dict[str, Any]:
+        """Execute la commande validee : genere le bon de livraison.
+
+        Le BL est pre-rempli (client, article, quantite, entrepot, navire,
+        vehicules/matricules) ; les cases de signature multi-parties sont
+        vides et se remplissent via ``signer``.
+        """
+        d = CustomerServiceService._get(db, demande_id)
+        if d.statut != RETRAIT_VALIDEE:
+            raise CustomerServiceError(
+                f"La commande n'est pas executable (statut : {d.statut}). "
+                "Le customer service doit d'abord la valider."
+            )
+
+        vehicules = _json_loads(d.vehicules, [])
+        signatures = {role: {"nom": None, "date": None} for role in SIGNATURES_BON_DE_LIVRAISON}
+
+        bon = {
+            "reference": _ref("BL"),
+            "demande_retrait_id": d.id,
+            "demande_reference": d.reference,
+            "client": d.client.name if d.client else None,
+            "client_id": d.client_id,
+            "article": {
+                "code": d.article.code if d.article else None,
+                "designation": d.article.designation if d.article else None,
+                "conditionnement": d.conditionnement,
+            },
+            "quantite": float(d.quantite or 0),
+            "unite": d.unite,
+            "poids_unitaire_kg": float(d.article.poids_kg) if d.article and d.article.poids_kg else None,
+            "entrepot": d.entrepot.nom if d.entrepot else None,
+            "entrepot_id": d.entrepot_id,
+            "navire": d.navire.nom if d.navire else None,
+            "navire_id": d.navire_id,
+            "use_camions_societe": bool(d.use_camions_societe),
+            "vehicules": vehicules,
+            "matricules": [v.get("matricule") for v in vehicules if v.get("matricule")],
+            "signatures": signatures,
+            "date_emission": datetime.utcnow().isoformat(),
+        }
+
+        d.statut = RETRAIT_EXECUTEE
+        d.execute_par = user.id
+        d.date_execution = datetime.utcnow()
+        d.reference_bon = bon["reference"]
+        d.bon_livraison = _json_dumps(bon)
+        d.signatures = _json_dumps(signatures)
+        db.commit()
+        db.refresh(d)
+        return CustomerServiceService._to_dict(d)
+
+    @staticmethod
+    def signer(
+        db: Session,
+        demande_id: int,
+        *,
+        role: str,
+        nom_signataire: str,
+        user: User,
+    ) -> Dict[str, Any]:
+        """Enregistre une signature sur le bon de livraison.
+
+        ``role`` doit appartenir aux roles prevus (representant_client,
+        assureur_client, representant_fournisseur, representant_societe,
+        inspecteur_sgs, assureur_marchandise). Une signature deja posee
+        n'est pas ecrasee sans ``remplacer=True``.
+        """
+        if role not in SIGNATURES_BON_DE_LIVRAISON:
+            raise CustomerServiceError(
+                f"Role de signature inconnu : {role}. "
+                f"Roles prevus : {', '.join(SIGNATURES_BON_DE_LIVRAISON)}"
+            )
+        if not nom_signataire or not nom_signataire.strip():
+            raise CustomerServiceError("Le nom du signataire est obligatoire.")
+
+        d = CustomerServiceService._get(db, demande_id)
+        if d.statut != RETRAIT_EXECUTEE or not d.signatures:
+            raise CustomerServiceError("Aucun bon de livraison a signer sur cette demande.")
+
+        sigs = _json_loads(d.signatures, {})
+        if sigs.get(role, {}).get("nom"):
+            raise CustomerServiceError(f"Le role « {role} » est deja signe.")
+
+        sigs[role] = {"nom": nom_signataire.strip(), "date": datetime.utcnow().isoformat()}
+        d.signatures = _json_dumps(sigs)
+        # Propager dans le BL embarque pour l'impression.
+        if d.bon_livraison:
+            bon = _json_loads(d.bon_livraison, {})
+            bon.setdefault("signatures", {})[role] = sigs[role]
+            d.bon_livraison = _json_dumps(bon)
+        db.commit()
+        db.refresh(d)
+        return CustomerServiceService._to_dict(d)

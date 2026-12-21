@@ -358,12 +358,18 @@ async def api_v1_rewrite_middleware(request: Request, call_next):
         request.scope["path"] = new_path
     return await call_next(request)
 
-# Import routers safely
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 def safe_include_router(router, **kwargs):
     """Include required routers; startup must fail on registration errors."""
     app.include_router(router, **kwargs)
 
-from app.routers.v1 import auth, tiers, transport, transport_exploitation, finance, parc, parc_purchase_store, customer_support_fleet, documents, alerts, magasin, magasin_store, magasin_stock, magasin_analytics, gateway, transactions, master_data, admin, admin_agency, agences, suppliers, notifications, bill_of_loading, purchase, incidents, public_api, rh, acconage, transit, maintenance, qhse, goods_declaration, removal_slip, reception_mag3, chat, prestataires, chef_personnel
+from app.routers.v1 import auth, tiers, transport, transport_exploitation, finance, parc, parc_purchase_store, customer_support_fleet, customer_service, documents, alerts, magasin, magasin_store, magasin_stock, magasin_analytics, gateway, transactions, master_data, admin, admin_agency, agences, suppliers, notifications, bill_of_loading, purchase, incidents, public_api, rh, acconage, transit, maintenance, qhse, goods_declaration, removal_slip, reception_mag3, chat, prestataires, chef_personnel
 
 safe_include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 
@@ -419,6 +425,7 @@ safe_include_router(parc_purchase_store.requisition_router, prefix="/api/v1/purc
 safe_include_router(customer_support_fleet.fleet_router, prefix="/api/v1/fleet", tags=["Fleet"])
 safe_include_router(customer_support_fleet.customer_router, prefix="/api/v1/customers", tags=["Customers CRM"])
 safe_include_router(customer_support_fleet.support_router, prefix="/api/v1/support", tags=["Support"])
+safe_include_router(customer_service.router, prefix="/api/v1/customer-service", tags=["Customer Service"])
 safe_include_router(incidents.router, prefix="/api/v1/incidents", tags=["Incidents"])
 safe_include_router(public_api.router, prefix="/api/v1/public", tags=["Public API"])
 safe_include_router(rh.router, prefix="/api/v1/rh", tags=["Ressources Humaines"])
@@ -1422,7 +1429,7 @@ async def root_gateway():
         </div>
 
         <div class="links">
-            <a href="http://localhost:3000" class="btn btn-primary">
+            <a href="http://localhost:7200" class="btn btn-primary">
                 🖥️ Accéder à l'Application Frontend EVO-LOG (Port 3000)
             </a>
             <a href="/api/docs" class="btn btn-sec">

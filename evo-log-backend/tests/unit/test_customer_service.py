@@ -1,0 +1,144 @@
+"""Tests du workflow customer service : demandes de retrait client.
+
+Couvre le cycle metier : creation bloquee -> refus de validation si le
+client a des factures impayees -> validation -> execution (bon de
+livraison multi-signataires) -> signature.
+"""
+import time
+
+import pytest
+
+from app.models.tiers import Client
+from app.models.magasin import Article, Entrepot
+from app.models.finance_ohada import FactureNew
+from app.models.user import User
+from app.services.customer_service_service import (
+    CustomerServiceService, CustomerServiceError,
+)
+
+
+def _ts():
+    return int(time.time() * 1_000_000) % 100_000_000
+
+
+def _acteur(db, tag="u"):
+    u = User(username=f"cs-{tag}-{_ts()}", email=f"cs-{tag}-{_ts()}@test.cm",
+             hashed_password="x", full_name=f"Agent {tag}", is_active=True)
+    db.add(u)
+    db.commit()
+    return u
+
+
+def _client(db, tag="cli"):
+    c = Client(code=f"CLI-CS-{_ts()}-{tag}", name=f"Client CS {tag}")
+    db.add(c)
+    db.commit()
+    return c
+
+
+def _article(db):
+    a = Article(code=f"ART-CS-{_ts()}", designation="Riz 25 kg", poids_kg=25)
+    db.add(a)
+    db.commit()
+    return a
+
+
+def _facture_impayee(db, client):
+    from datetime import date
+    f = FactureNew(
+        numero_facture=f"FAC-CS-{_ts()}", client_id=client.id,
+        type_facture="vente", date_emission=date.today(),
+        montant_ht=100000, montant_tva=19250, montant_ttc=119250,
+        statut="emise", solde_restant=119250)
+    db.add(f)
+    db.commit()
+    return f
+
+
+def test_creation_toujours_bloquee(db):
+    c, a = _client(db), _article(db)
+    u = _acteur(db)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=50, user=u,
+        vehicules=[{"matricule": "LT-001-A"}, {"matricule": "LT-002-A"}])
+    assert d.statut == "bloquee"
+    assert d.reference.startswith("RET-")
+    data = CustomerServiceService.detail(db, d.id)
+    assert data["matricules"] == ["LT-001-A", "LT-002-A"]
+    assert data["executable"] is False
+
+
+def test_validation_refusee_si_client_non_en_regle(db):
+    c, a = _client(db, "debt"), _article(db)
+    u = _acteur(db)
+    _facture_impayee(db, c)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=10, user=u)
+    with pytest.raises(CustomerServiceError, match="non en regle"):
+        CustomerServiceService.valider(db, d.id, user=u)
+    # La demande reste bloquee.
+    assert CustomerServiceService.detail(db, d.id)["statut"] == "bloquee"
+
+
+def test_cycle_complet_valider_executor_signer(db):
+    c, a = _client(db, "ok"), _article(db)
+    u = _acteur(db)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=100, unite="sacs",
+        conditionnement="sac 25 kg", user=u,
+        vehicules=[{"matricule": "LT-777-B", "quantite": 20}])
+
+    regle = CustomerServiceService.verifier_client_en_regle(db, c.id)
+    assert regle["en_regle"] is True
+
+    v = CustomerServiceService.valider(db, d.id, user=u, motif="solde verifie")
+    assert v["statut"] == "validee"
+    assert v["executable"] is True
+
+    # Impossible d'executer deux fois.
+    e = CustomerServiceService.executer(db, d.id, user=u)
+    assert e["statut"] == "executee"
+    assert e["reference_bon"].startswith("BL-")
+    assert e["bon_livraison"]["matricules"] == ["LT-777-B"]
+    assert e["bon_livraison"]["signatures"]["representant_client"]["nom"] is None
+    with pytest.raises(CustomerServiceError, match="pas executable"):
+        CustomerServiceService.executer(db, d.id, user=u)
+
+    s = CustomerServiceService.signer(
+        db, d.id, role="representant_client",
+        nom_signataire="M. Diallo", user=u)
+    assert s["signatures"]["representant_client"]["nom"] == "M. Diallo"
+    # Double signature refusee.
+    with pytest.raises(CustomerServiceError, match="deja signe"):
+        CustomerServiceService.signer(
+            db, d.id, role="representant_client",
+            nom_signataire="Autre", user=u)
+    # Role inconnu refuse.
+    with pytest.raises(CustomerServiceError, match="Role de signature"):
+        CustomerServiceService.signer(
+            db, d.id, role="inconnu", nom_signataire="X", user=u)
+
+
+def test_rejet_motif_obligatoire(db):
+    c, a = _client(db), _article(db)
+    u = _acteur(db)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=5, user=u)
+    with pytest.raises(CustomerServiceError, match="motif"):
+        CustomerServiceService.rejeter(db, d.id, user=u, motif="")
+    r = CustomerServiceService.rejeter(db, d.id, user=u, motif="stock insuffisant")
+    assert r["statut"] == "rejetee"
+    assert r["motif_rejet"] == "stock insuffisant"
+
+
+def test_filtres_liste_par_code_article_et_dates(db):
+    c, a = _client(db), _article(db)
+    u = _acteur(db)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=7, user=u)
+    rows = CustomerServiceService.lister(db, code_article=a.code)
+    assert any(r["id"] == d.id for r in rows)
+    rows = CustomerServiceService.lister(db, code_article="INEXISTANT-XXX")
+    assert all(r["id"] != d.id for r in rows)
+    rows = CustomerServiceService.lister(db, statut="executee")
+    assert all(r["id"] != d.id for r in rows)

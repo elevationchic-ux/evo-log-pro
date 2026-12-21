@@ -1334,3 +1334,7 @@ __all__.extend(["Delegation"])
 # Parametres fiscaux configurables par tenant (barèmes CNPS/IRPP/TVA/douane).
 from app.models.parametre_fiscal import ParametreFiscal
 __all__.extend(["ParametreFiscal"])
+
+# Customer service : demandes de retrait client (workflow blocage/validation).
+from app.models.customer_service import DemandeRetrait
+__all__.extend(["DemandeRetrait"])
