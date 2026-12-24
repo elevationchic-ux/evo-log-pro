@@ -131,6 +131,84 @@ def test_rejet_motif_obligatoire(db):
     assert r["motif_rejet"] == "stock insuffisant"
 
 
+def _compagnie(db, tag="co"):
+    from app.models.tenant import Company
+    co = Company(code=f"CO-CS-{_ts()}-{tag}", nom=f"Societe {tag}")
+    db.add(co)
+    db.commit()
+    return co
+
+
+def _user_avec_role(db, company_id, role_name, tag="r"):
+    from app.models.user import Role, user_roles
+    role = db.query(Role).filter(Role.name == role_name).first()
+    if role is None:
+        role = Role(name=role_name, level=2, is_system=True)
+        db.add(role)
+        db.commit()
+    u = User(username=f"csr-{tag}-{_ts()}", email=f"csr-{tag}-{_ts()}@test.cm",
+             hashed_password="x", full_name=f"Role {tag}", is_active=True,
+             company_id=company_id)
+    db.add(u)
+    db.commit()
+    db.execute(user_roles.insert().values(user_id=u.id, role_id=role.id))
+    db.commit()
+    return u
+
+
+def _notifications(db, demande_id):
+    from app.models.notifications import Notification
+    return db.query(Notification).filter(
+        Notification.categorie == "customer_service").all()
+
+
+def test_creation_notifie_les_departements(db):
+    """Transcript : une demande (surtout B2B) notifie magasin, transport
+    et comptabilite ; le CS est notifie pour les demandes B2B."""
+    co = _compagnie(db)
+    c = _client(db, "notif")
+    c.company_id = co.id
+    db.commit()
+    a = _article(db)
+    _user_avec_role(db, co.id, "CHEF_MAGASIN", "mag")
+    _user_avec_role(db, co.id, "COMPTABLE", "compta")
+    _user_avec_role(db, co.id, "CHEF_PARC", "transport")
+    _user_avec_role(db, co.id, "RESPONSABLE_COMMERCIAL", "cs")
+    u = _acteur(db)
+
+    # Demande B2B avec vehicules : les 4 departements sont notifies.
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=30, user=u,
+        canal="b2b_portal",
+        vehicules=[{"matricule": "LT-900-A"}, {"matricule": "LT-901-A"}])
+    notifs = _notifications(db, d.id)
+    deptes = {n.donnees["departement"] for n in notifs}
+    assert deptes == {"magasin", "transport", "comptabilite", "customer_service"}
+    # Chaque notif pointe la demande et reste honnete (statut envoye).
+    assert all(n.donnees["demande_id"] == d.id for n in notifs)
+    assert all(n.statut == "envoye" for n in notifs)
+
+
+def test_creation_sans_vehicules_ne_notifie_pas_le_transport(db):
+    co = _compagnie(db, "nv")
+    c = _client(db, "nv")
+    c.company_id = co.id
+    db.commit()
+    a = _article(db)
+    _user_avec_role(db, co.id, "CHEF_MAGASIN", "mag2")
+    _user_avec_role(db, co.id, "COMPTABLE", "compta2")
+    _user_avec_role(db, co.id, "CHEF_PARC", "trans2")
+    _user_avec_role(db, co.id, "RESPONSABLE_COMMERCIAL", "cs2")
+    u = _acteur(db)
+
+    # Saisie directe par le CS, sans vehicule : magasin + compta seulement,
+    # pas de transport (rien a preparer) ni de CS (c'est lui qui saisit).
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=10, user=u)
+    deptes = {n.donnees["departement"] for n in _notifications(db, d.id)}
+    assert deptes == {"magasin", "comptabilite"}
+
+
 def test_filtres_liste_par_code_article_et_dates(db):
     c, a = _client(db), _article(db)
     u = _acteur(db)

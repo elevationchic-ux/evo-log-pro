@@ -186,7 +186,112 @@ class CustomerServiceService:
         db.add(d)
         db.commit()
         db.refresh(d)
+        CustomerServiceService._notifier_departements(
+            db, d, client=client, article=article)
         return d
+
+ # ------------------------------------------------------------------
+ # Notifications multi-departements (transcript : une demande B2B
+ # « notifie directement chaque departement » - magasin, transport,
+ # comptabilite - et le customer service doit la traiter).
+ # ------------------------------------------------------------------
+    @staticmethod
+    def _notifier_departements(
+        db: Session, d: DemandeRetrait, *, client: Client, article: Article,
+    ) -> int:
+        """Cree les notifications in-app par departement concerne.
+
+        - magasin (CHEF_MAGASIN, MAGASINIER) : toujours - la commande est
+          bloquee, visible mais non executable en attendant le CS.
+        - transport (CHEF_PARC, DISPATCHER) : seulement si des matricules
+          sont declares ou si le client veut les camions de la societe.
+        - comptabilite (CHEF_COMPTABLE, COMPTABLE) : transaction en cours.
+        - customer service (RESPONSABLE_COMMERCIAL) : seulement pour les
+          demandes arrivees par le portail B2B (canal != customer_service),
+          qui attendent un traitement CS.
+
+        Best-effort : la demande est deja commitee, un echec de
+        notification ne doit pas remonter en erreur metier.
+        """
+        import logging
+        from sqlalchemy import text
+        from app.models.notifications import Notification
+
+        company_id = getattr(d, "company_id", None) or getattr(client, "company_id", None)
+        if not company_id:
+            return 0
+
+        vehicules = _json_loads(d.vehicules, []) or []
+        nb_vehicules = len(vehicules) if isinstance(vehicules, list) else 0
+
+        cibles: List[tuple] = [
+            ("magasin", "Commande de retrait bloquee",
+             "En attente de validation customer service - visible, non executable.",
+             ("CHEF_MAGASIN", "MAGASINIER")),
+            ("comptabilite", "Transaction magasin en cours",
+             "Retrait client a traiter - verifier la situation comptable.",
+             ("CHEF_COMPTABLE", "COMPTABLE")),
+        ]
+        if d.use_camions_societe or nb_vehicules:
+            cibles.append((
+                "transport", "Vehicules a apprêter pour un retrait",
+                "Matricules declares - preparer le chargement.",
+                ("CHEF_PARC", "DISPATCHER")))
+        if (d.canal or "customer_service") != "customer_service":
+            cibles.append((
+                "customer_service", "Demande B2B a traiter",
+                "Proforma client recue via le portail - verifier la solvabilite puis valider.",
+                ("RESPONSABLE_COMMERCIAL",)))
+
+        client_nom = getattr(client, "name", None) or getattr(client, "nom", None) or f"client {client.id}"
+        article_nom = getattr(article, "designation", None) or getattr(article, "code", None) or f"article {article.id}"
+        corps_base = (
+            f"{d.reference} - {client_nom} : {float(d.quantite):g} {d.unite or ''} "
+            f"de {article_nom}"
+            + (f", {nb_vehicules} vehicule(s)" if nb_vehicules else "")
+            + ".")
+
+        nb_notifs = 0
+        now = datetime.utcnow()
+        try:
+            for departement, titre, consigne, roles in cibles:
+                user_ids: List[int] = []
+                for role in roles:
+                    rows = db.execute(text(
+                        "SELECT DISTINCT u.id FROM users u "
+                        "JOIN user_roles ur ON ur.user_id = u.id "
+                        "JOIN roles r ON r.id = ur.role_id "
+                        "WHERE u.company_id = :cid AND u.is_active = 1 "
+                        "AND r.name = :role"),
+                        {"cid": company_id, "role": role}).fetchall()
+                    user_ids.extend(r[0] for r in rows)
+                for uid in set(user_ids):
+                    db.add(Notification(
+                        numero_notification=f"DR-{d.id}-{uid}-{departement}",
+                        destinataire_id=uid,
+                        type_canal="in_app",
+                        categorie="customer_service",
+                        titre=f"{titre} - {d.reference}"[:200],
+                        corps=f"{corps_base} {consigne}"[:2000],
+                        donnees={
+                            "demande_id": d.id, "reference": d.reference,
+                            "departement": departement, "canal": d.canal,
+                            "statut": d.statut,
+                        },
+                        priorite="haute",
+                        statut="envoye",
+                        date_envoi=now,
+                        company_id=company_id,
+                    ))
+                    nb_notifs += 1
+            db.commit()
+        except Exception:
+            db.rollback()
+            logging.getLogger(__name__).warning(
+                "Notification departements impossible pour %s", d.reference,
+                exc_info=True)
+            return 0
+        return nb_notifs
 
  # ------------------------------------------------------------------
  # Consultation (tableau magasin : code article / client / matricules /
