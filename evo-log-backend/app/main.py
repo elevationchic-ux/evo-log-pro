@@ -430,6 +430,8 @@ safe_include_router(incidents.router, prefix="/api/v1/incidents", tags=["Inciden
 safe_include_router(public_api.router, prefix="/api/v1/public", tags=["Public API"])
 safe_include_router(rh.router, prefix="/api/v1/rh", tags=["Ressources Humaines"])
 safe_include_router(acconage.router, prefix="/api/v1/acconage", tags=["Accostage"])
+from app.routers.v1 import bl_marchandise
+safe_include_router(bl_marchandise.router, prefix="/api/v1/acconage", tags=["B/L par marchandise"])
 safe_include_router(transit.router, prefix="/api/v1/transit", tags=["Transit"])
 safe_include_router(maintenance.router, prefix="/api/v1/maintenance", tags=["Maintenance"])
 safe_include_router(qhse.router, prefix="/api/v1/qhse", tags=["QHSE"])

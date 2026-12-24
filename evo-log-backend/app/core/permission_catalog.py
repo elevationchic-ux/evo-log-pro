@@ -133,7 +133,7 @@ DOMAINS: Dict[str, Dict] = {
  # (navires, arrimage, moyens, reservations, connaissements, frais
  # portuaires, dockers) les plaquer sur « escale » aurait ete du
  # bricolage et un wildcard acconage.*.* sans nuance.
-            "acconage": {"label": "Acconage", "sub_modules": {"escale": ACTIONS, "manifeste": ["read", "create", "modify"], "stevedoring": ACTIONS, "navire": ["read", "create", "modify"], "stowage": ["read", "create", "modify", "approve"], "moyen": ["read", "create", "modify"], "reservation": ["create", "modify"], "conteneur": ["create", "modify"], "connaissement": ["create", "modify"], "packing_list": ["create"], "frais": ["read", "create", "modify"], "nettoyage": ["create", "modify"], "dockers": ["read", "create", "modify", "delete", "approve"]}},
+            "acconage": {"label": "Acconage", "sub_modules": {"escale": ACTIONS, "manifeste": ["read", "create", "modify"], "stevedoring": ACTIONS, "navire": ["read", "create", "modify"], "stowage": ["read", "create", "modify", "approve"], "moyen": ["read", "create", "modify"], "reservation": ["create", "modify"], "conteneur": ["create", "modify"], "connaissement": ["read", "create", "modify", "delete"], "packing_list": ["read", "create"], "frais": ["read", "create", "modify"], "nettoyage": ["create", "modify"], "dockers": ["read", "create", "modify", "delete", "approve"]}},
             "transit": {"label": "Transit & Douane", "sub_modules": {"dossier": ACTIONS, "declaration": ACTIONS, "tarification": ["read", "modify", "approve"],
  # transit-douane approfondi (routeur transit_deep). Sous-modules
  # alignes sur les objets reels du circuit (regime, valeur, droits,
@@ -588,6 +588,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Customer service : le CS cause avec le client, verifie la solvabilite
  # et valide les retraits avant execution magasin (acces complet).
         "service_client.*.*",
+ # Le customer service declare aussi les B/L par marchandise et le
+ # navire du client (besoin metier : CS = moteur de la relation client).
+        "acconage.connaissement.*", "acconage.navire.read", "acconage.navire.create", "acconage.navire.modify",
     ]),
     ("CHEF_PARC", 2, "Chef de parc : gestion complete de la flotte et du fret", [
         "parc.*.*",
@@ -658,7 +661,11 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "acconage.moyen.read", "acconage.reservation.create", "acconage.reservation.modify",
         "acconage.conteneur.create", "acconage.conteneur.modify",
         "acconage.manifeste.read", "acconage.manifeste.create", "acconage.manifeste.modify",
-        "acconage.packing_list.create",
+ # L'operateur lit les B/L par marchandise (l'acconage les consomme) mais
+ # ne les emet JAMAIS : le connaissement est un titre juridique, sa
+ # declaration releve du customer service / du chef d'exploitation.
+        "acconage.connaissement.read",
+        "acconage.packing_list.read", "acconage.packing_list.create",
         "acconage.frais.read", "acconage.frais.create",
         "acconage.nettoyage.create", "acconage.nettoyage.modify",
         "acconage.dockers.read", "acconage.dockers.create", "acconage.dockers.modify",

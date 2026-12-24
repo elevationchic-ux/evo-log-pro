@@ -19,6 +19,7 @@ def upgrade():
         return
     op.create_table(
         "demandes_retrait",
+        sa.UniqueConstraint("company_id", "reference", name="uix_demande_retrait_ref"),
         sa.Column("id", sa.Integer, primary_key=True),
         sa.Column("company_id", sa.Integer, sa.ForeignKey("companies.id"), nullable=True),
         sa.Column("reference", sa.String(50), nullable=False),
@@ -55,8 +56,6 @@ def upgrade():
     op.create_index("ix_demandes_retrait_reference", "demandes_retrait", ["reference"])
     op.create_index("ix_demandes_retrait_client_id", "demandes_retrait", ["client_id"])
     op.create_index("ix_demandes_retrait_statut", "demandes_retrait", ["statut"])
-    op.create_unique_constraint(
-        "uix_demande_retrait_ref", "demandes_retrait", ["company_id", "reference"])
 
 
 def downgrade():

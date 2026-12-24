@@ -18,6 +18,7 @@ class NavireBase(BaseModel):
     annee_construction: Optional[int] = None
     proprietaire: Optional[str] = None
     armateur: Optional[str] = None
+    client_id: Optional[int] = None
 
 
 class NavireCreate(NavireBase):

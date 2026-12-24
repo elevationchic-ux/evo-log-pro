@@ -30,6 +30,9 @@ class Navire(Base):
     annee_construction = Column(Integer)
     proprietaire = Column(String(100))
     armateur = Column(String(100))
+ # Client donneur d'ordre du navire (navire rattache a un client,
+ # utilise par le customer service et le departement acconage).
+    client_id = Column(Integer, ForeignKey('clients.id'), nullable=True, index=True)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -42,6 +45,7 @@ class Navire(Base):
  # Relationships
     escales = relationship("Escale", back_populates="navire")
     conteneurs = relationship("Conteneur", back_populates="navire")
+    client = relationship("Client", foreign_keys=[client_id])
 
 
 class EscaleStatus(str, enum.Enum):
@@ -268,6 +272,50 @@ class Connaissement(Base):
  # Relationships
     conteneur = relationship("Conteneur", back_populates="connaissements")
     escale = relationship("Escale")
+
+
+class BLMarchandise(Base):
+    """Bill of Lading par marchandise (besoin metier customer service).
+
+    Un meme navire peut porter PLUSIEURS B/L, chacun identifie par son
+    propre numero et decrivant une marchandise distincte (ex : riz 25 kg
+    sous un numero, riz 50 kg sous un autre). Le customer service
+    declare les B/L ; le departement acconage les consomme pour savoir
+    combien de connaissements arrivent et pour quelle marchandise.
+    """
+    __tablename__ = "bl_marchandises"
+    __table_args__ = (
+        UniqueConstraint('company_id', 'numero_bl', name='uix_blmarch_company_numero'),
+    )
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+
+    id = Column(Integer, primary_key=True, index=True)
+    numero_bl = Column(String(50), nullable=False, index=True)
+    navire_id = Column(Integer, ForeignKey('navires.id'), nullable=False, index=True)
+    escale_id = Column(Integer, ForeignKey('escales.id'), nullable=True)
+    client_id = Column(Integer, ForeignKey('clients.id'), nullable=True)
+
+ # Marchandise transportee par ce B/L (code article = cle inter-departements)
+    article_id = Column(Integer, ForeignKey('articles.id'), nullable=True)
+    designation_marchandise = Column(String(200))
+    quantite = Column(Numeric(15, 3))
+    unite = Column(String(20), default="sacs")
+    conditionnement = Column(String(80))
+    poids_total_kg = Column(Numeric(15, 3))
+    volume_m3 = Column(Numeric(15, 3))
+    nombre_colis = Column(Integer)
+
+    statut = Column(String(20), default="declare")  # declare / arrive / livre / annule
+    date_emission = Column(Date)
+    notes = Column(Text)
+    cree_par = Column(Integer, ForeignKey('users.id'))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    navire = relationship("Navire", foreign_keys=[navire_id])
+    escale = relationship("Escale", foreign_keys=[escale_id])
+    client = relationship("Client", foreign_keys=[client_id])
+    article = relationship("Article", foreign_keys=[article_id])
 
 
 class PackingList(Base):

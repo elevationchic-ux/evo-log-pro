@@ -1432,6 +1432,22 @@ export const customerServiceAPI = {
     apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/signatures`, { role, nom_signataire }),
 };
 
+
+// ─── B/L par marchandise (acconage) ──────────────────────────
+export const blMarchandiseAPI = {
+  lister: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/acconage/bl-marchandises', { params }),
+  detail: (id: number) =>
+    apiClient.get(`/api/v1/acconage/bl-marchandises/${id}`),
+  creer: (data: Record<string, unknown>) =>
+    apiClient.post('/api/v1/acconage/bl-marchandises', data),
+  modifier: (id: number, data: Record<string, unknown>) =>
+    apiClient.put(`/api/v1/acconage/bl-marchandises/${id}`, data),
+  supprimer: (id: number) =>
+    apiClient.delete(`/api/v1/acconage/bl-marchandises/${id}`),
+};
+
 export default apiClient;
+
 
 
