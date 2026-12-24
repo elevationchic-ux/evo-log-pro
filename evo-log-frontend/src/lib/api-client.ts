@@ -518,6 +518,8 @@ export const magasinAPI = {
     apiClient.get('/api/magasin/kpis'),
   getEntrepotsOccupation: () =>
     apiClient.get('/api/magasin/entrepots/occupation'),
+  getEntrepots: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/magasin/entrepots', { params }),
   getClients: (params?: Record<string, unknown>) =>
     apiClient.get('/api/magasin/clients', { params }),
  // Bons de réception fournisseur (la route /magasin-avance/
@@ -990,6 +992,12 @@ export const b2bPortalAPI = {
   createBooking: (data: unknown) => apiClient.post('/api/v1/b2b-portal/booking', data),
   trackCargo: (query: string) => apiClient.get(`/api/v1/b2b-portal/tracking/${encodeURIComponent(query)}`),
   processPayment: (data: unknown) => apiClient.post('/api/v1/b2b-portal/payments/checkout', data),
+  getDemandesRetrait: (clientId: number, statut?: string) =>
+    apiClient.get('/api/v1/b2b-portal/demandes-retrait', { params: { client_id: clientId, ...(statut ? { statut } : {}) } }),
+  createDemandeRetrait: (data: unknown) => apiClient.post('/api/v1/b2b-portal/demandes-retrait', data),
+  getDemandesTransport: (clientId: number, statut?: string) =>
+    apiClient.get('/api/v1/b2b-portal/demandes-transport', { params: { client_id: clientId, ...(statut ? { statut } : {}) } }),
+  createDemandeTransport: (data: unknown) => apiClient.post('/api/v1/b2b-portal/demandes-transport', data),
 };
 
 

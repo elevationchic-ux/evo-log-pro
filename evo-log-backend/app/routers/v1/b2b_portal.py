@@ -11,7 +11,10 @@ Aucun jeu de donnees de demonstration : le service
 appele ici. Quand une information n'existe pas en base, elle est absente de la
 reponse (ou la reponse est 400/404) : jamais remplacee par une valeur devinee.
 """
+from typing import List, Optional
+
 from fastapi import APIRouter, Depends, Query, Body, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from datetime import datetime, date as date_type, time as time_type
@@ -28,6 +31,7 @@ from app.models.transport import Mission, MissionStatus
 from app.models.transit_avance import DossierTransitAvance
 from app.models.conteneur_cycle import ConteneurCycle
 from app.models.gap_bridge import Tarif
+from app.models.magasin import Article
 from app.models.new_k_modules import CotationDevis
 from app.models.notifications import PreferenceNotification
 
@@ -75,6 +79,34 @@ def _client_ou_erreur(db: Session, client_id) -> Client:
                 ],
             },)
     return client
+
+
+def _resoudre_article_id(db: Session, article_id, code_article) -> Optional[int]:
+    """Le client saisit son code article (ex. RIZ-25KG) ou un id interne.
+
+    Le code est resolu en correspondance exacte insensible a la casse ;
+    ambigu -> 400 plutot que de prendre le premier au hasard.
+    """
+    if article_id:
+        return int(article_id)
+    code = (code_article or "").strip()
+    if not code:
+        return None
+    matches = (
+        db.query(Article)
+        .filter(func.lower(Article.code) == code.lower())
+        .limit(2)
+        .all()
+    )
+    if not matches:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Code article « {code} » introuvable dans le catalogue.")
+    if len(matches) > 1:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Code article « {code} » ambigu : plusieurs articles correspondent.")
+    return matches[0].id
 
 
 def _float(v):
@@ -725,3 +757,124 @@ def update_notification_preferences(
             for ligne, _, _ in enregistrees
         ],
     }
+
+
+# ============ DEMANDES DE RETRAIT (customer service) ============
+# Le client declare lui-meme son retrait via le portail : la demande
+# arrive « bloquee » (proforma) et notifie les departements ; le
+# customer service verifie la solvabilite avant de debloquer.
+
+class RetraitB2BCreate(BaseModel):
+    client_id: int
+    article_id: Optional[int] = None
+    code_article: Optional[str] = None
+    quantite: float = Field(gt=0)
+    unite: str = "sacs"
+    conditionnement: Optional[str] = None
+    entrepot_id: Optional[int] = None
+    navire_id: Optional[int] = None
+    escale_id: Optional[int] = None
+    use_camions_societe: bool = False
+    vehicules: List[dict] = []
+    notes: Optional[str] = None
+
+
+@router.post("/demandes-retrait", status_code=201,
+             summary="Declarer une demande de retrait (bloquee jusqu'a validation CS)")
+def create_demande_retrait(
+    payload: RetraitB2BCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),):
+    from app.models.customer_service import CANAL_PORTAIL_B2B
+    from app.services.customer_service_service import (
+        CustomerServiceService, CustomerServiceError)
+    client = _client_ou_erreur(db, payload.client_id)
+    article_id = _resoudre_article_id(db, payload.article_id, payload.code_article)
+    if not article_id:
+        raise HTTPException(status_code=400,
+                            detail="article_id ou code_article est requis.")
+    try:
+        d = CustomerServiceService.creer_demande(
+            db, client_id=client.id, article_id=article_id,
+            quantite=payload.quantite, unite=payload.unite,
+            conditionnement=payload.conditionnement,
+            entrepot_id=payload.entrepot_id, navire_id=payload.navire_id,
+            escale_id=payload.escale_id,
+            use_camions_societe=payload.use_camions_societe,
+            vehicules=payload.vehicules, canal=CANAL_PORTAIL_B2B,
+            notes=payload.notes, user=current_user)
+    except CustomerServiceError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    data = CustomerServiceService.detail(db, d.id)
+    return {"success": True, "data": data}
+
+
+@router.get("/demandes-retrait",
+            summary="Lister les demandes de retrait du client")
+def list_demandes_retrait(
+    client_id: int = Query(...),
+    statut: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),):
+    from app.services.customer_service_service import CustomerServiceService
+    client = _client_ou_erreur(db, client_id)
+    rows = CustomerServiceService.lister(db, client_id=client.id, statut=statut)
+    return {"success": True, "data": rows, "total": len(rows)}
+
+
+# ============ DEMANDES DE TRANSPORT (customer service) ============
+
+class TransportB2BCreate(BaseModel):
+    client_id: int
+    code_article: Optional[str] = None
+    nb_camions: Optional[int] = None
+    type_camion: Optional[str] = None
+    origine: Optional[str] = None
+    destination: Optional[str] = None
+    point_dechargement: Optional[str] = None
+    date_debut: Optional[date_type] = None
+    date_fin: Optional[date_type] = None
+    article_id: Optional[int] = None
+    quantite: Optional[float] = None
+    unite: str = "sacs"
+    tonnage: Optional[float] = None
+    notes: Optional[str] = None
+
+
+@router.post("/demandes-transport", status_code=201,
+             summary="Declarer un besoin de transport (soumise, tarifee par le CS)")
+def create_demande_transport(
+    payload: TransportB2BCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),):
+    from app.models.customer_service import CANAL_PORTAIL_B2B
+    from app.services.customer_service_service import (
+        DemandeTransportService, DemandeTransportError)
+    client = _client_ou_erreur(db, payload.client_id)
+    article_id = _resoudre_article_id(db, payload.article_id, payload.code_article)
+    try:
+        d = DemandeTransportService.creer_demande(
+            db, client_id=client.id, nb_camions=payload.nb_camions,
+            type_camion=payload.type_camion, origine=payload.origine,
+            destination=payload.destination,
+            point_dechargement=payload.point_dechargement,
+            date_debut=payload.date_debut, date_fin=payload.date_fin,
+            article_id=article_id, quantite=payload.quantite,
+            unite=payload.unite, tonnage=payload.tonnage,
+            canal=CANAL_PORTAIL_B2B, notes=payload.notes, user=current_user)
+    except DemandeTransportError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"success": True, "data": DemandeTransportService.detail(db, d.id)}
+
+
+@router.get("/demandes-transport",
+            summary="Lister les demandes de transport du client")
+def list_demandes_transport(
+    client_id: int = Query(...),
+    statut: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),):
+    from app.services.customer_service_service import DemandeTransportService
+    client = _client_ou_erreur(db, client_id)
+    rows = DemandeTransportService.lister(db, client_id=client.id, statut=statut)
+    return {"success": True, "data": rows, "total": len(rows)}
