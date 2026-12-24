@@ -2931,6 +2931,7 @@ const ADVANCED_SUBMODULES: AdvancedSubModuleEntry[] = [
   { family: 'client-b2b', label: 'Portail Client Self-service', path: '/client-portal', icon: Users, badge: 'Avancé', description: 'Portail client complet : commandes, factures, litiges, suivi', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'CLIENT'] },
   { family: 'client-b2b', label: 'Suivi Dossiers (B2B)', path: '/portail-b2b/suivi-dossiers', icon: FileCheck, badge: 'B2B', description: 'Suivi des dossiers du portail B2B', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'CLIENT'] },
   { family: 'client-b2b', label: 'Demandes de retrait (CS)', path: '/customer-service/retraits', icon: FileCheck, badge: 'CS', description: 'Customer service : demandes de retrait bloquées jusqu\'à validation solvabilité, exécution magasin et bon de livraison multi-signataires', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'RESPONSABLE_COMMERCIAL', 'MAGASINIER', 'CHEF_MAGASIN'] },
+  { family: 'client-b2b', label: 'Demandes de transport (CS)', path: '/customer-service/transport', icon: Truck, badge: 'CS', description: 'Customer service : besoins transport clients, tarification forfait après concertation', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'RESPONSABLE_COMMERCIAL', 'CHEF_PARC', 'DISPATCHER'] },
 
  // 📊 Rapports & BI
   { family: 'reports-bi', label: 'Rapports Métier', path: '/reports', icon: BarChart3, badge: 'Avancé', description: 'Bibliotheque de rapports metier et modeles enregistres', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'MANAGER'] },

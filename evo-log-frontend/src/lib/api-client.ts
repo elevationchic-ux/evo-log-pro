@@ -1447,7 +1447,23 @@ export const blMarchandiseAPI = {
     apiClient.delete(`/api/v1/acconage/bl-marchandises/${id}`),
 };
 
+
+// Demandes de transport client (customer service : besoin + tarification CS)
+export const demandeTransportAPI = {
+  lister: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/customer-service/demandes-transport', { params }),
+  detail: (id: number) =>
+    apiClient.get(`/api/v1/customer-service/demandes-transport/${id}`),
+  creer: (data: Record<string, unknown>) =>
+    apiClient.post('/api/v1/customer-service/demandes-transport', data),
+  tarifer: (id: number, data: Record<string, unknown>) =>
+    apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/tarifer`, data),
+  confirmer: (id: number) =>
+    apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/confirmer`),
+  refuser: (id: number, motif: string) =>
+    apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/refuser`, { motif }),
+  annuler: (id: number, motif?: string) =>
+    apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/annuler`, { motif }),
+};
+
 export default apiClient;
-
-
-

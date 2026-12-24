@@ -17,6 +17,7 @@ from app.core.security import get_current_user
 from app.models.user import User
 from app.services.customer_service_service import (
     CustomerServiceService, CustomerServiceError,
+    DemandeTransportService, DemandeTransportError,
 )
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
@@ -59,7 +60,7 @@ class SignaturePayload(BaseModel):
 def _wrap(fn, *args, **kwargs):
     try:
         return {"success": True, "data": fn(*args, **kwargs)}
-    except CustomerServiceError as e:
+    except (CustomerServiceError, DemandeTransportError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -180,3 +181,123 @@ def signer_bon(
     return _wrap(CustomerServiceService.signer, db, demande_id,
                  role=payload.role, nom_signataire=payload.nom_signataire,
                  user=current_user)
+
+
+# ---------------------------------------------------------------------------
+# Demandes de transport (besoin client : camions, destination, periode ;
+# le customer service cause puis tarife - jamais de prix invente).
+# ---------------------------------------------------------------------------
+
+class DemandeTransportCreate(BaseModel):
+    client_id: int
+    nb_camions: Optional[int] = None
+    type_camion: Optional[str] = None
+    origine: Optional[str] = None
+    destination: Optional[str] = None
+    point_dechargement: Optional[str] = None
+    date_debut: Optional[date] = None
+    date_fin: Optional[date] = None
+    article_id: Optional[int] = None
+    quantite: Optional[float] = None
+    unite: str = "sacs"
+    tonnage: Optional[float] = None
+    canal: str = "customer_service"
+    notes: Optional[str] = None
+
+
+class TarificationPayload(BaseModel):
+    prix_forfait: float = Field(ge=0)
+    mode_tarif: str = "forfait"
+    motif: Optional[str] = None
+
+
+@router.post("/demandes-transport", status_code=201)
+def creer_demande_transport(
+    payload: DemandeTransportCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.transport.create")),
+):
+    """Declare un besoin de transport client (proforma, sans prix)."""
+    return _wrap(DemandeTransportService.creer_demande, db,
+                 client_id=payload.client_id, nb_camions=payload.nb_camions,
+                 type_camion=payload.type_camion, origine=payload.origine,
+                 destination=payload.destination,
+                 point_dechargement=payload.point_dechargement,
+                 date_debut=payload.date_debut, date_fin=payload.date_fin,
+                 article_id=payload.article_id, quantite=payload.quantite,
+                 unite=payload.unite, tonnage=payload.tonnage,
+                 canal=payload.canal, notes=payload.notes, user=current_user)
+
+
+@router.get("/demandes-transport")
+def lister_demandes_transport(
+    client_id: Optional[int] = Query(None),
+    statut: Optional[str] = Query(None),
+    canal: Optional[str] = Query(None),
+    date_debut: Optional[date] = Query(None),
+    date_fin: Optional[date] = Query(None),
+    db: Session = Depends(get_db),
+    _perm: User = Depends(require_perm("service_client.transport.read")),
+):
+    rows = DemandeTransportService.lister(
+        db, client_id=client_id, statut=statut, canal=canal,
+        date_debut=date_debut, date_fin=date_fin)
+    return {"success": True, "data": rows, "total": len(rows)}
+
+
+@router.get("/demandes-transport/{demande_id}")
+def detail_demande_transport(
+    demande_id: int,
+    db: Session = Depends(get_db),
+    _perm: User = Depends(require_perm("service_client.transport.read")),
+):
+    data = DemandeTransportService.detail(db, demande_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Demande de transport introuvable")
+    return {"success": True, "data": data}
+
+
+@router.post("/demandes-transport/{demande_id}/tarifer")
+def tarifer_demande_transport(
+    demande_id: int,
+    payload: TarificationPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.transport.approve")),
+):
+    """Le customer service fixe le tarif (forfait) apres concertation."""
+    return _wrap(DemandeTransportService.tarifer, db, demande_id,
+                 user=current_user, prix_forfait=payload.prix_forfait,
+                 mode_tarif=payload.mode_tarif, motif=payload.motif)
+
+
+@router.post("/demandes-transport/{demande_id}/confirmer")
+def confirmer_demande_transport(
+    demande_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.transport.approve")),
+):
+    """Confirme la demande tariffée (accord client / planification)."""
+    return _wrap(DemandeTransportService.confirmer, db, demande_id, user=current_user)
+
+
+@router.post("/demandes-transport/{demande_id}/refuser")
+def refuser_demande_transport(
+    demande_id: int,
+    payload: RejetPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.transport.approve")),
+):
+    """Refuse la demande - motif obligatoire."""
+    return _wrap(DemandeTransportService.refuser, db, demande_id,
+                 user=current_user, motif=payload.motif)
+
+
+@router.post("/demandes-transport/{demande_id}/annuler")
+def annuler_demande_transport(
+    demande_id: int,
+    payload: ValidationPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.transport.modify")),
+):
+    return _wrap(DemandeTransportService.annuler, db, demande_id,
+                 user=current_user, motif=payload.motif)

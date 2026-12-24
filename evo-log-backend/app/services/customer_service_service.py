@@ -19,9 +19,11 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.models.customer_service import (
-    DemandeRetrait,
+    DemandeRetrait, DemandeTransport,
     RETRAIT_BLOQUEE, RETRAIT_VALIDEE, RETRAIT_EXECUTEE,
     RETRAIT_REJETEE, RETRAIT_ANNULEE, SIGNATURES_BON_DE_LIVRAISON,
+    TRANSPORT_SOUMISE, TRANSPORT_TARIFEE, TRANSPORT_CONFIRMEE,
+    TRANSPORT_ANNULEE, TRANSPORT_REFUSEE,
 )
 from app.models.tiers import Client
 from app.models.magasin import Article, Entrepot
@@ -47,6 +49,22 @@ def _json_loads(raw: Optional[str], defaut: Any) -> Any:
 
 def _json_dumps(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, default=str)
+
+
+def _ids_users_par_roles(db: Session, company_id: int, roles) -> List[int]:
+    """Ids des utilisateurs actifs du tenant portant l'un des roles donnes."""
+    from sqlalchemy import text
+    user_ids: List[int] = []
+    for role in roles:
+        rows = db.execute(text(
+            "SELECT DISTINCT u.id FROM users u "
+            "JOIN user_roles ur ON ur.user_id = u.id "
+            "JOIN roles r ON r.id = ur.role_id "
+            "WHERE u.company_id = :cid AND u.is_active = 1 "
+            "AND r.name = :role"),
+            {"cid": company_id, "role": role}).fetchall()
+        user_ids.extend(r[0] for r in rows)
+    return user_ids
 
 
 class CustomerServiceError(Exception):
@@ -214,7 +232,6 @@ class CustomerServiceService:
         notification ne doit pas remonter en erreur metier.
         """
         import logging
-        from sqlalchemy import text
         from app.models.notifications import Notification
 
         company_id = getattr(d, "company_id", None) or getattr(client, "company_id", None)
@@ -255,17 +272,7 @@ class CustomerServiceService:
         now = datetime.utcnow()
         try:
             for departement, titre, consigne, roles in cibles:
-                user_ids: List[int] = []
-                for role in roles:
-                    rows = db.execute(text(
-                        "SELECT DISTINCT u.id FROM users u "
-                        "JOIN user_roles ur ON ur.user_id = u.id "
-                        "JOIN roles r ON r.id = ur.role_id "
-                        "WHERE u.company_id = :cid AND u.is_active = 1 "
-                        "AND r.name = :role"),
-                        {"cid": company_id, "role": role}).fetchall()
-                    user_ids.extend(r[0] for r in rows)
-                for uid in set(user_ids):
+                for uid in set(_ids_users_par_roles(db, company_id, roles)):
                     db.add(Notification(
                         numero_notification=f"DR-{d.id}-{uid}-{departement}",
                         destinataire_id=uid,
@@ -531,3 +538,280 @@ class CustomerServiceService:
         db.commit()
         db.refresh(d)
         return CustomerServiceService._to_dict(d)
+
+
+class DemandeTransportError(Exception):
+    """Erreur metier demande de transport (renvoyee en 400 par le routeur)."""
+
+
+class DemandeTransportService:
+    """Demandes de transport client (besoin : nb camions, destination,
+    periode). Le customer service cause avec le client puis tarife ;
+    le systeme n'invente jamais de prix."""
+
+    @staticmethod
+    def creer_demande(
+        db: Session,
+        *,
+        client_id: int,
+        nb_camions: Optional[int] = None,
+        type_camion: Optional[str] = None,
+        origine: Optional[str] = None,
+        destination: Optional[str] = None,
+        point_dechargement: Optional[str] = None,
+        date_debut: Optional[date] = None,
+        date_fin: Optional[date] = None,
+        article_id: Optional[int] = None,
+        quantite: Optional[float] = None,
+        unite: str = "sacs",
+        tonnage: Optional[float] = None,
+        canal: str = "customer_service",
+        notes: Optional[str] = None,
+        user: Optional[User] = None,
+    ) -> DemandeTransport:
+        """Cree une demande de transport, toujours ``soumise`` et SANS prix."""
+        if not client_id:
+            raise DemandeTransportError("client_id est requis.")
+        client = db.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            raise DemandeTransportError(f"Client {client_id} introuvable.")
+        if article_id:
+            if not db.query(Article).filter(Article.id == article_id).first():
+                raise DemandeTransportError(f"Article {article_id} introuvable.")
+        if nb_camions is not None and nb_camions <= 0:
+            raise DemandeTransportError("Le nombre de camions doit etre positif.")
+        if not any([nb_camions, origine, destination, article_id, tonnage]):
+            raise DemandeTransportError(
+                "Decrivez le besoin : camions, origine/destination, marchandise ou tonnage.")
+
+        d = DemandeTransport(
+            reference=_ref("TR"),
+            client_id=client_id,
+            article_id=article_id,
+            quantite=float(quantite) if quantite is not None else None,
+            unite=(unite or "sacs")[:20],
+            tonnage=float(tonnage) if tonnage is not None else None,
+            nb_camions=nb_camions,
+            type_camion=(type_camion or "")[:50] or None,
+            origine=(origine or "")[:200] or None,
+            destination=(destination or "")[:200] or None,
+            point_dechargement=(point_dechargement or "")[:200] or None,
+            date_debut=date_debut,
+            date_fin=date_fin,
+            canal=canal or "customer_service",
+            statut=TRANSPORT_SOUMISE,
+            demande_par=getattr(user, "id", None),
+            notes=notes,
+        )
+        db.add(d)
+        db.commit()
+        db.refresh(d)
+        DemandeTransportService._notifier(db, d, client)
+        return d
+
+    @staticmethod
+    def _notifier(db: Session, d: DemandeTransport, client: Client) -> int:
+        """Notifie le departement transport (planifier) et le CS pour les
+        demandes B2B. Best-effort : la demande est deja commitee."""
+        import logging
+        from app.models.notifications import Notification
+
+        company_id = getattr(d, "company_id", None) or getattr(client, "company_id", None)
+        if not company_id:
+            return 0
+        client_nom = getattr(client, "name", None) or f"client {client.id}"
+        corps = (f"{d.reference} - {client_nom} : "
+                 f"{d.nb_camions or '?'} camion(s)"
+                 + (f" {d.type_camion}" if d.type_camion else "")
+                 + (f" {d.origine} -> {d.destination}" if d.origine or d.destination else "")
+                 + ".")
+        cibles = [("transport", "Besoin de transport a planifier",
+                   "Demande soumise - causser le forfait avec le client.",
+                   ("CHEF_PARC", "DISPATCHER"))]
+        if (d.canal or "customer_service") != "customer_service":
+            cibles.append(("customer_service", "Demande de transport B2B a traiter",
+                           "Proforma client - tarifer puis confirmer.",
+                           ("RESPONSABLE_COMMERCIAL",)))
+        nb = 0
+        now = datetime.utcnow()
+        try:
+            for departement, titre, consigne, roles in cibles:
+                for uid in set(_ids_users_par_roles(db, company_id, roles)):
+                    db.add(Notification(
+                        numero_notification=f"DT-{d.id}-{uid}-{departement}",
+                        destinataire_id=uid,
+                        type_canal="in_app",
+                        categorie="customer_service",
+                        titre=f"{titre} - {d.reference}"[:200],
+                        corps=f"{corps} {consigne}"[:2000],
+                        donnees={"demande_transport_id": d.id,
+                                 "reference": d.reference,
+                                 "departement": departement, "canal": d.canal},
+                        priorite="haute", statut="envoye",
+                        date_envoi=now, company_id=company_id))
+                    nb += 1
+            db.commit()
+        except Exception:
+            db.rollback()
+            logging.getLogger(__name__).warning(
+                "Notification transport impossible pour %s", d.reference,
+                exc_info=True)
+            return 0
+        return nb
+
+ # ------------------------------------------------------------------
+ # Cycle de vie
+ # ------------------------------------------------------------------
+    @staticmethod
+    def _get(db: Session, demande_id: int) -> DemandeTransport:
+        d = db.query(DemandeTransport).filter(DemandeTransport.id == demande_id).first()
+        if not d:
+            raise DemandeTransportError(f"Demande de transport {demande_id} introuvable.")
+        return d
+
+    @staticmethod
+    def tarifer(
+        db: Session, demande_id: int, *, user: User,
+        prix_forfait: float, mode_tarif: str = "forfait",
+        motif: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Le CS fixe le prix (forfait) apres avoir cause avec le client.
+        Aucun tarif n'est produit automatiquement."""
+        if prix_forfait is None or float(prix_forfait) < 0:
+            raise DemandeTransportError("Le prix forfait doit etre positif ou nul.")
+        if mode_tarif not in ("forfait", "au_km", "a_justifier"):
+            raise DemandeTransportError(f"Mode de tarif invalide : {mode_tarif}")
+        d = DemandeTransportService._get(db, demande_id)
+        if d.statut != TRANSPORT_SOUMISE:
+            raise DemandeTransportError(
+                f"Seule une demande 'soumise' peut etre tariffée (actuel : {d.statut}).")
+        d.prix_forfait = float(prix_forfait)
+        d.mode_tarif = mode_tarif
+        d.tarif_motif = motif
+        d.tarif_par = getattr(user, "id", None)
+        d.date_tarification = datetime.utcnow()
+        d.statut = TRANSPORT_TARIFEE
+        db.commit()
+        db.refresh(d)
+        return DemandeTransportService._to_dict(d)
+
+    @staticmethod
+    def confirmer(db: Session, demande_id: int, *, user: User) -> Dict[str, Any]:
+        """Confirme la demande tariffée (accord client / planification)."""
+        d = DemandeTransportService._get(db, demande_id)
+        if d.statut != TRANSPORT_TARIFEE:
+            raise DemandeTransportError(
+                f"Seule une demande 'tarifee' peut etre confirmee (actuel : {d.statut}).")
+        if d.prix_forfait is None:
+            raise DemandeTransportError("Impossible de confirmer sans tarif.")
+        d.statut = TRANSPORT_CONFIRMEE
+        d.confirme_par = getattr(user, "id", None)
+        d.date_confirmation = datetime.utcnow()
+        db.commit()
+        db.refresh(d)
+        return DemandeTransportService._to_dict(d)
+
+    @staticmethod
+    def refuser(
+        db: Session, demande_id: int, *, user: User, motif: str,
+    ) -> Dict[str, Any]:
+        """Refuse la demande - motif obligatoire (traçabilité)."""
+        if not motif or not motif.strip():
+            raise DemandeTransportError("Le motif de refus est obligatoire.")
+        d = DemandeTransportService._get(db, demande_id)
+        if d.statut in (TRANSPORT_ANNULEE, TRANSPORT_REFUSEE):
+            raise DemandeTransportError("Cette demande est deja cloturee.")
+        d.statut = TRANSPORT_REFUSEE
+        d.refuse_par = getattr(user, "id", None)
+        d.date_refus = datetime.utcnow()
+        d.motif_refus = motif.strip()
+        db.commit()
+        db.refresh(d)
+        return DemandeTransportService._to_dict(d)
+
+    @staticmethod
+    def annuler(
+        db: Session, demande_id: int, *, user: User, motif: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        d = DemandeTransportService._get(db, demande_id)
+        if d.statut == TRANSPORT_CONFIRMEE:
+            raise DemandeTransportError(
+                "Une demande confirmee ne peut pas etre annulee ici - passer par le transport.")
+        if d.statut in (TRANSPORT_ANNULEE, TRANSPORT_REFUSEE):
+            raise DemandeTransportError("Cette demande est deja cloturee.")
+        d.statut = TRANSPORT_ANNULEE
+        d.annule_par = getattr(user, "id", None)
+        d.date_annulation = datetime.utcnow()
+        d.motif_annulation = motif
+        db.commit()
+        db.refresh(d)
+        return DemandeTransportService._to_dict(d)
+
+ # ------------------------------------------------------------------
+ # Consultation
+ # ------------------------------------------------------------------
+    @staticmethod
+    def _to_dict(d: DemandeTransport) -> Dict[str, Any]:
+        return {
+            "id": d.id,
+            "reference": d.reference,
+            "client_id": d.client_id,
+            "client_nom": d.client.name if d.client else None,
+            "article_id": d.article_id,
+            "code_article": d.article.code if d.article else None,
+            "designation_article": d.article.designation if d.article else None,
+            "quantite": float(d.quantite) if d.quantite is not None else None,
+            "unite": d.unite,
+            "tonnage": float(d.tonnage) if d.tonnage is not None else None,
+            "nb_camions": d.nb_camions,
+            "type_camion": d.type_camion,
+            "origine": d.origine,
+            "destination": d.destination,
+            "point_dechargement": d.point_dechargement,
+            "date_debut": d.date_debut.isoformat() if d.date_debut else None,
+            "date_fin": d.date_fin.isoformat() if d.date_fin else None,
+            "mode_tarif": d.mode_tarif,
+            "prix_forfait": float(d.prix_forfait) if d.prix_forfait is not None else None,
+            "tarif_motif": d.tarif_motif,
+            "canal": d.canal,
+            "statut": d.statut,
+            "date_demande": d.date_demande.isoformat() if d.date_demande else None,
+            "date_tarification": d.date_tarification.isoformat() if d.date_tarification else None,
+            "date_confirmation": d.date_confirmation.isoformat() if d.date_confirmation else None,
+            "motif_refus": d.motif_refus,
+            "motif_annulation": d.motif_annulation,
+            "notes": d.notes,
+            "tarifable": d.statut == TRANSPORT_SOUMISE,
+            "confirmable": d.statut == TRANSPORT_TARIFEE,
+        }
+
+    @staticmethod
+    def lister(
+        db: Session,
+        *,
+        client_id: Optional[int] = None,
+        statut: Optional[str] = None,
+        canal: Optional[str] = None,
+        date_debut: Optional[date] = None,
+        date_fin: Optional[date] = None,
+    ) -> List[Dict[str, Any]]:
+        q = db.query(DemandeTransport)
+        if client_id is not None:
+            q = q.filter(DemandeTransport.client_id == client_id)
+        if statut:
+            q = q.filter(DemandeTransport.statut == statut)
+        if canal:
+            q = q.filter(DemandeTransport.canal == canal)
+        if date_debut:
+            q = q.filter(DemandeTransport.date_demande >= datetime.combine(date_debut, datetime.min.time()))
+        if date_fin:
+            q = q.filter(DemandeTransport.date_demande <= datetime.combine(date_fin, datetime.max.time()))
+        rows = q.order_by(DemandeTransport.created_at.desc()).all()
+        return [DemandeTransportService._to_dict(d) for d in rows]
+
+    @staticmethod
+    def detail(db: Session, demande_id: int) -> Optional[Dict[str, Any]]:
+        try:
+            return DemandeTransportService._to_dict(DemandeTransportService._get(db, demande_id))
+        except DemandeTransportError:
+            return None

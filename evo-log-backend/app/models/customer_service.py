@@ -114,3 +114,82 @@ class DemandeRetrait(Base):
     article = relationship("Article", foreign_keys=[article_id])
     entrepot = relationship("Entrepot", foreign_keys=[entrepot_id])
     navire = relationship("Navire", foreign_keys=[navire_id])
+
+
+# Cycle de vie d'une demande de transport (besoin client : nb de
+# camions, destination, periode ; le CS cause et tarife).
+TRANSPORT_SOUMISE = "soumise"      # proforma : besoin declare, pas de prix
+TRANSPORT_TARIFEE = "tarifee"      # le CS a fixe le prix (forfait)
+TRANSPORT_CONFIRMEE = "confirmee"  # accord client / planification
+TRANSPORT_ANNULEE = "annulee"
+TRANSPORT_REFUSEE = "refusee"
+TRANSPORT_STATUTS = (
+    TRANSPORT_SOUMISE, TRANSPORT_TARIFEE, TRANSPORT_CONFIRMEE,
+    TRANSPORT_ANNULEE, TRANSPORT_REFUSEE,
+)
+
+
+class DemandeTransport(Base):
+    """Demande de transport declaree par un client (ex. client fidele
+    du transport qui n'utilise pas les camions de la societe) ou saisie
+    par le customer service en relais.
+
+    Le besoin arrive ``soumise`` SANS prix : le customer service cause
+    avec le client puis ``tarife`` (forfait ou grille) - le systeme ne
+    produit jamais de tarif invente. ``confirmer`` engage la
+    planification cote transport.
+    """
+    __tablename__ = "demandes_transport"
+    __table_args__ = (
+        UniqueConstraint("company_id", "reference", name="uix_demande_transport_ref"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+
+    reference = Column(String(50), nullable=False, index=True)
+
+ # --- Donneur d'ordre / marchandise ---
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+    article_id = Column(Integer, ForeignKey("articles.id"))
+    quantite = Column(Numeric(15, 3))
+    unite = Column(String(20), default="sacs")
+    tonnage = Column(Numeric(15, 3))                        # tonnes
+
+ # --- Besoin transport ---
+    nb_camions = Column(Integer)
+    type_camion = Column(String(50))                        # camion / grumier / semi...
+    origine = Column(String(200))
+    destination = Column(String(200))
+    point_dechargement = Column(String(200))
+    date_debut = Column(Date)
+    date_fin = Column(Date)
+
+ # --- Tarification (fixee par le CS, jamais inventee) ---
+    mode_tarif = Column(String(30), default="forfait")      # forfait / au_km / a_justifier
+    prix_forfait = Column(Numeric(15, 2))                   # FCFA, NULL tant que non tarife
+    tarif_motif = Column(Text)                              # justification du CS
+
+ # --- Workflow ---
+    canal = Column(String(30), default=CANAL_CUSTOMER_SERVICE)
+    statut = Column(String(20), default=TRANSPORT_SOUMISE, nullable=False, index=True)
+    date_demande = Column(DateTime(timezone=True), server_default=func.now())
+
+    demande_par = Column(Integer, ForeignKey("users.id"))
+    tarif_par = Column(Integer, ForeignKey("users.id"))
+    date_tarification = Column(DateTime(timezone=True))
+    confirme_par = Column(Integer, ForeignKey("users.id"))
+    date_confirmation = Column(DateTime(timezone=True))
+    annule_par = Column(Integer, ForeignKey("users.id"))
+    date_annulation = Column(DateTime(timezone=True))
+    motif_annulation = Column(Text)
+    refuse_par = Column(Integer, ForeignKey("users.id"))
+    date_refus = Column(DateTime(timezone=True))
+    motif_refus = Column(Text)
+
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    client = relationship("Client", foreign_keys=[client_id])
+    article = relationship("Article", foreign_keys=[article_id])

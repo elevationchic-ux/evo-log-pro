@@ -383,7 +383,7 @@ DOMAINS: Dict[str, Dict] = {
     "service_client": {
         "label": "Customer service (retraits clients)",
         "modules": {
-            "service_client": {"label": "Demandes de retrait", "sub_modules": {"commandes": ACTIONS}},
+            "service_client": {"label": "Demandes client", "sub_modules": {"commandes": ACTIONS, "transport": ACTIONS}},
         },
     },
  # Consoles de plateforme (SaaS operateur). Ces quatre modules ne sont PAS un
@@ -606,11 +606,15 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "aerien.*.*", "ferroviaire.*.*", "fluvial.*.*", "log3pl.*.*",
  # pipeline, courier express, chaine du froid, heavy-lift.
         "pipeline.*.*", "courier.*.*", "coldchain.*.*", "heavylift.*.*",
+ # Demandes de transport clients : le chef de parc planifie (lecture).
+        "service_client.transport.read",
         "gps.tracking.read", "gps.alertes.modify",
         "admin.support_ticket.*", "transport.incident.*", "transport.vehicle_registry.*", "parc.fuel_consumption.*", "parc.documents.*", "b2b.client_onboarding.*", "b2b.contract_tracking.*"]),
     ("DISPATCHER", 3, "Dispatcher transport : missions et tournes", [
         "transport.mission.read", "transport.mission.create", "transport.dispatch.read",
         "transport.dispatch.create", "transport.dispatch.modify", "parc.flotte.read",
+ # Le dispatcher lit les demandes de transport clients pour planifier.
+        "service_client.transport.read",
     ]),
     ("ADMIN_RH", 2, "Administrateur RH : gestion complete du personnel", [
         "rh.*.*", "paie.*.read", "paie.bulletin.create", "conges.*.*",

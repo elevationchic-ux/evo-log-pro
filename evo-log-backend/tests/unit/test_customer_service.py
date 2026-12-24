@@ -5,6 +5,7 @@ client a des factures impayees -> validation -> execution (bon de
 livraison multi-signataires) -> signature.
 """
 import time
+from datetime import date
 
 import pytest
 
@@ -14,6 +15,7 @@ from app.models.finance_ohada import FactureNew
 from app.models.user import User
 from app.services.customer_service_service import (
     CustomerServiceService, CustomerServiceError,
+    DemandeTransportService, DemandeTransportError,
 )
 
 
@@ -220,3 +222,73 @@ def test_filtres_liste_par_code_article_et_dates(db):
     assert all(r["id"] != d.id for r in rows)
     rows = CustomerServiceService.lister(db, statut="executee")
     assert all(r["id"] != d.id for r in rows)
+
+
+# ---------------------------------------------------------------------
+# Demandes de transport (besoin client : camions + forfait par le CS)
+# ---------------------------------------------------------------------
+
+def test_transport_creation_soumise_sans_prix(db):
+    c = _client(db, "tr")
+    u = _acteur(db)
+    d = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=5, type_camion="camion",
+        origine="Port de Douala", destination="Yaounde",
+        date_debut=date(2026, 1, 10), date_fin=date(2026, 1, 20),
+        user=u)
+    assert d.statut == "soumise"
+    assert d.reference.startswith("TR-")
+    # Jamais de prix a la creation : le CS n'a pas encore cause.
+    data = DemandeTransportService.detail(db, d.id)
+    assert data["prix_forfait"] is None
+    assert data["tarifable"] is True
+    assert data["nb_camions"] == 5
+
+
+def test_transport_cycle_tarifer_confirmer(db):
+    c = _client(db, "tr2")
+    u = _acteur(db)
+    d = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=3, destination="Kribi", user=u)
+
+    # Impossible de confirmer avant tarification.
+    with pytest.raises(DemandeTransportError, match="tarifee"):
+        DemandeTransportService.confirmer(db, d.id, user=u)
+
+    t = DemandeTransportService.tarifer(
+        db, d.id, user=u, prix_forfait=150000, mode_tarif="forfait",
+        motif="forfait negocie avec le client")
+    assert t["statut"] == "tarifee"
+    assert t["prix_forfait"] == 150000.0
+    assert t["confirmable"] is True
+
+    # Une demande tariffée ne peut plus etre tariffée.
+    with pytest.raises(DemandeTransportError, match="soumise"):
+        DemandeTransportService.tarifer(db, d.id, user=u, prix_forfait=1)
+
+    cf = DemandeTransportService.confirmer(db, d.id, user=u)
+    assert cf["statut"] == "confirmee"
+
+
+def test_transport_refus_et_annulation_motif(db):
+    c = _client(db, "tr3")
+    u = _acteur(db)
+    d = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=2, user=u)
+    with pytest.raises(DemandeTransportError, match="motif"):
+        DemandeTransportService.refuser(db, d.id, user=u, motif="")
+    r = DemandeTransportService.refuser(db, d.id, user=u, motif="capacité insuffisante")
+    assert r["statut"] == "refusee"
+    assert r["motif_refus"] == "capacité insuffisante"
+
+    d2 = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=1, user=u)
+    a = DemandeTransportService.annuler(db, d2.id, user=u, motif="client reporte")
+    assert a["statut"] == "annulee"
+
+
+def test_transport_besoin_vide_refuse(db):
+    c = _client(db, "tr4")
+    u = _acteur(db)
+    with pytest.raises(DemandeTransportError, match="besoin"):
+        DemandeTransportService.creer_demande(db, client_id=c.id, user=u)
