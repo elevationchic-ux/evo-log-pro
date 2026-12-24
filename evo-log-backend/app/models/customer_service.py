@@ -193,3 +193,58 @@ class DemandeTransport(Base):
 
     client = relationship("Client", foreign_keys=[client_id])
     article = relationship("Article", foreign_keys=[article_id])
+
+
+# Nantissement (tierce detention) : la marchandise d'un client sans
+# fonds est financee par une banque (ex. BGF) ; la quantite portee est
+# « bloquee » dans le silo - elle ne peut pas etre retiree par le
+# client tant que le financement n'est pas leve.
+NANTISSEMENT_ACTIF = "actif"
+NANTISSEMENT_LEVE = "leve"
+NANTISSEMENT_STATUTS = (NANTISSEMENT_ACTIF, NANTISSEMENT_LEVE)
+
+
+class Nantissement(Base):
+    """Nantissement de stock (tierce detention / financement BGF).
+
+    Le client (ex. groupe sans tresorerie) fait financer ses matieres
+    premieres par la banque ; la quantite declaree est gelee dans le
+    magasin (silo) : les demandes de retrait au-dela du disponible
+    hors-nantissement sont refusees a l'execution.
+    """
+    __tablename__ = "nantissements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+
+    reference = Column(String(50), nullable=False, index=True)
+
+ # --- Marchandise bloquee (cle = code_article + entrepot, comme stocks) ---
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+    article_id = Column(Integer, ForeignKey("articles.id"))
+    code_article = Column(String(50), nullable=False, index=True)
+    designation = Column(String(200))
+    entrepot_id = Column(Integer, ForeignKey("entrepots.id"))
+    quantite_nantie = Column(Numeric(15, 3), nullable=False)
+    unite = Column(String(20), default="sacs")
+
+ # --- Financement ---
+    financier = Column(String(200))               # ex. "BGF"
+    reference_financement = Column(String(100))   # n° credit / convention
+    montant_financement = Column(Numeric(15, 2))  # FCFA avances
+    motif = Column(Text)
+
+ # --- Cycle de vie ---
+    statut = Column(String(20), default=NANTISSEMENT_ACTIF, nullable=False, index=True)
+    date_nantissement = Column(DateTime(timezone=True), server_default=func.now())
+    leve_par = Column(Integer, ForeignKey("users.id"))
+    date_levee = Column(DateTime(timezone=True))
+    motif_levee = Column(Text)
+
+    notes = Column(Text)
+    cree_par = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    client = relationship("Client", foreign_keys=[client_id])
+    article = relationship("Article", foreign_keys=[article_id])

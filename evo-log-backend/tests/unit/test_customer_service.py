@@ -16,6 +16,7 @@ from app.models.user import User
 from app.services.customer_service_service import (
     CustomerServiceService, CustomerServiceError,
     DemandeTransportService, DemandeTransportError,
+    NantissementService, NantissementError,
 )
 
 
@@ -292,3 +293,86 @@ def test_transport_besoin_vide_refuse(db):
     u = _acteur(db)
     with pytest.raises(DemandeTransportError, match="besoin"):
         DemandeTransportService.creer_demande(db, client_id=c.id, user=u)
+
+
+# ---------------------------------------------------------------------
+# Nantissements (tierce detention / financement BGF)
+# ---------------------------------------------------------------------
+
+def _silo(db, tag="silo"):
+    from app.models.magasin import Entrepot
+    e = Entrepot(code=f"SIL-{_ts()}-{tag}", nom=f"Silo {tag}")
+    db.add(e)
+    db.commit()
+    return e
+
+
+def _stock(db, article, entrepot, dispo):
+    from app.models.magasin import Stock
+    s = Stock(code_article=article.code, designation=article.designation,
+              quantite_disponible=dispo, entrepot_id=entrepot.id, is_active=True)
+    db.add(s)
+    db.commit()
+    return s
+
+
+def test_nantissement_cycle_et_levement(db):
+    c = _client(db, "nan")
+    a = _article(db)
+    silo = _silo(db)
+    u = _acteur(db)
+    n = NantissementService.creer(
+        db, client_id=c.id, code_article=a.code, quantite_nantie=40,
+        article_id=a.id, entrepot_id=silo.id, financier="BGF",
+        reference_financement="CR-BGF-001", montant_financement=5000000,
+        motif="financement matieres premieres", user=u)
+    assert n.statut == "actif"
+    assert n.reference.startswith("NAN-")
+    qte = NantissementService.quantite_nantie_active(
+        db, code_article=a.code, entrepot_id=silo.id)
+    assert qte == 40.0
+
+    # Double levee refusee.
+    NantissementService.lever(db, n.id, user=u, motif="credit solde")
+    assert NantissementService.detail(db, n.id)["statut"] == "leve"
+    assert NantissementService.quantite_nantie_active(
+        db, code_article=a.code, entrepot_id=silo.id) == 0.0
+    with pytest.raises(NantissementError, match="deja leve"):
+        NantissementService.lever(db, n.id, user=u)
+
+
+def test_execution_refusee_sur_marchandise_nantie(db):
+    """Le silo est bloque : la part nantie ne sort pas au client."""
+    c = _client(db, "nan2")
+    a = _article(db)
+    silo = _silo(db, "n2")
+    u = _acteur(db)
+    _stock(db, a, silo, dispo=100)
+    NantissementService.creer(
+        db, client_id=c.id, code_article=a.code, quantite_nantie=60,
+        article_id=a.id, entrepot_id=silo.id, financier="BGF", user=u)
+
+    # Valider puis tenter d'executer 50 sacs : prelevable = 100-60 = 40.
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=50, user=u,
+        entrepot_id=silo.id)
+    CustomerServiceService.valider(db, d.id, user=u)
+    with pytest.raises(CustomerServiceError, match="nanti"):
+        CustomerServiceService.executer(db, d.id, user=u)
+
+    # 40 sacs = pile le prelevable : executable.
+    d2 = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=40, user=u,
+        entrepot_id=silo.id)
+    CustomerServiceService.valider(db, d2.id, user=u)
+    e = CustomerServiceService.executer(db, d2.id, user=u)
+    assert e["statut"] == "executee"
+
+    # Apres levee, les 50 sacs passent.
+    n = NantissementService.lister(db, code_article=a.code, statut="actif")[0]
+    NantissementService.lever(db, n["id"], user=u, motif="credit rembourse")
+    d3 = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=50, user=u,
+        entrepot_id=silo.id)
+    CustomerServiceService.valider(db, d3.id, user=u)
+    assert CustomerServiceService.executer(db, d3.id, user=u)["statut"] == "executee"

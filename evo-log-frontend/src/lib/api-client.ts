@@ -1466,4 +1466,17 @@ export const demandeTransportAPI = {
     apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/annuler`, { motif }),
 };
 
+
+// Nantissements (tierce detention / financement BGF) : stock gele dans le silo
+export const nantissementAPI = {
+  lister: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/customer-service/nantissements', { params }),
+  detail: (id: number) =>
+    apiClient.get(`/api/v1/customer-service/nantissements/${id}`),
+  creer: (data: Record<string, unknown>) =>
+    apiClient.post('/api/v1/customer-service/nantissements', data),
+  lever: (id: number, motif?: string) =>
+    apiClient.post(`/api/v1/customer-service/nantissements/${id}/lever`, { motif }),
+};
+
 export default apiClient;

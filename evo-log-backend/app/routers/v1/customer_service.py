@@ -18,6 +18,7 @@ from app.models.user import User
 from app.services.customer_service_service import (
     CustomerServiceService, CustomerServiceError,
     DemandeTransportService, DemandeTransportError,
+    NantissementService, NantissementError,
 )
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
@@ -60,7 +61,7 @@ class SignaturePayload(BaseModel):
 def _wrap(fn, *args, **kwargs):
     try:
         return {"success": True, "data": fn(*args, **kwargs)}
-    except (CustomerServiceError, DemandeTransportError) as e:
+    except (CustomerServiceError, DemandeTransportError, NantissementError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -300,4 +301,85 @@ def annuler_demande_transport(
     current_user: User = Depends(require_perm("service_client.transport.modify")),
 ):
     return _wrap(DemandeTransportService.annuler, db, demande_id,
+                 user=current_user, motif=payload.motif)
+
+
+# ---------------------------------------------------------------------------
+# Nantissements (tierce detention / financement BGF) : la quantite portee
+# est gelee dans le silo tant que le financement n'est pas leve.
+# ---------------------------------------------------------------------------
+
+class NantissementCreate(BaseModel):
+    client_id: int
+    code_article: str
+    quantite_nantie: float = Field(gt=0)
+    article_id: Optional[int] = None
+    designation: Optional[str] = None
+    entrepot_id: Optional[int] = None
+    unite: str = "sacs"
+    financier: Optional[str] = None
+    reference_financement: Optional[str] = None
+    montant_financement: Optional[float] = None
+    motif: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class LeverPayload(BaseModel):
+    motif: Optional[str] = None
+
+
+@router.post("/nantissements", status_code=201)
+def creer_nantissement(
+    payload: NantissementCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("magasin.nantissement.create")),
+):
+    """Declare un nantissement : la quantite est gelee dans le silo."""
+    return _wrap(NantissementService.creer, db,
+                 client_id=payload.client_id, code_article=payload.code_article,
+                 quantite_nantie=payload.quantite_nantie,
+                 article_id=payload.article_id, designation=payload.designation,
+                 entrepot_id=payload.entrepot_id, unite=payload.unite,
+                 financier=payload.financier,
+                 reference_financement=payload.reference_financement,
+                 montant_financement=payload.montant_financement,
+                 motif=payload.motif, notes=payload.notes, user=current_user)
+
+
+@router.get("/nantissements")
+def lister_nantissements(
+    client_id: Optional[int] = Query(None),
+    code_article: Optional[str] = Query(None),
+    entrepot_id: Optional[int] = Query(None),
+    statut: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    _perm: User = Depends(require_perm("magasin.nantissement.read")),
+):
+    rows = NantissementService.lister(
+        db, client_id=client_id, code_article=code_article,
+        entrepot_id=entrepot_id, statut=statut)
+    return {"success": True, "data": rows, "total": len(rows)}
+
+
+@router.get("/nantissements/{nantissement_id}")
+def detail_nantissement(
+    nantissement_id: int,
+    db: Session = Depends(get_db),
+    _perm: User = Depends(require_perm("magasin.nantissement.read")),
+):
+    data = NantissementService.detail(db, nantissement_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Nantissement introuvable")
+    return {"success": True, "data": data}
+
+
+@router.post("/nantissements/{nantissement_id}/lever")
+def lever_nantissement(
+    nantissement_id: int,
+    payload: LeverPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("magasin.nantissement.approve")),
+):
+    """Leve le nantissement : la marchandise redevient retirable."""
+    return _wrap(NantissementService.lever, db, nantissement_id,
                  user=current_user, motif=payload.motif)

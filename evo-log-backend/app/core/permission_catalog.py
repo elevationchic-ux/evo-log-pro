@@ -159,7 +159,10 @@ DOMAINS: Dict[str, Dict] = {
                 "consignment_stock": ["read", "create", "modify"], "quality_control": ["read", "create", "modify"],
                 "returns_management": ["read", "create", "modify"], "stock_alert": ["read", "create", "modify"],
                 "stock_valuation": ["read", "create", "modify"], "purchase_order": ["read", "create", "modify"],
-                "wms_analytics": ["read", "create", "modify"]}},
+                "wms_analytics": ["read", "create", "modify"],
+ # Nantissements (tierce detention / financement BGF) : le stock porte
+ # est gele dans le silo tant que le financement n'est pas leve.
+                "nantissement": ACTIONS}},
             "port": {"label": "Operations portuaires", "sub_modules": {"quai": ACTIONS, "pesee": ["read", "create"], "zone": ACTIONS,
  # operations portuaires approfondies (routeur port_deep). Registres
  # reels de l'escale et du terminal (soutage/bunkering, plan de chargement,
@@ -488,6 +491,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # pilote les rapports planifies, modeles et exports.
         "reports.scheduled_report.read", "reports.scheduled_report.create", "reports.scheduled_report.modify", "reports.report_template.read", "reports.report_template.create", "reports.report_template.modify", "reports.data_export.read", "reports.data_export.create", "reports.data_export.modify", "reports.ad_hoc_query.read", "reports.ad_hoc_query.create", "reports.ad_hoc_query.modify", "reports.olap_cube.read", "reports.olap_cube.create", "reports.olap_cube.modify",
         "dashboard.alert_rule.read", "dashboard.alert_rule.create", "dashboard.alert_rule.modify", "dashboard.operational_kpi.read", "dashboard.operational_kpi.create", "dashboard.operational_kpi.modify", "dashboard.refresh_job.read", "dashboard.refresh_job.create", "dashboard.refresh_job.modify", "dashboard.saved_view.read", "dashboard.saved_view.create", "dashboard.saved_view.modify", "dashboard.scorecard.read", "dashboard.scorecard.create", "dashboard.scorecard.modify",
+ # Nantissements (tierce detention / financements BGF) : le DAF suit
+ # les encours de financement - lecture seule.
+        "magasin.nantissement.read",
     ]),
     ("CHEF_COMPTABLE", 2, "Chef comptable : voir et valider tout le departement comptable", [
         "comptabilite.*.*", "tresorerie.*.read", "tresorerie.mouvement.approve",
@@ -565,6 +571,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Le magasinier voit les demandes de retrait (bloquees ou validees)
  # pour les executer ; la validation reste au customer service.
         "service_client.commandes.read",
+ # Le magasinier voit les nantissements : la marchandise gelee ne
+ # doit pas etre preparee pour un retrait client.
+        "magasin.nantissement.read",
         "magasin.inventaire.read", "magasin.inventaire.create", "magasin.inventaire.modify",
         "achats.reception.read", "achats.reception.create", "achats.reception.modify",
     ]),

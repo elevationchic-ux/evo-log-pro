@@ -1337,8 +1337,8 @@ __all__.extend(["ParametreFiscal"])
 
 # Customer service : demandes de retrait client (workflow blocage/validation)
 # + demandes de transport (besoin camions, tarification par le CS).
-from app.models.customer_service import DemandeRetrait, DemandeTransport
-__all__.extend(["DemandeRetrait", "DemandeTransport"])
+from app.models.customer_service import DemandeRetrait, DemandeTransport, Nantissement
+__all__.extend(["DemandeRetrait", "DemandeTransport", "Nantissement"])
 
 # B/L par marchandise (plusieurs connaissements par navire).
 from app.models.acconage import BLMarchandise

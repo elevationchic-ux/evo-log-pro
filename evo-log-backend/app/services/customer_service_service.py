@@ -24,6 +24,7 @@ from app.models.customer_service import (
     RETRAIT_REJETEE, RETRAIT_ANNULEE, SIGNATURES_BON_DE_LIVRAISON,
     TRANSPORT_SOUMISE, TRANSPORT_TARIFEE, TRANSPORT_CONFIRMEE,
     TRANSPORT_ANNULEE, TRANSPORT_REFUSEE,
+    Nantissement, NANTISSEMENT_ACTIF, NANTISSEMENT_LEVE,
 )
 from app.models.tiers import Client
 from app.models.magasin import Article, Entrepot
@@ -444,6 +445,55 @@ class CustomerServiceService:
  # Execution : bon de livraison multi-signataires
  # ------------------------------------------------------------------
     @staticmethod
+    def _verifier_pas_nantie(db: Session, d: DemandeRetrait) -> None:
+        """Bloque l'execution si la quantite demandee porte sur de la
+        marchandise nantie (tierce detention / financement BGF).
+
+        Regle : la quantite nantie est gelee dans le silo, elle ne peut
+        pas sortir au profit du client. Quand une ligne ``stocks`` existe
+        pour (code_article, entrepot), le prelevable = disponible -
+        nanti ; sans ligne de stock, on ne bloque que si la quantite
+        demandee est entierement couverte par le nantissement (honnête :
+        on ne bloque pas sur une donnee absente).
+        """
+        if not d.entrepot_id or not d.article_id or not d.article:
+            return
+        code = d.article.code
+        if not code:
+            return
+        company_id = getattr(d, "company_id", None) or getattr(d.client, "company_id", None)
+        q = db.query(Nantissement).filter(
+            Nantissement.code_article == code,
+            Nantissement.entrepot_id == d.entrepot_id,
+            Nantissement.statut == NANTISSEMENT_ACTIF)
+        if company_id:
+            q = q.filter(Nantissement.company_id == company_id)
+        nantie = sum(float(n.quantite_nantie or 0) for n in q.all())
+        if nantie <= 0:
+            return
+
+        from app.models.magasin import Stock
+        stock = db.query(Stock).filter(
+            Stock.code_article == code,
+            Stock.entrepot_id == d.entrepot_id,
+            Stock.is_active == True,  # noqa: E712
+        ).first()
+        demande = float(d.quantite or 0)
+        if stock is not None:
+            dispo = float(stock.quantite_disponible or 0)
+            prelevable = max(0.0, dispo - nantie)
+            if demande > prelevable:
+                raise CustomerServiceError(
+                    f"Execution refusee : {nantie:g} {d.unite or ''} de {code} "
+                    f"sont nantis (tierce detention / financement). "
+                    f"Prelevable hors-nantissement : {prelevable:g}.")
+        elif demande <= nantie:
+            raise CustomerServiceError(
+                f"Execution refusee : la quantite demandee ({demande:g}) est "
+                f"couverte par {nantie:g} {d.unite or ''} nantis "
+                f"(tierce detention / financement).")
+
+    @staticmethod
     def executer(db: Session, demande_id: int, *, user: User) -> Dict[str, Any]:
         """Execute la commande validee : genere le bon de livraison.
 
@@ -457,6 +507,7 @@ class CustomerServiceService:
                 f"La commande n'est pas executable (statut : {d.statut}). "
                 "Le customer service doit d'abord la valider."
             )
+        CustomerServiceService._verifier_pas_nantie(db, d)
 
         vehicules = _json_loads(d.vehicules, [])
         signatures = {role: {"nom": None, "date": None} for role in SIGNATURES_BON_DE_LIVRAISON}
@@ -814,4 +865,205 @@ class DemandeTransportService:
         try:
             return DemandeTransportService._to_dict(DemandeTransportService._get(db, demande_id))
         except DemandeTransportError:
+            return None
+
+
+class NantissementError(Exception):
+    """Erreur metier nantissement (renvoyee en 400 par le routeur)."""
+
+
+class NantissementService:
+    """Tierce detention : nantissements de stock finances par un tiers
+    (ex. BGF). La quantite portee est gelee dans le silo tant que le
+    financement n'est pas leve - elle ne sort pas au profit du client."""
+
+    @staticmethod
+    def creer(
+        db: Session,
+        *,
+        client_id: int,
+        code_article: str,
+        quantite_nantie: float,
+        article_id: Optional[int] = None,
+        designation: Optional[str] = None,
+        entrepot_id: Optional[int] = None,
+        unite: str = "sacs",
+        financier: Optional[str] = None,
+        reference_financement: Optional[str] = None,
+        montant_financement: Optional[float] = None,
+        motif: Optional[str] = None,
+        notes: Optional[str] = None,
+        user: Optional[User] = None,
+    ) -> Nantissement:
+        if not client_id or not code_article:
+            raise NantissementError("client_id et code_article sont requis.")
+        if quantite_nantie is None or float(quantite_nantie) <= 0:
+            raise NantissementError("La quantite nantie doit etre positive.")
+        client = db.query(Client).filter(Client.id == client_id).first()
+        if not client:
+            raise NantissementError(f"Client {client_id} introuvable.")
+        if article_id is None:
+            article = db.query(Article).filter(Article.code == code_article).first()
+            if article is not None:
+                article_id = article.id
+                designation = designation or article.designation
+        n = Nantissement(
+            reference=_ref("NAN"),
+            client_id=client_id,
+            article_id=article_id,
+            code_article=code_article[:50],
+            designation=(designation or "")[:200] or None,
+            entrepot_id=entrepot_id,
+            quantite_nantie=float(quantite_nantie),
+            unite=(unite or "sacs")[:20],
+            financier=(financier or "")[:200] or None,
+            reference_financement=(reference_financement or "")[:100] or None,
+            montant_financement=float(montant_financement) if montant_financement is not None else None,
+            motif=motif,
+            notes=notes,
+            statut=NANTISSEMENT_ACTIF,
+            cree_par=getattr(user, "id", None),
+        )
+        db.add(n)
+        db.commit()
+        db.refresh(n)
+        NantissementService._notifier(db, n, client)
+        return n
+
+    @staticmethod
+    def _notifier(db: Session, n: Nantissement, client: Client) -> int:
+        """Notifie le magasin (blocage effectif) et la comptabilite
+        (financement en cours). Best-effort."""
+        import logging
+        from app.models.notifications import Notification
+
+        company_id = getattr(n, "company_id", None) or getattr(client, "company_id", None)
+        if not company_id:
+            return 0
+        client_nom = getattr(client, "name", None) or f"client {client.id}"
+        corps = (f"{n.reference} - {client_nom} : {float(n.quantite_nantie):g} "
+                 f"{n.unite or ''} de {n.code_article} nantis"
+                 + (f" ({n.financier})" if n.financier else "") + ".")
+        nb = 0
+        now = datetime.utcnow()
+        try:
+            for departement, titre, roles in (
+                ("magasin", "Nantissement actif - stock gele",
+                 ("CHEF_MAGASIN", "MAGASINIER")),
+                ("comptabilite", "Financement nantissement en cours",
+                 ("CHEF_COMPTABLE", "COMPTABLE")),
+            ):
+                for uid in set(_ids_users_par_roles(db, company_id, roles)):
+                    db.add(Notification(
+                        numero_notification=f"NT-{n.id}-{uid}-{departement}",
+                        destinataire_id=uid, type_canal="in_app",
+                        categorie="customer_service",
+                        titre=f"{titre} - {n.reference}"[:200],
+                        corps=f"{corps} Bloque jusqu'a levee du nantissement."[:2000],
+                        donnees={"nantissement_id": n.id, "reference": n.reference,
+                                 "departement": departement},
+                        priorite="haute", statut="envoye",
+                        date_envoi=now, company_id=company_id))
+                    nb += 1
+            db.commit()
+        except Exception:
+            db.rollback()
+            logging.getLogger(__name__).warning(
+                "Notification nantissement impossible pour %s", n.reference,
+                exc_info=True)
+            return 0
+        return nb
+
+    @staticmethod
+    def lever(
+        db: Session, nantissement_id: int, *, user: User,
+        motif: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Leve le nantissement : la marchandise redevient retirable."""
+        n = NantissementService._get(db, nantissement_id)
+        if n.statut != NANTISSEMENT_ACTIF:
+            raise NantissementError("Ce nantissement est deja leve.")
+        n.statut = NANTISSEMENT_LEVE
+        n.leve_par = getattr(user, "id", None)
+        n.date_levee = datetime.utcnow()
+        n.motif_levee = motif
+        db.commit()
+        db.refresh(n)
+        return NantissementService._to_dict(n)
+
+    @staticmethod
+    def _get(db: Session, nantissement_id: int) -> Nantissement:
+        n = db.query(Nantissement).filter(Nantissement.id == nantissement_id).first()
+        if not n:
+            raise NantissementError(f"Nantissement {nantissement_id} introuvable.")
+        return n
+
+    @staticmethod
+    def quantite_nantie_active(
+        db: Session, *, code_article: str, entrepot_id: Optional[int],
+        company_id: Optional[int] = None,
+    ) -> float:
+        """Somme des quantites nantiees actives pour (article, entrepot)."""
+        q = db.query(Nantissement).filter(
+            Nantissement.code_article == code_article,
+            Nantissement.statut == NANTISSEMENT_ACTIF)
+        if entrepot_id is not None:
+            q = q.filter(Nantissement.entrepot_id == entrepot_id)
+        else:
+            q = q.filter(Nantissement.entrepot_id.is_(None))
+        if company_id:
+            q = q.filter(Nantissement.company_id == company_id)
+        return sum(float(n.quantite_nantie or 0) for n in q.all())
+
+    @staticmethod
+    def _to_dict(n: Nantissement) -> Dict[str, Any]:
+        return {
+            "id": n.id,
+            "reference": n.reference,
+            "client_id": n.client_id,
+            "client_nom": n.client.name if n.client else None,
+            "article_id": n.article_id,
+            "code_article": n.code_article,
+            "designation": n.designation,
+            "entrepot_id": n.entrepot_id,
+            "quantite_nantie": float(n.quantite_nantie or 0),
+            "unite": n.unite,
+            "financier": n.financier,
+            "reference_financement": n.reference_financement,
+            "montant_financement": float(n.montant_financement) if n.montant_financement is not None else None,
+            "motif": n.motif,
+            "statut": n.statut,
+            "date_nantissement": n.date_nantissement.isoformat() if n.date_nantissement else None,
+            "date_levee": n.date_levee.isoformat() if n.date_levee else None,
+            "motif_levee": n.motif_levee,
+            "notes": n.notes,
+            "levant": n.statut == NANTISSEMENT_ACTIF,
+        }
+
+    @staticmethod
+    def lister(
+        db: Session,
+        *,
+        client_id: Optional[int] = None,
+        code_article: Optional[str] = None,
+        entrepot_id: Optional[int] = None,
+        statut: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        q = db.query(Nantissement)
+        if client_id is not None:
+            q = q.filter(Nantissement.client_id == client_id)
+        if code_article:
+            q = q.filter(Nantissement.code_article.ilike(f"%{code_article}%"))
+        if entrepot_id is not None:
+            q = q.filter(Nantissement.entrepot_id == entrepot_id)
+        if statut:
+            q = q.filter(Nantissement.statut == statut)
+        rows = q.order_by(Nantissement.created_at.desc()).all()
+        return [NantissementService._to_dict(n) for n in rows]
+
+    @staticmethod
+    def detail(db: Session, nantissement_id: int) -> Optional[Dict[str, Any]]:
+        try:
+            return NantissementService._to_dict(NantissementService._get(db, nantissement_id))
+        except NantissementError:
             return None
