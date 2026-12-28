@@ -389,6 +389,16 @@ DOMAINS: Dict[str, Dict] = {
             "service_client": {"label": "Demandes client", "sub_modules": {"commandes": ACTIONS, "transport": ACTIONS}},
         },
     },
+ # Supply chain (routeur supply_chain) : vue consolidee de la chaine
+ # fournisseur -> reception -> stock -> demande client -> transport,
+ # KPIs calcules sur donnees reelles et CRUD des commandes fournisseur
+ # manuelles (le reapprovisionnement automatique reste sous achats.*).
+    "supply_chain": {
+        "label": "Supply chain",
+        "modules": {
+            "supply_chain": {"label": "Chaine logistique", "sub_modules": {"pilotage": ["read"], "commandes": ACTIONS}},
+        },
+    },
  # Consoles de plateforme (SaaS operateur). Ces quatre modules ne sont PAS un
  # perimetre metier: ils sont reservees au proprietaire de la plateforme
  # (SUPER_ADMIN, niveau 0) et a l'administrateur de l'entreprise locataire
@@ -494,6 +504,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Nantissements (tierce detention / financements BGF) : le DAF suit
  # les encours de financement - lecture seule.
         "magasin.nantissement.read",
+ # Lecture de la chaine consolidee (pipeline, KPIs, flux) pour la
+ # direction financiere.
+        "supply_chain.pilotage.read",
     ]),
     ("CHEF_COMPTABLE", 2, "Chef comptable : voir et valider tout le departement comptable", [
         "comptabilite.*.*", "tresorerie.*.read", "tresorerie.mouvement.approve",
@@ -546,6 +559,8 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Lecture transverse des achats et du referentiel fournisseurs.
         "achats.*.read", "fournisseurs.*.read",
         "service_client.*.read",
+ # Lecture transversale de la chaine supply chain (audit).
+        "supply_chain.*.read",
  # Lecture transverse des domaines combles par l'audit 2025 :
  # reports/BI, dashboards, objectifs departements, communication.
         "reports.scheduled_report.read", "reports.report_template.read", "reports.data_export.read", "reports.ad_hoc_query.read", "reports.olap_cube.read",
@@ -571,6 +586,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Le magasinier voit les demandes de retrait (bloquees ou validees)
  # pour les executer ; la validation reste au customer service.
         "service_client.commandes.read",
+ # Le chef de magasin pilote la chaine amont : commandes fournisseur
+ # manuelles + lecture du pipeline/KPIs consolides.
+        "supply_chain.commandes.*", "supply_chain.pilotage.read",
  # Le magasinier voit les nantissements : la marchandise gelee ne
  # doit pas etre preparee pour un retrait client.
         "magasin.nantissement.read",
@@ -600,6 +618,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Le customer service declare aussi les B/L par marchandise et le
  # navire du client (besoin metier : CS = moteur de la relation client).
         "acconage.connaissement.*", "acconage.navire.read", "acconage.navire.create", "acconage.navire.modify",
+ # Le customer service orchestre la relation client : il pilote la
+ # vue supply chain consolidee et les commandes fournisseur.
+        "supply_chain.*.*",
     ]),
     ("CHEF_PARC", 2, "Chef de parc : gestion complete de la flotte et du fret", [
         "parc.*.*",
@@ -617,6 +638,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "pipeline.*.*", "courier.*.*", "coldchain.*.*", "heavylift.*.*",
  # Demandes de transport clients : le chef de parc planifie (lecture).
         "service_client.transport.read",
+ # Le chef de parc suit la sortie de stock cote transport : lecture
+ # du pipeline et des KPIs supply chain.
+        "supply_chain.pilotage.read",
         "gps.tracking.read", "gps.alertes.modify",
         "admin.support_ticket.*", "transport.incident.*", "transport.vehicle_registry.*", "parc.fuel_consumption.*", "parc.documents.*", "b2b.client_onboarding.*", "b2b.contract_tracking.*"]),
     ("DISPATCHER", 3, "Dispatcher transport : missions et tournes", [
@@ -624,6 +648,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "transport.dispatch.create", "transport.dispatch.modify", "parc.flotte.read",
  # Le dispatcher lit les demandes de transport clients pour planifier.
         "service_client.transport.read",
+ # ... et la position de la chaine amont (stock disponible) pour
+ # planifier les enlèvements.
+        "supply_chain.pilotage.read",
     ]),
     ("ADMIN_RH", 2, "Administrateur RH : gestion complete du personnel", [
         "rh.*.*", "paie.*.read", "paie.bulletin.create", "conges.*.*",

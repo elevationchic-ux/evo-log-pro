@@ -1476,6 +1476,22 @@ export const demandeTransportAPI = {
     apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/mission`, data ?? {}),
 };
 
+// ─── Supply Chain : vue consolidee de la chaine logistique ──────────────
+export const supplyChainAPI = {
+  pipeline: () => apiClient.get('/api/v1/supply-chain/pipeline'),
+  kpis: () => apiClient.get('/api/v1/supply-chain/kpis'),
+  flux: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/supply-chain/flux', { params }),
+  listerCommandes: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/supply-chain/commandes', { params }),
+  detailCommande: (id: number) =>
+    apiClient.get(`/api/v1/supply-chain/commandes/${id}`),
+  creerCommande: (data: unknown) =>
+    apiClient.post('/api/v1/supply-chain/commandes', data),
+  annulerCommande: (id: number, motif?: string) =>
+    apiClient.post(`/api/v1/supply-chain/commandes/${id}/annuler`, { motif }),
+};
+
 
 // Nantissements (tierce detention / financement BGF) : stock gele dans le silo
 export const nantissementAPI = {

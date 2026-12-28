@@ -2727,6 +2727,10 @@ export function getFilteredNavigationForUser(
     'finance': ['comptabilite', 'tresorerie', 'facturation', 'fiscalite'],
     'transport': ['transport', 'parc', 'gps'],
     'magasin': ['magasin'],
+ // « magasin-stock » couvre les codes magasin.* ET la vue supply chain
+ // consolidée (supply_chain.*) - sans ce mapping, un CS ou un chef de parc
+ // porteur de supply_chain.* ne verrait pas le module.
+    'magasin-stock': ['magasin', 'supply_chain'],
     'transit': ['transit', 'acconage'],
     'rh': ['rh', 'paie', 'conges'],
     'achats': ['achats', 'fournisseurs', 'cotations'],
@@ -2906,6 +2910,7 @@ const ADVANCED_SUBMODULES: AdvancedSubModuleEntry[] = [
   { family: 'magasin-stock', label: 'Réception Magasin 3', path: '/reception-mag3', icon: Package, badge: 'Avancé', description: 'Processus de reception qualite en magasin', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'MAGASIN'] },
   { family: 'magasin-stock', label: 'Bon de Sortie', path: '/removal-slip', icon: FileText, badge: 'Sortie', description: 'Emission et contrôle des bons de sortie de stock', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'MAGASIN'] },
   { family: 'magasin-stock', label: 'Marchandises', path: '/goods', icon: Package, badge: 'Articles', description: 'Catalogue avancé des marchandises et articles', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'MAGASIN'] },
+  { family: 'magasin-stock', label: 'Supply Chain', path: '/supply-chain', icon: Boxes, badge: 'SC', description: 'Vue consolidée de la chaîne : achats, réceptions, stock, demandes clients, transport — KPIs réels et commandes fournisseurs', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'RESPONSABLE_COMMERCIAL', 'CHEF_MAGASIN', 'CHEF_PARC', 'DIRECTEUR_FINANCIER', 'DISPATCHER'] },
 
  // 💰 Finance OHADA
   { family: 'finance-ohada', label: 'Cotations & Devis', path: '/cotations', icon: Calculator, badge: 'Avancé', description: 'Cotations, calculs de prix et generation de devis', requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'FINANCE'] },

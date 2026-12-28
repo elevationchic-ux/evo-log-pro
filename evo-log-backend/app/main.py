@@ -369,7 +369,7 @@ def safe_include_router(router, **kwargs):
     """Include required routers; startup must fail on registration errors."""
     app.include_router(router, **kwargs)
 
-from app.routers.v1 import auth, tiers, transport, transport_exploitation, finance, parc, parc_purchase_store, customer_support_fleet, customer_service, documents, alerts, magasin, magasin_store, magasin_stock, magasin_analytics, gateway, transactions, master_data, admin, admin_agency, agences, suppliers, notifications, bill_of_loading, purchase, incidents, public_api, rh, acconage, transit, maintenance, qhse, goods_declaration, removal_slip, reception_mag3, chat, prestataires, chef_personnel
+from app.routers.v1 import auth, tiers, transport, transport_exploitation, finance, parc, parc_purchase_store, customer_support_fleet, customer_service, supply_chain, documents, alerts, magasin, magasin_store, magasin_stock, magasin_analytics, gateway, transactions, master_data, admin, admin_agency, agences, suppliers, notifications, bill_of_loading, purchase, incidents, public_api, rh, acconage, transit, maintenance, qhse, goods_declaration, removal_slip, reception_mag3, chat, prestataires, chef_personnel
 
 safe_include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 
@@ -426,6 +426,7 @@ safe_include_router(customer_support_fleet.fleet_router, prefix="/api/v1/fleet",
 safe_include_router(customer_support_fleet.customer_router, prefix="/api/v1/customers", tags=["Customers CRM"])
 safe_include_router(customer_support_fleet.support_router, prefix="/api/v1/support", tags=["Support"])
 safe_include_router(customer_service.router, prefix="/api/v1/customer-service", tags=["Customer Service"])
+safe_include_router(supply_chain.router, prefix="/api/v1/supply-chain", tags=["Supply Chain"])
 safe_include_router(incidents.router, prefix="/api/v1/incidents", tags=["Incidents"])
 safe_include_router(public_api.router, prefix="/api/v1/public", tags=["Public API"])
 safe_include_router(rh.router, prefix="/api/v1/rh", tags=["Ressources Humaines"])

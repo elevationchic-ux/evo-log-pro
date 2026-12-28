@@ -387,6 +387,43 @@ def test_nantissement_cycle_et_levement(db):
         NantissementService.lever(db, n.id, user=u)
 
 
+def test_nantissement_alerte_externe_queuee(db):
+    """Un nantissement alerte les gestionnaires par le canal externe
+    (webhook SMS/WhatsApp) - au tampon, jamais d'envoi simule."""
+    from app.models.user import Role, user_roles
+    from app.services import escalation_service
+
+    co = _compagnie(db, "nanx")
+    c = _client(db, "nanx")
+    c.company_id = co.id
+    db.commit()
+    a = _article(db)
+
+    role = db.query(Role).filter(Role.name == "CHEF_MAGASIN").first()
+    if role is None:
+        role = Role(name="CHEF_MAGASIN", level=2, is_system=True)
+        db.add(role)
+        db.commit()
+    u = User(username=f"nanx-{_ts()}", email=f"nanx-{_ts()}@test.cm",
+             hashed_password="x", full_name="Chef", is_active=True,
+             company_id=co.id, phone="+237600000001")
+    db.add(u)
+    db.commit()
+    db.execute(user_roles.insert().values(user_id=u.id, role_id=role.id))
+    db.commit()
+
+    avant = len(escalation_service._pending_alerts)
+    NantissementService.creer(
+        db, client_id=c.id, code_article=a.code, quantite_nantie=10,
+        article_id=a.id, financier="BGF", user=_acteur(db))
+    assert len(escalation_service._pending_alerts) == avant + 1
+    alerte = escalation_service._pending_alerts[-1]
+    assert alerte["domaine"] == "nantissement"
+    assert alerte["entite_type"] == "nantissement"
+    assert alerte["recipients"] == [{"user_id": u.id, "phone": "+237600000001"}]
+    escalation_service._pending_alerts.pop()
+
+
 def test_execution_refusee_sur_marchandise_nantie(db):
     """Le silo est bloque : la part nantie ne sort pas au client."""
     c = _client(db, "nan2")

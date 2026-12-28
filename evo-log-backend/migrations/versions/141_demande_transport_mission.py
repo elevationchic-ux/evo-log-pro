@@ -23,13 +23,31 @@ def upgrade():
     if "mission_id" in cols:
         return
     with op.batch_alter_table("demandes_transport") as batch:
-        batch.add_column(sa.Column(
-            "mission_id", sa.Integer, sa.ForeignKey("missions.id"), nullable=True))
+        # Colonne sans FK inline puis contrainte nommee : le batch SQLite
+        # (copie-deplace) exige un nom sur les ForeignKeyConstraint.
+        batch.add_column(sa.Column("mission_id", sa.Integer, nullable=True))
+        batch.create_foreign_key(
+            "fk_demande_transport_mission", "missions",
+            ["mission_id"], ["id"])
         batch.create_index("ix_demandes_transport_mission_id",
                            ["mission_id"])
 
 
 def downgrade():
+    # L'index est supprime hors batch (SQLite batch ne connait pas les
+    # index crees par create_index), puis la colonne par copie-deplace.
+    bind = op.get_bind()
+    insp = sa.inspect(bind)
+    if "demandes_transport" in insp.get_table_names():
+        indexes = {i["name"] for i in insp.get_indexes("demandes_transport")}
+        if "ix_demandes_transport_mission_id" in indexes:
+            op.drop_index("ix_demandes_transport_mission_id",
+                          table_name="demandes_transport")
+        cols = {c["name"] for c in insp.get_columns("demandes_transport")}
+        if "mission_id" not in cols:
+            return
+    # La colonne emporte sa cle etrangere lors de la copie-deplace ;
+    # drop_constraint n'est pas requis (et echouerait : SQLite ne
+    # reflete pas les FK dans le batch).
     with op.batch_alter_table("demandes_transport") as batch:
-        batch.drop_index("ix_demandes_transport_mission_id")
         batch.drop_column("mission_id")

@@ -994,7 +994,63 @@ class NantissementService:
         db.commit()
         db.refresh(n)
         NantissementService._notifier(db, n, client)
+        NantissementService._alerte_externe(
+            db, n, client, evenement="creation")
         return n
+
+    @staticmethod
+    def _alerte_externe(
+        db: Session, n: Nantissement, client: Client, *, evenement: str,
+    ) -> int:
+        """Alerte SMS/WhatsApp via ESCALATION_ALERT_WEBHOOK_URL : les
+        gestionnaires de stock et la direction financiere sont joints
+        sur leurs telephones reels. Best-effort : l'evenement metier est
+        deja commite, l'absence de webhook ou de telephone ne bloque rien
+        et n'est jamais presente comme un envoi reussi."""
+        import logging
+        from sqlalchemy import text as _text
+        from app.services import escalation_service
+
+        try:
+            company_id = getattr(n, "company_id", None) or getattr(client, "company_id", None)
+            if not company_id:
+                return 0
+            user_ids = set(_ids_users_par_roles(
+                db, company_id, ("CHEF_MAGASIN", "DIRECTEUR_FINANCIER")))
+            if not user_ids:
+                return 0
+            rows = db.execute(_text(
+                "SELECT id, phone FROM users WHERE company_id = :cid "
+                "AND is_active = 1 AND phone IS NOT NULL AND phone != ''"),
+                {"cid": company_id}).fetchall()
+            phones = {r[0]: r[1] for r in rows}
+            recipients = [{"user_id": uid, "phone": phones[uid]}
+                          for uid in user_ids if uid in phones]
+            if not recipients:
+                return 0
+            client_nom = getattr(client, "name", None) or f"client {client.id}"
+            escalation_service.queue_external_alert({
+                "escalation_id": None,
+                "company_id": company_id,
+                "domaine": "nantissement",
+                "niveau": 2,
+                "role_cible": "CHEF_MAGASIN",
+                "motif": (
+                    f"Nantissement {n.reference} ({evenement}) - {client_nom} : "
+                    f"{float(n.quantite_nantie or 0):g} {n.unite or ''} de "
+                    f"{n.code_article}"
+                    + (f" - {n.financier}" if n.financier else "")
+                    + (" - SILO BLOQUE" if evenement == "creation" else " - LEVEE")),
+                "entite_type": "nantissement",
+                "entite_id": n.id,
+                "recipients": recipients,
+            })
+            return len(recipients)
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "Alerte externe nantissement impossible pour %s",
+                getattr(n, "reference", n), exc_info=True)
+            return 0
 
     @staticmethod
     def _notifier(db: Session, n: Nantissement, client: Client) -> int:
@@ -1055,6 +1111,8 @@ class NantissementService:
         n.motif_levee = motif
         db.commit()
         db.refresh(n)
+        NantissementService._alerte_externe(
+            db, n, n.client, evenement="levee")
         return NantissementService._to_dict(n)
 
     @staticmethod

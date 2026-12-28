@@ -210,6 +210,19 @@ def _queue_external_alert(db: Session, esc: Escalation, company_id: int,
     })
 
 
+def queue_external_alert(alert: dict) -> None:
+    """Ajoute une alerte externe arbitraire au tampon d'emission.
+
+    Point d'entree public pour les evenements metier hors escalades
+    (ex. nantissement BGF) : le dict doit porter au moins ``domaine``,
+    ``motif``, ``entite_type``, ``entite_id`` et ``recipients``
+    (``[{user_id, phone}]``). L'emission reelle reste conditionnee a
+    ESCALATION_ALERT_WEBHOOK_URL dans ``flush_pending_alerts`` - jamais
+    de succes simule.
+    """
+    _pending_alerts.append(alert)
+
+
 def flush_pending_alerts() -> dict:
     """Emet les alertes externes en attente vers ESCALATION_ALERT_WEBHOOK_URL.
 

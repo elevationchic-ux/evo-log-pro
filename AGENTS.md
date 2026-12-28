@@ -166,6 +166,25 @@ reconstruit `livraisons`, `missions_sous_traitant`, `pods`, `documents_pod`
 (FK `client_id` était typée `Date`). UI : `/transport-avance/analytique`
 (GET) + `/transport-avance/operations` (tous les POST/PUT + dispatch/POD).
 
+**Supply chain** (`supply_chain_service.py` + routeur `/api/v1/supply-chain`,
+permissions `supply_chain.pilotage.read` / `supply_chain.commandes.*`, mig 142) :
+vue consolidée de la chaîne réelle — `GET /pipeline` (compteurs par statut sur
+bons de commande, commandes fournisseur, réceptions, stocks, demandes CS,
+missions, retours/litiges), `GET /kpis` (valeur stock, articles sans prix,
+commandes en retard, délai moyen réception, taux de service — `null` si non
+calculable), `GET /flux` (chronologie unifiée filtrable client/fournisseur) et
+le CRUD des **commandes fournisseur manuelles** (`POST /commandes`,
+`GET /commandes[/{id}]`, `POST /commandes/{id}/annuler`) — seul le
+réapprovisionnement automatique existait. Prix : fourni ou repris de la fiche
+stock ; une ligne sans aucun prix refuse la commande entière (pré-validation
+avant toute écriture). UI : `/supply-chain`. Côté customer service :
+`DemandeRetrait`/`DemandeTransport`/`Nantissement` (migrations 136-140,
+`/api/v1/customer-service`) — retraits bloqués jusqu'à solvabilité réelle,
+bon de livraison multi-signataires, transport tarifé par le CS puis
+planifié en mission (`mission_id`, mig 141), nantissements gélant le silo à
+l'exécution. Portail B2B : `/api/v1/b2b-portal/demandes-*` (canal
+`portail_b2b`) + page `/portail-b2b/demandes`.
+
 **Modules sans service métier (justifiés)** : `fix_tables.py`
 (script utilitaire, pas un domaine), `rbac.py` (enums uniquement).
 
