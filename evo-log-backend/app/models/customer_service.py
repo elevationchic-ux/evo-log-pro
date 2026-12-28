@@ -187,12 +187,17 @@ class DemandeTransport(Base):
     date_refus = Column(DateTime(timezone=True))
     motif_refus = Column(Text)
 
+ # Planification : une fois confirmee, la demande est liee a une mission
+ # reelle (transport) - creee ici ou rattachee si elle existe deja.
+    mission_id = Column(Integer, ForeignKey("missions.id"))
+
     notes = Column(Text)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     client = relationship("Client", foreign_keys=[client_id])
     article = relationship("Article", foreign_keys=[article_id])
+    mission = relationship("Mission", foreign_keys=[mission_id])
 
 
 # Nantissement (tierce detention) : la marchandise d'un client sans

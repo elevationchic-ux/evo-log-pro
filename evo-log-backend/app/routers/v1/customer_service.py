@@ -304,6 +304,26 @@ def annuler_demande_transport(
                  user=current_user, motif=payload.motif)
 
 
+class MissionPayload(BaseModel):
+    mission_id: Optional[int] = None
+    camion_id: Optional[int] = None
+    conducteur_id: Optional[int] = None
+
+
+@router.post("/demandes-transport/{demande_id}/mission")
+def planifier_demande_transport(
+    demande_id: int,
+    payload: MissionPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("service_client.transport.modify")),
+):
+    """Lie la demande confirmee a une mission : creee depuis la demande
+    ou rattachee a une mission existante (mission_id)."""
+    return _wrap(DemandeTransportService.lier_mission, db, demande_id,
+                 user=current_user, mission_id=payload.mission_id,
+                 camion_id=payload.camion_id, conducteur_id=payload.conducteur_id)
+
+
 # ---------------------------------------------------------------------------
 # Nantissements (tierce detention / financement BGF) : la quantite portee
 # est gelee dans le silo tant que le financement n'est pas leve.

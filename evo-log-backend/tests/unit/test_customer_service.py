@@ -271,6 +271,52 @@ def test_transport_cycle_tarifer_confirmer(db):
     assert cf["statut"] == "confirmee"
 
 
+def test_transport_lier_mission_creee_et_unique(db):
+    """Une demande confirmee se planifie en mission reelle ; une seule
+    mission par demande, et uniquement apres confirmation."""
+    from app.models.transport import Mission
+
+    c = _client(db, "trm")
+    u = _acteur(db)
+    d = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=4, type_camion="26T",
+        origine="Port de Douala", destination="Yaounde",
+        date_debut=date(2026, 2, 1), user=u)
+
+    # Refuse avant confirmation.
+    with pytest.raises(DemandeTransportError, match="confirmee"):
+        DemandeTransportService.lier_mission(db, d.id, user=u)
+
+    DemandeTransportService.tarifer(db, d.id, user=u, prix_forfait=200000)
+    DemandeTransportService.confirmer(db, d.id, user=u)
+
+    out = DemandeTransportService.lier_mission(db, d.id, user=u)
+    assert out["statut"] == "confirmee"
+    assert out["planifiable"] is False
+    assert out["mission_id"] is not None
+
+    m = db.query(Mission).filter(Mission.id == out["mission_id"]).first()
+    assert m is not None
+    assert m.client_id == c.id
+    assert m.type_mission == "transport_client"
+    assert m.point_depart == "Port de Douala"
+    assert m.point_arrivee == "Yaounde"
+    assert m.statut.value == "planifiee" if hasattr(m.statut, "value") else m.statut == "planifiee"
+
+    # Une seule mission par demande.
+    with pytest.raises(DemandeTransportError, match="deja liee"):
+        DemandeTransportService.lier_mission(db, d.id, user=u)
+
+    # La meme mission ne peut pas servir deux demandes.
+    d2 = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=1, user=u)
+    DemandeTransportService.tarifer(db, d2.id, user=u, prix_forfait=50000)
+    DemandeTransportService.confirmer(db, d2.id, user=u)
+    with pytest.raises(DemandeTransportError, match="deja liee"):
+        DemandeTransportService.lier_mission(
+            db, d2.id, user=u, mission_id=m.id)
+
+
 def test_transport_refus_et_annulation_motif(db):
     c = _client(db, "tr3")
     u = _acteur(db)

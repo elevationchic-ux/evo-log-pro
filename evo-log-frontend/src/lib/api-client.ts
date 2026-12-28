@@ -1472,6 +1472,8 @@ export const demandeTransportAPI = {
     apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/refuser`, { motif }),
   annuler: (id: number, motif?: string) =>
     apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/annuler`, { motif }),
+  lierMission: (id: number, data?: Record<string, unknown>) =>
+    apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/mission`, data ?? {}),
 };
 
 

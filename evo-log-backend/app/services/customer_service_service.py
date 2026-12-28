@@ -31,6 +31,7 @@ from app.models.magasin import Article, Entrepot
 from app.models.acconage import Navire, Escale
 from app.models.finance import Facture, FactureStatus
 from app.models.finance_ohada import FactureNew
+from app.models.transport import Mission, MissionStatus
 from app.models.user import User
 
 
@@ -798,6 +799,68 @@ class DemandeTransportService:
         db.refresh(d)
         return DemandeTransportService._to_dict(d)
 
+    @staticmethod
+    def lier_mission(
+        db: Session, demande_id: int, *, user: User,
+        mission_id: Optional[int] = None,
+        camion_id: Optional[int] = None,
+        conducteur_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Lie la demande confirmee a une mission de transport reelle.
+
+        Deux modes :
+        - ``mission_id`` fourni : rattache une mission existante (elle ne
+          doit pas deja servir une autre demande de transport) ;
+        - sinon : cree une mission PLANIFIEE depuis les champs de la
+          demande (origine/destination, client, dates) - les champs non
+          renseignes restent vides, jamais devines.
+
+        Une seule mission par demande ; une demande deja liee est refusee.
+        """
+        d = DemandeTransportService._get(db, demande_id)
+        if d.statut != TRANSPORT_CONFIRMEE:
+            raise DemandeTransportError(
+                "Seule une demande 'confirmee' peut etre planifiee en mission "
+                f"(actuel : {d.statut}).")
+        if d.mission_id:
+            raise DemandeTransportError(
+                f"Cette demande est deja liee a la mission #{d.mission_id}.")
+
+        if mission_id is not None:
+            m = db.query(Mission).filter(Mission.id == mission_id).first()
+            if not m:
+                raise DemandeTransportError(f"Mission {mission_id} introuvable.")
+            deja = db.query(DemandeTransport).filter(
+                DemandeTransport.mission_id == m.id,
+                DemandeTransport.id != d.id).first()
+            if deja:
+                raise DemandeTransportError(
+                    f"La mission #{m.id} est deja liee a {deja.reference}.")
+        else:
+            m = Mission(
+                reference=_ref("MSN-CS"),
+                client_id=d.client_id,
+                type_mission="transport_client",
+                statut=MissionStatus.PLANIFIEE,
+                point_depart=d.origine,
+                point_arrivee=d.destination or d.point_dechargement,
+                date_debut_prevue=(
+                    datetime.combine(d.date_debut, datetime.min.time())
+                    if d.date_debut else None),
+                camion_id=camion_id,
+                conducteur_id=conducteur_id,
+                company_id=getattr(d, "company_id", None),
+                notes=(f"Issue de la demande de transport {d.reference}."
+                       + (f" {d.notes}" if d.notes else "")),
+            )
+            db.add(m)
+            db.flush()
+
+        d.mission_id = m.id
+        db.commit()
+        db.refresh(d)
+        return DemandeTransportService._to_dict(d)
+
  # ------------------------------------------------------------------
  # Consultation
  # ------------------------------------------------------------------
@@ -834,6 +897,9 @@ class DemandeTransportService:
             "notes": d.notes,
             "tarifable": d.statut == TRANSPORT_SOUMISE,
             "confirmable": d.statut == TRANSPORT_TARIFEE,
+            "planifiable": d.statut == TRANSPORT_CONFIRMEE and not d.mission_id,
+            "mission_id": d.mission_id,
+            "mission_reference": d.mission.reference if d.mission else None,
         }
 
     @staticmethod

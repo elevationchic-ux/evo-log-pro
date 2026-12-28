@@ -15,6 +15,7 @@ interface Demande {
   mode_tarif: string; prix_forfait?: number; tarif_motif?: string;
   canal: string; statut: string;
   tarifable: boolean; confirmable: boolean;
+  planifiable?: boolean; mission_id?: number; mission_reference?: string;
   motif_refus?: string; motif_annulation?: string;
 }
 
@@ -160,6 +161,16 @@ export default function DemandesTransportPage() {
                     {d.confirmable && (
                       <button onClick={() => agir(() => demandeTransportAPI.confirmer(d.id), 'Demande confirmée')}
                         className="text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700">Confirmer</button>
+                    )}
+                    {d.planifiable && (
+                      <button onClick={() => agir(() => demandeTransportAPI.lierMission(d.id), 'Mission créée et liée')}
+                        className="text-xs px-2 py-1 rounded bg-sky-600 text-white hover:bg-sky-700">Planifier</button>
+                    )}
+                    {d.mission_id && (
+                      <span className="text-xs px-2 py-1 rounded bg-slate-100 text-slate-600 font-mono"
+                        title="Mission liée">
+                        {d.mission_reference ?? `#${d.mission_id}`}
+                      </span>
                     )}
                     {(d.statut === 'soumise' || d.statut === 'tarifee') && (
                       <>
