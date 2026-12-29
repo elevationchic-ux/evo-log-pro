@@ -313,12 +313,29 @@ export const rbacAPI = {
   listAccreditations: (params?: Record<string, unknown>) => apiClient.get('/api/accreditations/', { params }),
   createAccreditation: (data: any, companyId?: number) =>
     apiClient.post('/api/accreditations/', data, { params: companyId ? { company_id: companyId } : {} }),
+  // Agrément daté : accès temporaire à des modules/sous-modules du catalogue
+  // (chaque préfixe devient une accréditation à code joker, expiration auto).
+  creerAgrement: (data: { user_id: number; libelle: string; prefixes: string[]; date_debut?: string; date_fin: string; motif?: string }, companyId?: number) =>
+    apiClient.post('/api/accreditations/agrement', data, { params: companyId ? { company_id: companyId } : {} }),
   deleteAccreditation: (id: number) => apiClient.delete(`/api/accreditations/${id}`),
   listSharedAccess: (params?: Record<string, unknown>) => apiClient.get('/api/shared-access/', { params }),
   setSharedAccess: (data: { module_key: string; libelle?: string; autorise_tous_utilisateurs: boolean }, companyId?: number) =>
     apiClient.post('/api/shared-access/', data, { params: companyId ? { company_id: companyId } : {} }),
   seedSharedAccess: (companyId?: number) =>
     apiClient.post('/api/shared-access/initialiser', null, { params: companyId ? { company_id: companyId } : {} }),
+};
+
+/** Délégations / suppléances : le suppléant hérite des droits granulaires du
+ *  titulaire pendant la période (ex. secrétaire remplaçant un congé maternité).
+ *  L'héritage s'arrête automatiquement à date_fin. */
+export const delegationsAPI = {
+  mes: () => apiClient.get('/api/v1/delegations/mes'),
+  list: (params?: Record<string, unknown>) => apiClient.get('/api/v1/delegations/', { params }),
+  create: (data: { titulaire_id: number; suppleant_id: number; date_debut: string; date_fin: string; motif?: string }) =>
+    apiClient.post('/api/v1/delegations/', data),
+  update: (id: number, data: { date_debut?: string; date_fin?: string; motif?: string; actif?: boolean }) =>
+    apiClient.put(`/api/v1/delegations/${id}`, data),
+  remove: (id: number) => apiClient.delete(`/api/v1/delegations/${id}`),
 };
 
 // ─── Service Auth & Sécurité Compte ──────────────────────────────────────────

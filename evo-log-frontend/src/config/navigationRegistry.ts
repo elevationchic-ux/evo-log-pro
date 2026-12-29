@@ -1511,6 +1511,16 @@ export const NAVIGATION_REGISTRY: Record<string, ModuleNavConfig> = {
         requiredRoles: ['ADMIN', 'SUPER_ADMIN']
       },
       {
+        label: 'Délégations & Suppléances',
+        path: '/admin/delegations',
+        icon: ArrowRightLeft,
+        badge: 'Suppléance',
+        tcode: 'KADM_DEL',
+        description: 'Un collaborateur exerce temporairement les droits d\'un autre pendant une période datée (congé, mission) - héritage automatique et extinction à date_fin',
+        businessProcess: 'Gouvernance des accès',
+        requiredRoles: ['ADMIN', 'SUPER_ADMIN', 'ADMIN_RH']
+      },
+      {
         label: 'Espaces Communs par Entreprise',
         path: '/admin/espaces-communs',
         icon: Globe,

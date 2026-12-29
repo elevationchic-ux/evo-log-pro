@@ -103,7 +103,13 @@ modif backend), frontend `npm run dev` (:3000,
   passerelle SMS/WhatsApp de l'exploitant - vide = canal inactif, jamais
   de faux succès). Délégations : `app/services/delegation_service.py` +
   `/api/v1/delegations` - le suppléant hérite des droits granulaires du
-  titulaire (`require_perm` repli), migration 132.
+  titulaire (`require_perm` repli), migration 132, page
+  `/admin/delegations`. Agréments datés : `POST
+  /api/v1/accreditations/agrement` ouvre des modules/sous-modules du
+  catalogue (`module`, `module.sous_module` → codes jokers `.*`) pour une
+  période bornée - expiration automatique via `Accreditation.est_valide()`,
+  `octroye_par` trace l'octroi ; UI dans `/admin/accreditations` (type
+  « agrément », sélecteur d'arbre catalogue).
 - **Hors-ligne** : outbox IndexedDB `src/utils/offlineSync.ts` (FIFO,
   retry 3× backoff, rejeu auto au `online`) + service worker
   `public/sw.js` + indicateur header + page `/offline`. Types :

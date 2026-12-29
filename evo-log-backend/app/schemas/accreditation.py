@@ -41,9 +41,28 @@ class AccreditationResponse(AccreditationBase):
     statut: str
     octroye_par: Optional[int] = None
     created_at: Optional[datetime] = None
+    valide_aujourdhui: bool = False
+    expiree: bool = False
 
     class Config:
         from_attributes = True
+
+
+class AgrementCreate(BaseModel):
+    """Agrément daté : accès temporaire à un ensemble de modules /
+    sous-modules (préfixes de codes de permission du catalogue).
+
+    Chaque préfixe (``module`` ou ``module.sous_module`` ou code complet)
+    devient une accréditation ``type=permission`` à code joker
+    (``prefixe.*``) - l'expiration est automatique via ``est_valide()``.
+    """
+    user_id: int
+    libelle: str = Field(..., max_length=150)
+    prefixes: List[str] = Field(..., min_length=1,
+                                description="Modules/sous-modules du catalogue, ex: acconage ou acconage.navire")
+    date_debut: Optional[date] = None
+    date_fin: date = Field(..., description="Fin de la période d'agrément (expiration automatique)")
+    motif: Optional[str] = None
 
 
 # ── SharedAccess (modules communs par entreprise) ─────────────────────────────

@@ -21,8 +21,11 @@ from app.models.accreditation import (
     Accreditation, SharedAccess, DEFAULT_SHARED_MODULES,
     ACC_TYPE_PERMISSION, ACC_TYPE_SCOPE,)
 from app.models.user import User
+from datetime import date as _date
+
 from app.schemas.accreditation import (
-    AccreditationCreate, AccreditationUpdate, SharedAccessCreate,)
+    AccreditationCreate, AccreditationUpdate, SharedAccessCreate,
+    AgrementCreate,)
 from app.utils.rbac import require_company_admin
 
 router = APIRouter()
@@ -51,7 +54,31 @@ def _accred_dict(a: Accreditation) -> dict:
         "motif": a.motif,
         "octroye_par": a.octroye_par,
         "created_at": a.created_at,
+        "valide_aujourdhui": a.est_valide(),
+        "expiree": bool(a.date_fin and a.date_fin < _date.today()),
     }
+
+
+def _prefixes_valides() -> set:
+    """Prefixes accordables du catalogue : ``module``, ``module.sous_module``
+    et code complet ``module.sous_module.action``."""
+    from app.core.permission_catalog import iter_permission_rows
+    prefixes = set()
+    for code, _dom, module, sub, _action in iter_permission_rows():
+        prefixes.add(module)
+        prefixes.add(f"{module}.{sub}")
+        prefixes.add(code)
+    return prefixes
+
+
+def _prefix_vers_code(prefixe: str) -> str:
+    """Normalise un prefixe en code de permission a joker.
+
+    ``acconage`` -> ``acconage.*`` ; ``acconage.navire`` ->
+    ``acconage.navire.*`` ; un code complet a 3 segments est conserve.
+    """
+    p = (prefixe or "").strip().rstrip(".*").strip(".")
+    return p if p.count(".") == 2 else f"{p}.*"
 
 
 def _resolve_target_company(current: User, requested: Optional[int]) -> int:
@@ -128,6 +155,64 @@ def creer_accreditation(
     db.commit()
     db.refresh(acc)
     return _accred_dict(acc)
+
+
+@router.post("/agrement", status_code=status.HTTP_201_CREATED,
+             summary="Agrément daté : accès temporaire à des modules/sous-modules")
+def creer_agrement(
+    payload: AgrementCreate,
+    company_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current: User = Depends(require_company_admin),):
+    """Politique d'agrément : une période bornée pendant laquelle
+    l'utilisateur accède aux modules/sous-modules sélectionnés dans le
+    catalogue. Chaque préfixe devient une accréditation ``permission`` à
+    code joker ; à ``date_fin`` le moteur cesse de les appliquer
+    automatiquement (accès bloqué, données conservées, ``octroye_par``
+    conserve la trace de l'octroi)."""
+    cid = _resolve_target_company(current, company_id)
+    _assert_user_in_company(db, payload.user_id, cid)
+    if payload.date_debut and payload.date_fin < payload.date_debut:
+        raise HTTPException(status_code=422, detail="date_fin anterieure a date_debut")
+
+    valides = _prefixes_valides()
+    demandes = []
+    for brut in payload.prefixes:
+        p = (brut or "").strip()
+        if p not in valides:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Module inconnu du catalogue : {brut!r} "
+                       "(attendu : module, module.sous_module ou code complet)")
+        code = _prefix_vers_code(p)
+        if code not in demandes:
+            demandes.append(code)
+
+    crees = []
+    for code in demandes:
+        module = code.split(".")[0]
+        acc = Accreditation(
+            user_id=payload.user_id,
+            company_id=cid,
+            code=f"ACC-{secrets.token_hex(4).upper()}",
+            libelle=payload.libelle,
+            type=ACC_TYPE_PERMISSION,
+            permission_code=code,
+            perimetre_utilisateurs="[]",
+            module=module,
+            date_debut=payload.date_debut,
+            date_fin=payload.date_fin,
+            statut="actif",
+            motif=payload.motif,
+            octroye_par=current.id,)
+        db.add(acc)
+        crees.append(acc)
+    db.commit()
+    for acc in crees:
+        db.refresh(acc)
+    return {"user_id": payload.user_id, "company_id": cid,
+            "date_fin": payload.date_fin, "nb": len(crees),
+            "accreditations": [_accred_dict(a) for a in crees]}
 
 
 @router.put("/{accred_id}", summary="Modifier une accréditation")
