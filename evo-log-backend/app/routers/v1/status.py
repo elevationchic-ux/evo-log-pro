@@ -1,24 +1,31 @@
-from fastapi import APIRouter
-from datetime import datetime
+from fastapi import APIRouter, Depends
+from datetime import datetime, timezone
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
 
 router = APIRouter()
 
 @router.get("/public-status")
-def get_public_system_status():
-    """N24: Public status page endpoint showing overall SLA, uptime, and service health."""
+def get_public_system_status(db: Session = Depends(get_db)):
+    """Public status derived from real probes; no invented SLA or uptime."""
+    try:
+        db.execute(text("SELECT 1"))
+        database_status = "OPERATIONAL"
+    except Exception:
+        database_status = "DEGRADED"
+
+    platform_status = "OPERATIONAL" if database_status == "OPERATIONAL" else "DEGRADED"
     return {
-        "status": "OPERATIONAL",
+        "status": platform_status,
         "platform_name": "EVO-LOG SaaS Platform",
-        "sla_target": "99.5%",
-        "current_uptime_percentage": "99.98%",
-        "timestamp": datetime.utcnow().isoformat(),
+        "sla_target": None,
+        "current_uptime_percentage": None,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "services": [
-            {"name": "API Core Engine", "status": "OPERATIONAL", "latency_ms": 28},
-            {"name": "Database PostgreSQL (RLS)", "status": "OPERATIONAL", "latency_ms": 4},
-            {"name": "Redis Event Stream", "status": "OPERATIONAL", "latency_ms": 2},
-            {"name": "Celery Background Workers", "status": "OPERATIONAL", "active_jobs": 0},
-            {"name": "MinIO Document Vault", "status": "OPERATIONAL", "latency_ms": 15},
-            {"name": "WhatsApp Business Gateway", "status": "OPERATIONAL", "latency_ms": 120}
+            {"name": "API Core Engine", "status": "OPERATIONAL"},
+            {"name": "Database", "status": database_status},
         ],
-        "incident_history": []
+        "incident_history": None,
     }

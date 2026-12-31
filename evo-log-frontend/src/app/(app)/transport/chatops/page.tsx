@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLayout } from '@/components/layout/ModuleLayout';
 import { MessageSquare, Bot, User, Send, Smartphone, RefreshCw, CarFront, PackageCheck, Fuel } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiClient } from '@/lib/api-client';
 
 export default function ChatOpsDashboard() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -16,14 +17,9 @@ export default function ChatOpsDashboard() {
 
   const fetchLogs = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/webhooks/chatops/logs`);
-      if (res.ok) {
-        setBotStatus('online');
-        const data = await res.json();
-        setLogs(data.logs || []);
-      } else {
-        setBotStatus('offline');
-      }
+      const res = await apiClient.get('/api/v1/webhooks/chatops/logs');
+      setBotStatus('online');
+      setLogs(res.data?.logs || []);
     } catch (err) {
       setBotStatus('offline');
       console.error(err);
@@ -55,10 +51,9 @@ export default function ChatOpsDashboard() {
     if (!testMessage.trim()) return;
     
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/webhooks/whatsapp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: testMessage, sender: testSender })
+      await apiClient.post('/api/v1/chatops/simulate', {
+        message: testMessage,
+        sender: testSender,
       });
       setTestMessage('');
       toast.success("Message envoyé à K-Bot !");

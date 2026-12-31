@@ -1,8 +1,12 @@
-from fastapi import APIRouter, Request, Response, HTTPException, status, Query
+from fastapi import APIRouter, Request, Response, HTTPException, status, Query, Depends
+from app.core.permissions import require_perm
+from app.models.user import User
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any, List
 import os
 import logging
+import hmac
+import hashlib
 from datetime import datetime
 
 # Pas de prefix interne: les routes portent leur chemin complet pour eviter
@@ -13,11 +17,17 @@ logger = logging.getLogger(__name__)
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "evo-log-whatsapp-verify-token-2026")
 WHATSAPP_CLOUD_API_TOKEN = os.getenv("WHATSAPP_CLOUD_API_TOKEN", "")
 WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_APP_SECRET = os.getenv("WHATSAPP_APP_SECRET", "")
 
 class SendWhatsAppMessageSchema(BaseModel):
     to_number: str = Field(..., example="+237699001122")
     template_name: str = Field("mission_assigned", example="mission_assigned")
     parameters: List[str] = Field(..., example=["OT-2026-089", "Douala Port", "Yaoundé Depot"])
+
+
+class ChatOpsSimulateSchema(BaseModel):
+    sender: str = Field(..., min_length=1, max_length=50)
+    message: str = Field(..., min_length=1, max_length=2000)
 
 # Journal ChatOps en mémoire (ring buffer): alimente la page /transport/chatops.
 # Volontairement sans persistance: les échanges réels vivent dans WhatsApp/Meta,
@@ -35,9 +45,27 @@ def _chatops_append(entry: Dict[str, Any]) -> None:
 
 
 @router.get("/api/v1/webhooks/chatops/logs")
-def get_chatops_logs(limit: int = Query(50, ge=1, le=100)):
+def get_chatops_logs(
+    limit: int = Query(50, ge=1, le=100),
+    current_user: User = Depends(require_perm("transport.chat_ops.read")),
+):
     """Journal des échanges WhatsApp entrants/sortants vus par le bot K-Bot."""
     return {"logs": _CHATOPS_LOGS[-limit:], "total": len(_CHATOPS_LOGS)}
+
+
+@router.post("/api/v1/chatops/simulate")
+def simulate_chatops_message(
+    payload: ChatOpsSimulateSchema,
+    current_user: User = Depends(require_perm("transport.chat_ops.create")),
+):
+    """Ajouter un message de test au journal ChatOps visible aux utilisateurs autorisés."""
+    _chatops_append({
+        "sender": payload.sender.strip(),
+        "text": payload.message.strip(),
+        "timestamp": datetime.utcnow().isoformat(),
+        "is_bot": False,
+    })
+    return {"status": "recorded", "pending": False}
 
 # Meta verifie le webhook en GET sur l'URL exacte /api/v1/webhooks/whatsapp
 # (appelee par la page ChatOps du frontend).
@@ -57,11 +85,26 @@ def verify_whatsapp_webhook(
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Verification token mismatch")
 
 @router.post("/api/v1/webhooks/whatsapp")
-async def receive_whatsapp_notification(request: Request):
+async def receive_whatsapp_notification(
+    request: Request,
+):
     """
     Receive incoming messages and status callbacks from WhatsApp Business Cloud API.
     Handles driver responses (e.g. "CONFIRM OT-2026-089" or POD uploads via WhatsApp).
     """
+    body = await request.body()
+    if WHATSAPP_APP_SECRET:
+        signature = request.headers.get("x-hub-signature-256", "")
+        expected = "sha256=" + hmac.new(
+            WHATSAPP_APP_SECRET.encode("utf-8"),
+            body,
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Signature WhatsApp invalide",
+            )
     payload = await request.json()
     logger.info(f"Incoming WhatsApp notification: {payload}")
 
@@ -107,7 +150,10 @@ async def receive_whatsapp_notification(request: Request):
     }
 
 @router.post("/api/v1/whatsapp/send")
-def send_whatsapp_template_message(payload: SendWhatsAppMessageSchema):
+def send_whatsapp_template_message(
+    payload: SendWhatsAppMessageSchema,
+    current_user: User = Depends(require_perm("transport.chat_ops.create")),
+):
     """
     Send outbound WhatsApp Business notification (Transport orders, delivery updates, alert notifications).
     Requires WHATSAPP_CLOUD_API_TOKEN + WHATSAPP_PHONE_NUMBER_ID env vars.

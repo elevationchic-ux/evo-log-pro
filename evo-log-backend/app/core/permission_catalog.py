@@ -242,7 +242,7 @@ DOMAINS: Dict[str, Dict] = {
     "transport": {
         "label": "Transport & Flotte",
         "modules": {
-            "transport": {"label": "Transport", "sub_modules": {"mission": ACTIONS, "dispatch": ["read", "create", "modify", "approve"], "epod": ["read", "create", "modify"], "carburant": ACTIONS,
+            "transport": {"label": "Transport", "sub_modules": {"mission": ACTIONS, "dispatch": ["read", "create", "modify", "approve"], "epod": ["read", "create", "modify"], "carburant": ACTIONS, "chat_ops": ["read", "create"],
  # transport approfondi (routeur transport_deep). Registres reels
  # de l'exploitation du fret (plan de tournee, convoi, matieres dangereuses
  # ADR, facturation fret, checkpoint, penalites, assurance marchandise,
