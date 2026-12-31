@@ -8,6 +8,7 @@ import {
 import { billOfLoadingAPI } from '@/lib/api-client';
 import { apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
+import { useCan } from '@/hooks/useCan';
 
 interface BLItem {
   id: number;
@@ -53,6 +54,10 @@ const emptyCommodity = (): BLFormCommodity => ({
 });
 
 export default function BillOfLoadingPage() {
+  const can = useCan();
+  const canRead = can('transit.declaration.read');
+  const canCreate = can('transit.declaration.create');
+  const canModify = can('transit.declaration.modify');
   const [items, setItems] = useState<BLItem[]>([]);
   const [stats, setStats] = useState({
     total_connaissements: 0,
@@ -86,7 +91,7 @@ export default function BillOfLoadingPage() {
   });
 
   useEffect(() => {
-    if (!isModalOpen) return;
+    if (!isModalOpen || !canCreate) return;
     Promise.all([
       apiClient.get('/api/v1/magasin/clients', { params: { limit: 500 } }),
       apiClient.get('/api/v1/magasin/articles', { params: { limit: 500 } }),
@@ -98,9 +103,14 @@ export default function BillOfLoadingPage() {
       setArticles([]);
       toast.error('Impossible de charger les clients et articles');
     });
-  }, [isModalOpen]);
+  }, [isModalOpen, canCreate]);
 
   const fetchData = useCallback(async () => {
+    if (!canRead) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [resList, resStats] = await Promise.allSettled([
@@ -122,7 +132,7 @@ export default function BillOfLoadingPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statutFilter]);
+  }, [search, statutFilter, canRead]);
 
   useEffect(() => {
     fetchData();
@@ -213,12 +223,12 @@ export default function BillOfLoadingPage() {
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
+          {canCreate && <button
             onClick={() => setIsModalOpen(true)}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm shadow-lg shadow-cyan-600/20 transition-all"
           >
             <Plus className="w-4 h-4" /> Nouveau B/L & BSC
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -376,7 +386,7 @@ export default function BillOfLoadingPage() {
                       )}
                     </td>
                     <td className="py-4 px-5 text-right">
-                      {b.statut !== 'valide' && (
+                      {canModify && b.statut !== 'valide' && (
                         <button
                           onClick={() => {
                             setValidationTargetId(b.id);

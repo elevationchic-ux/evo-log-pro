@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.permissions import require_perm
 from app.models.user import User
 from app.models.douane_cameroun import BSC, CSC
 from app.models.transit import DossierTransit
@@ -113,7 +114,7 @@ async def get_bills_of_loading(
     skip: int = 0,
     limit: int = 50,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.read"))
 ):
     """Liste tous les connaissements et leurs Bulletins de Soumission Connaissement (BSC)"""
     query = _scope_bl(db.query(BSC), BSC, current_user)
@@ -177,7 +178,7 @@ async def get_bills_of_loading(
 @router.get("/stats")
 async def get_bl_stats(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.read"))
 ):
     """Métriques consolidées des connaissements et soumissions douanières"""
     base = _scope_bl(db.query(BSC), BSC, current_user)
@@ -202,7 +203,7 @@ async def get_bl_stats(
 async def create_bill_of_loading(
     payload: BLCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.create"))
 ):
     """Enregistre un nouveau connaissement maritime avec son BSC"""
     if payload.client_id is None and payload.article_id is None and not payload.marchandises:
@@ -218,8 +219,24 @@ async def create_bill_of_loading(
     )
     if getattr(current_user, "company_id", None):
         client_query = client_query.filter(Client.company_id == current_user.company_id)
-    if not client_query.first():
+    client_obj = client_query.first()
+    if not client_obj:
         raise HTTPException(status_code=400, detail="Client introuvable ou inactif dans cette organisation")
+
+    company_id = getattr(current_user, "company_id", None) or getattr(client_obj, "company_id", None)
+    if company_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Un rattachement entreprise actif est requis pour les connaissements.",
+        )
+    if db.query(BSC).filter(
+        BSC.company_id == company_id,
+        BSC.numero_connaisse == payload.numero_connaisse.strip(),
+    ).first():
+        raise HTTPException(
+            status_code=409,
+            detail="Un connaissement portant ce numéro existe déjà dans l'entreprise.",
+        )
 
     submitted_lines = payload.marchandises or [
         BLCommodity(
@@ -272,7 +289,7 @@ async def create_bill_of_loading(
     emission_date = payload.date_emission or date.today()
 
     bsc = BSC(
-        company_id=current_user.company_id,
+        company_id=company_id,
         numero_bsc=f"BSC-CM-{datetime.now():%Y%m%d}-{uuid4().hex.upper()}",
         numero_connaisse=payload.numero_connaisse,
         client_id=payload.client_id,
@@ -314,7 +331,7 @@ async def create_bill_of_loading(
 async def get_bill_of_loading_detail(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.read"))
 ):
     """Détail d'un connaissement, avec inspection CSC et dossier de transit associé"""
     bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
@@ -377,7 +394,7 @@ async def update_bill_of_loading(
     id: int,
     payload: BLUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.modify"))
 ):
     """Met à jour les informations d'un connaissement"""
     bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
@@ -498,7 +515,7 @@ async def validate_bill_of_loading(
     id: int,
     reference_cncc: Optional[str] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.modify"))
 ):
     """
     Marque le BSC comme validé en enregistrant la référence CNCC ÉMISE HORS LIGNE.
@@ -540,7 +557,7 @@ async def validate_bill_of_loading(
 async def delete_bill_of_loading(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("transit.declaration.modify"))
 ):
     """Supprime un enregistrement de connaissement"""
     bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
