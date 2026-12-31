@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useCan } from '@/hooks/useCan';
 import { demandeTransportAPI, tiersAPI, masterDataAPI } from '@/lib/api-client';
+import { HistoriqueDossier, AssignControl } from '@/components/customer-service/HistoriqueDossier';
 
 interface Demande {
   id: number; reference: string;
@@ -28,18 +30,29 @@ const STATUTS: Record<string, { label: string; cls: string }> = {
 };
 
 export default function DemandesTransportPage() {
+  const can = useCan();
+  const canRead = can('service_client.transport.read');
+  const canCreate = can('service_client.transport.create');
+  const canApprove = can('service_client.transport.approve');
+  const canModify = can('service_client.transport.modify');
   const [rows, setRows] = useState<Demande[]>([]);
   const [loading, setLoading] = useState(false);
   const [statut, setStatut] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [tarif, setTarif] = useState<Demande | null>(null);
   const [refus, setRefus] = useState<Demande | null>(null);
+  const [detail, setDetail] = useState<Demande | null>(null);
   const [motifRefus, setMotifRefus] = useState('');
 
   const [clients, setClients] = useState<any[]>([]);
   const [articles, setArticles] = useState<any[]>([]);
 
   const charger = useCallback(async () => {
+    if (!canRead) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await demandeTransportAPI.lister(statut ? { statut } : {});
@@ -49,11 +62,12 @@ export default function DemandesTransportPage() {
     } finally {
       setLoading(false);
     }
-  }, [statut]);
+  }, [canRead, statut]);
 
   useEffect(() => { charger(); }, [charger]);
 
   useEffect(() => {
+    if (!canCreate) return;
     (async () => {
       const [c, a] = await Promise.allSettled([
         tiersAPI.getClients({ limit: 500 }),
@@ -61,8 +75,11 @@ export default function DemandesTransportPage() {
       ]);
       const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data?.items ?? r.value.data ?? []) : [];
       setClients(pick(c)); setArticles(pick(a));
+      if (c.status === 'rejected' || a.status === 'rejected') {
+        toast.error('Chargement des clients ou articles impossible');
+      }
     })();
-  }, []);
+  }, [canCreate]);
 
   const agir = async (fn: () => Promise<any>, msg: string) => {
     try {
@@ -82,14 +99,20 @@ export default function DemandesTransportPage() {
           <h1 className="text-2xl font-bold text-slate-800">Demandes de transport</h1>
           <p className="text-sm text-slate-500 mt-1">
             Besoins clients (camions, destination, période) : le customer service cause
-            puis tarife — aucun prix n'est produit automatiquement.
+            puis tarife  aucun prix n'est produit automatiquement.
           </p>
         </div>
-        <button onClick={() => setShowCreate(true)}
+        {canCreate && <button onClick={() => setShowCreate(true)}
           className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">
           + Nouvelle demande
-        </button>
+        </button>}
       </div>
+
+      {!canRead && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Vous n’avez pas la permission de consulter les demandes de transport.
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-slate-200 p-4 flex gap-3 items-center">
         <label className="text-sm text-slate-600">Statut</label>
@@ -154,15 +177,23 @@ export default function DemandesTransportPage() {
                   <td className="px-4 py-3 text-xs">{d.canal === 'customer_service' ? 'CS' : d.canal}</td>
                   <td className="px-4 py-3"><span className={`text-xs px-2 py-1 rounded-full ${st.cls}`}>{st.label}</span></td>
                   <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                    {d.tarifable && (
+                    {canRead && <button onClick={async () => {
+                      try {
+                        const r = await demandeTransportAPI.detail(d.id);
+                        setDetail(r.data?.data ?? d);
+                      } catch (e: any) {
+                        toast.error(e?.response?.data?.detail || 'Détail de la demande indisponible');
+                      }
+                    }} className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">Détail</button>}
+                    {canApprove && d.tarifable && (
                       <button onClick={() => setTarif(d)}
                         className="text-xs px-2 py-1 rounded bg-indigo-600 text-white hover:bg-indigo-700">Tarifer</button>
                     )}
-                    {d.confirmable && (
+                    {canApprove && d.confirmable && (
                       <button onClick={() => agir(() => demandeTransportAPI.confirmer(d.id), 'Demande confirmée')}
                         className="text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700">Confirmer</button>
                     )}
-                    {d.planifiable && (
+                    {canModify && d.planifiable && (
                       <button onClick={() => agir(() => demandeTransportAPI.lierMission(d.id), 'Mission créée et liée')}
                         className="text-xs px-2 py-1 rounded bg-sky-600 text-white hover:bg-sky-700">Planifier</button>
                     )}
@@ -172,14 +203,16 @@ export default function DemandesTransportPage() {
                         {d.mission_reference ?? `#${d.mission_id}`}
                       </span>
                     )}
-                    {(d.statut === 'soumise' || d.statut === 'tarifee') && (
+                    {(canApprove || canModify) && (d.statut === 'soumise' || d.statut === 'tarifee') && (
                       <>
-                        <button onClick={() => { setRefus(d); setMotifRefus(''); }}
-                          className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50">Refuser</button>
-                        <button onClick={() => {
+                        {canApprove && (
+                          <button onClick={() => { setRefus(d); setMotifRefus(''); }}
+                            className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50">Refuser</button>
+                        )}
+                        {canModify && <button onClick={() => {
                           const m = window.prompt('Motif d\'annulation (optionnel)');
-                          if (m !== null) agir(() => demandeTransportAPI.annuler(d.id, m), 'Demande annulée');
-                        }} className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">Annuler</button>
+                          if (m !== null) agir(() => demandeTransportAPI.annuler(d.id, m.trim()), 'Demande annulée');
+                        }} className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">Annuler</button>}
                       </>
                     )}
                   </td>
@@ -190,15 +223,49 @@ export default function DemandesTransportPage() {
         </table>
       </div>
 
-      {showCreate && (
+      {showCreate && canCreate && (
         <CreateModal clients={clients} articles={articles}
           onClose={() => setShowCreate(false)} onCreated={async () => { setShowCreate(false); await charger(); }} />
       )}
 
-      {tarif && <TarifModal demande={tarif} onClose={() => setTarif(null)}
+      {tarif && canApprove && <TarifModal demande={tarif} onClose={() => setTarif(null)}
         onSave={(prix: number, mode: string, motif?: string) => agir(() => demandeTransportAPI.tarifer(tarif.id, { prix_forfait: prix, mode_tarif: mode, motif }), 'Demande tarifée')} />}
 
-      {refus && (
+      {detail && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-semibold font-mono">{detail.reference}</h3>
+                <span className={`text-xs px-2 py-1 rounded-full ${STATUTS[detail.statut]?.cls ?? ''}`}>{STATUTS[detail.statut]?.label ?? detail.statut}</span>
+              </div>
+              <button onClick={() => setDetail(null)} className="text-slate-400 hover:text-slate-600 text-xl">×</button>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+              <div><span className="text-slate-500">Client :</span> {detail.client_nom ?? detail.client_id}</div>
+              <div><span className="text-slate-500">Camions :</span> {detail.nb_camions ?? '-'} {detail.type_camion ?? ''}</div>
+              <div><span className="text-slate-500">Trajet :</span> {detail.origine ?? '?'} → {detail.destination ?? '?'}</div>
+              <div><span className="text-slate-500">Déchargement :</span> {detail.point_dechargement ?? '-'}</div>
+              <div><span className="text-slate-500">Période :</span> {(detail.date_debut ?? '').slice(0, 10)} → {(detail.date_fin ?? '').slice(0, 10)}</div>
+              <div><span className="text-slate-500">Prix :</span> {detail.prix_forfait != null ? `${detail.prix_forfait.toLocaleString('fr-FR')} FCFA` : 'à tarifer'}</div>
+              {(detail as any).assigne_nom && <div><span className="text-slate-500">Assigné à :</span> {(detail as any).assigne_nom}</div>}
+            </div>
+            <div className="flex items-center gap-2">
+              {canModify && <AssignControl
+                current={(detail as any).assigne_a ?? null}
+                onAssign={(uid) => agir(async () => {
+                  await demandeTransportAPI.assigner(detail.id, uid);
+                  const r = await demandeTransportAPI.detail(detail.id);
+                  setDetail(r.data?.data ?? detail);
+                }, uid ? 'Dossier assigné' : 'Dossier désassigné')}
+              />}
+            </div>
+            <HistoriqueDossier entiteType="demande_transport" entiteId={detail.id} />
+          </div>
+        </div>
+      )}
+
+      {refus && canApprove && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-lg font-semibold text-slate-800">Refuser {refus.reference}</h3>
@@ -372,7 +439,7 @@ function TarifModal({ demande, onClose, onSave }: any) {
       <form onSubmit={submit} className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
         <h3 className="text-lg font-semibold text-slate-800">Tarifer {demande.reference}</h3>
         <p className="text-sm text-slate-500">
-          {demande.nb_camions ?? '?'} camion(s) — {demande.origine ?? '?'} → {demande.destination ?? '?'}
+          {demande.nb_camions ?? '?'} camion(s)  {demande.origine ?? '?'} → {demande.destination ?? '?'}
         </p>
         <label className="block text-sm">Prix forfait (FCFA) *
           <input type="number" min="0" required value={prix} onChange={e => setPrix(e.target.value)}

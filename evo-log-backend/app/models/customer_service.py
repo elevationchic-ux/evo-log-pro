@@ -85,6 +85,9 @@ class DemandeRetrait(Base):
  # JSON [{"matricule": "LT-1234-A", "type": "camion", "quantite": 10}]
     vehicules = Column(Text)
 
+ # Agent customer service assigné au dossier (file de travail).
+    assigne_a = Column(Integer, ForeignKey("users.id"))
+
  # --- Workflow ---
     canal = Column(String(30), default=CANAL_CUSTOMER_SERVICE)
     statut = Column(String(20), default=RETRAIT_BLOQUEE, nullable=False, index=True)
@@ -114,6 +117,33 @@ class DemandeRetrait(Base):
     article = relationship("Article", foreign_keys=[article_id])
     entrepot = relationship("Entrepot", foreign_keys=[entrepot_id])
     navire = relationship("Navire", foreign_keys=[navire_id])
+    assigne = relationship("User", foreign_keys=[assigne_a])
+
+
+# Journal d'audit customer service : chaque transition d'un dossier
+# (creation, assignation, validation, rejet, execution, signature,
+# tarification, confirmation, mission, levee, resolution de
+# reclamation) y laisse une ligne immuable - « on sait qui a fait
+# quoi et quand », sans jamais ecraser l'historique.
+class CSAction(Base):
+    """Evenement horodate sur un dossier customer service."""
+    __tablename__ = "cs_actions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+
+    entite_type = Column(String(30), nullable=False, index=True)
+    # "demande_retrait" | "demande_transport" | "reclamation" | "nantissement"
+    entite_id = Column(Integer, nullable=False, index=True)
+    reference = Column(String(50))
+
+    action = Column(String(60), nullable=False)   # creee, assignee, validee...
+    details = Column(Text)                        # JSON libre (motif, statut cible...)
+
+    user_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    user = relationship("User", foreign_keys=[user_id])
 
 
 # Cycle de vie d'une demande de transport (besoin client : nb de
@@ -191,6 +221,9 @@ class DemandeTransport(Base):
  # reelle (transport) - creee ici ou rattachee si elle existe deja.
     mission_id = Column(Integer, ForeignKey("missions.id"))
 
+ # Agent customer service assigné au dossier.
+    assigne_a = Column(Integer, ForeignKey("users.id"))
+
     notes = Column(Text)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -198,6 +231,7 @@ class DemandeTransport(Base):
     client = relationship("Client", foreign_keys=[client_id])
     article = relationship("Article", foreign_keys=[article_id])
     mission = relationship("Mission", foreign_keys=[mission_id])
+    assigne = relationship("User", foreign_keys=[assigne_a])
 
 
 # Nantissement (tierce detention) : la marchandise d'un client sans
@@ -253,3 +287,78 @@ class Nantissement(Base):
 
     client = relationship("Client", foreign_keys=[client_id])
     article = relationship("Article", foreign_keys=[article_id])
+
+
+# Cycle de vie d'une reclamation client (avaries, manquants, retards,
+# pertes - le nerf du customer service fret/transport).
+RECL_DECLAREE = "declaree"
+RECL_EN_INSTRUCTION = "en_instruction"
+RECL_RESOLUE = "resolue"
+RECL_CLOTUREE = "cloturee"
+RECL_REFUSEE = "refusee"
+RECL_STATUTS = (
+    RECL_DECLAREE, RECL_EN_INSTRUCTION, RECL_RESOLUE,
+    RECL_CLOTUREE, RECL_REFUSEE,
+)
+
+RECL_TYPES = ("avarie", "manquant", "retard", "perte", "dommage", "autre")
+RECL_GRAVITES = ("basse", "normale", "haute", "critique")
+
+
+class Reclamation(Base):
+    """Reclamation client : degats, manquants, retards ou pertes sur une
+    operation (retrait, transport, livraison).
+
+    Le client declare (portail ou CS en relais) ; le CS instruit
+    (``en_instruction``), puis ``resolue`` avec une resolution motivee et
+    eventuellement un montant d'indemnite REELlement arrete - le systeme
+    n'invente ni degat ni indemnite. ``cloturee`` apres accord des parties.
+    """
+    __tablename__ = "reclamations"
+    __table_args__ = (
+        UniqueConstraint("company_id", "reference", name="uix_reclamation_ref"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+
+    reference = Column(String(50), nullable=False, index=True)
+
+ # --- Objet du litige ---
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+    type_reclamation = Column(String(30), nullable=False)   # avarie/manquant/retard/perte/dommage/autre
+    gravite = Column(String(20), default="normale", nullable=False)
+    description = Column(Text, nullable=False)
+    montant_reclame = Column(Numeric(15, 2))                # demande du client, NULL si non chiffree
+
+ # --- Lien avec l'operation concernee (optionnel mais recommande) ---
+    demande_retrait_id = Column(Integer, ForeignKey("demandes_retrait.id"))
+    demande_transport_id = Column(Integer, ForeignKey("demandes_transport.id"))
+
+ # --- Workflow ---
+    statut = Column(String(20), default=RECL_DECLAREE, nullable=False, index=True)
+    canal = Column(String(30), default="customer_service")
+    assigne_a = Column(Integer, ForeignKey("users.id"))
+    date_declaration = Column(DateTime(timezone=True), server_default=func.now())
+
+    declare_par = Column(Integer, ForeignKey("users.id"))
+    instruit_par = Column(Integer, ForeignKey("users.id"))
+    date_instruction = Column(DateTime(timezone=True))
+    resolu_par = Column(Integer, ForeignKey("users.id"))
+    date_resolution = Column(DateTime(timezone=True))
+    resolution = Column(Text)
+    montant_indemnite = Column(Numeric(15, 2))              # arrete reel, NULL tant que non decide
+    refuse_par = Column(Integer, ForeignKey("users.id"))
+    date_refus = Column(DateTime(timezone=True))
+    motif_refus = Column(Text)
+    clos_par = Column(Integer, ForeignKey("users.id"))
+    date_cloture = Column(DateTime(timezone=True))
+
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    client = relationship("Client", foreign_keys=[client_id])
+    assigne = relationship("User", foreign_keys=[assigne_a])
+    demande_retrait = relationship("DemandeRetrait", foreign_keys=[demande_retrait_id])
+    demande_transport = relationship("DemandeTransport", foreign_keys=[demande_transport_id])

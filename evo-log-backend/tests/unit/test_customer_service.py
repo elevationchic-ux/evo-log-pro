@@ -17,6 +17,7 @@ from app.services.customer_service_service import (
     CustomerServiceService, CustomerServiceError,
     DemandeTransportService, DemandeTransportError,
     NantissementService, NantissementError,
+    ReclamationService, ReclamationError,
 )
 
 
@@ -333,6 +334,34 @@ def test_transport_refus_et_annulation_motif(db):
     a = DemandeTransportService.annuler(db, d2.id, user=u, motif="client reporte")
     assert a["statut"] == "annulee"
 
+    d3 = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=1, user=u)
+    DemandeTransportService.tarifer(db, d3.id, user=u, prix_forfait=50000)
+    DemandeTransportService.confirmer(db, d3.id, user=u)
+    with pytest.raises(DemandeTransportError, match="soumise ou tariffée"):
+        DemandeTransportService.refuser(
+            db, d3.id, user=u, motif="arrêt demandé après confirmation")
+
+
+def test_transport_rejette_dates_inversees_valeurs_non_finies_et_tarif_non_fini(db):
+    c = _client(db, "tr-validation")
+    u = _acteur(db)
+
+    with pytest.raises(DemandeTransportError, match="date de fin"):
+        DemandeTransportService.creer_demande(
+            db, client_id=c.id, nb_camions=1, user=u,
+            date_debut=date(2026, 2, 2), date_fin=date(2026, 2, 1))
+
+    with pytest.raises(DemandeTransportError, match="tonnage"):
+        DemandeTransportService.creer_demande(
+            db, client_id=c.id, tonnage=float("nan"), user=u)
+
+    d = DemandeTransportService.creer_demande(
+        db, client_id=c.id, nb_camions=1, user=u)
+    with pytest.raises(DemandeTransportError, match="prix forfait"):
+        DemandeTransportService.tarifer(
+            db, d.id, user=u, prix_forfait=float("inf"))
+
 
 def test_transport_besoin_vide_refuse(db):
     c = _client(db, "tr4")
@@ -459,3 +488,243 @@ def test_execution_refusee_sur_marchandise_nantie(db):
         entrepot_id=silo.id)
     CustomerServiceService.valider(db, d3.id, user=u)
     assert CustomerServiceService.executer(db, d3.id, user=u)["statut"] == "executee"
+
+
+def test_nantissement_global_et_demande_sans_silo_bloquent_execution(db):
+    c = _client(db, "global")
+    a = _article(db)
+    silo = _silo(db, "global")
+    u = _acteur(db)
+    _stock(db, a, silo, dispo=100)
+
+    n = NantissementService.creer(
+        db, client_id=c.id, code_article=a.code, quantite_nantie=60,
+        article_id=a.id, financier="BGF", user=u)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=50, user=u,
+        entrepot_id=silo.id)
+    CustomerServiceService.valider(db, d.id, user=u)
+    with pytest.raises(CustomerServiceError, match="nanti"):
+        CustomerServiceService.executer(db, d.id, user=u)
+
+    NantissementService.lever(db, n.id, user=u, motif="allocation corrigee")
+    n_silo = NantissementService.creer(
+        db, client_id=c.id, code_article=a.code, quantite_nantie=60,
+        article_id=a.id, entrepot_id=silo.id, financier="BGF", user=u)
+    d_sans_silo = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=50, user=u)
+    CustomerServiceService.valider(db, d_sans_silo.id, user=u)
+    with pytest.raises(CustomerServiceError, match="nanti"):
+        CustomerServiceService.executer(db, d_sans_silo.id, user=u)
+    assert NantissementService.detail(db, n_silo.id)["statut"] == "actif"
+
+
+def test_json_dossier_invalide_revient_au_valeur_par_defaut():
+    from app.services.customer_service_service import _json_loads
+
+    assert _json_loads("{", []) == []
+
+
+# ---------------------------------------------------------------------
+# Journal d'audit + assignation + reclamations + pilotage (CS complet)
+# ---------------------------------------------------------------------
+
+def test_journal_trace_les_transitions(db):
+    """Chaque transition laisse une ligne CSAction immuable."""
+    from app.services.customer_service_service import (
+        tableau_de_bord, rapport_activite, dossier_client)
+    c, a = _client(db, "jr"), _article(db)
+    u = _acteur(db)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=12, user=u)
+    CustomerServiceService.valider(db, d.id, user=u, motif="ok")
+    CustomerServiceService.executer(db, d.id, user=u)
+
+    hist = CustomerServiceService.historique(db, "demande_retrait", d.id)
+    actions = [h["action"] for h in hist]
+    assert actions == ["cree", "validee", "executee"]
+    assert all(h["user_id"] == u.id for h in hist)
+    assert hist[1]["details"]["motif"] == "ok"
+
+
+def test_journal_ne_masque_pas_une_erreur_de_delegation(db, monkeypatch):
+    from app.core import permissions
+    from app.routers.v1 import customer_service as router
+    from app.services import delegation_service
+
+    user = _acteur(db, "delegation-error")
+    monkeypatch.setattr(permissions, "can", lambda *_: False)
+
+    def delegation_en_erreur(*_args, **_kwargs):
+        raise RuntimeError("delegation backend unavailable")
+
+    monkeypatch.setattr(delegation_service, "delegated_can", delegation_en_erreur)
+    with pytest.raises(RuntimeError, match="delegation backend unavailable"):
+        router._check_lecture_dossier(db, user, "demande_retrait")
+
+
+def test_assignation_demande(db):
+    c, a = _client(db, "asg"), _article(db)
+    u, agent = _acteur(db, "chef"), _acteur(db, "agent")
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=3, user=u)
+    out = CustomerServiceService.assigner(db, d.id, assigne_a=agent.id, user=u)
+    assert out["assigne_a"] == agent.id
+    assert out["assigne_nom"] == agent.full_name
+    hist = CustomerServiceService.historique(db, "demande_retrait", d.id)
+    assert hist[-1]["action"] == "assignee"
+    assert hist[-1]["details"]["vers"] == agent.id
+    # Desassignation.
+    out2 = CustomerServiceService.assigner(db, d.id, assigne_a=None, user=u)
+    assert out2["assigne_a"] is None
+    with pytest.raises(CustomerServiceError, match="introuvable"):
+        CustomerServiceService.assigner(db, d.id, assigne_a=999999, user=u)
+
+
+def test_reclamation_cycle_complet(db):
+    from app.services.customer_service_service import ReclamationService, ReclamationError
+    c = _client(db, "rec")
+    u = _acteur(db)
+    r = ReclamationService.creer(
+        db, client_id=c.id, type_reclamation="avarie", gravite="haute",
+        description="Sacs dechires a la livraison", montant_reclame=250000, user=u)
+    assert r.statut == "declaree"
+    assert r.reference.startswith("REC-")
+
+    # Type invalide refuse.
+    with pytest.raises(ReclamationError, match="Type"):
+        ReclamationService.creer(db, client_id=c.id,
+                                  type_reclamation="inconnu",
+                                  description="x", user=u)
+
+    ReclamationService.instruire(db, r.id, user=u)
+    assert ReclamationService.detail(db, r.id)["statut"] == "en_instruction"
+
+    # Resolution sans motif refusee.
+    with pytest.raises(ReclamationError, match="resolution"):
+        ReclamationService.resoudre(db, r.id, user=u, resolution="")
+    res = ReclamationService.resoudre(
+        db, r.id, user=u, resolution="Avarie confirmee, remise de 10%",
+        montant_indemnite=25000)
+    assert res["statut"] == "resolue"
+    assert res["montant_indemnite"] == 25000.0
+
+    # Refus apres resolution impossible.
+    with pytest.raises(ReclamationError, match="cloturee"):
+        ReclamationService.refuser(db, r.id, user=u, motif="non")
+
+    clo = ReclamationService.cloturer(db, r.id, user=u)
+    assert clo["statut"] == "cloturee"
+
+    # Journal complet du litige.
+    hist = CustomerServiceService.historique(db, "reclamation", r.id)
+    assert [h["action"] for h in hist] == [
+        "declaree", "en_instruction", "resolue", "cloturee"]
+
+
+def test_reclamation_refus_motif_obligatoire(db):
+    from app.services.customer_service_service import ReclamationService, ReclamationError
+    c = _client(db, "rec2")
+    u = _acteur(db)
+    r = ReclamationService.creer(
+        db, client_id=c.id, type_reclamation="retard",
+        description="Livraison 3 jours de retard", user=u)
+    with pytest.raises(ReclamationError, match="motif"):
+        ReclamationService.refuser(db, r.id, user=u, motif=" ")
+    out = ReclamationService.refuser(db, r.id, user=u, motif="delai contractuel respecte")
+    assert out["statut"] == "refusee"
+    assert out["motif_refus"] == "delai contractuel respecte"
+
+
+def test_reclamation_refuse_montants_non_finis(db):
+    c = _client(db, "recl-montant")
+    u = _acteur(db)
+    with pytest.raises(ReclamationError, match="montant reclame"):
+        ReclamationService.creer(
+            db, client_id=c.id, type_reclamation="avarie",
+            description="Avarie constatee", montant_reclame=float("nan"),
+            user=u)
+
+    r = ReclamationService.creer(
+        db, client_id=c.id, type_reclamation="avarie",
+        description="Avarie constatee", user=u)
+    with pytest.raises(ReclamationError, match="indemnite"):
+        ReclamationService.resoudre(
+            db, r.id, user=u, resolution="Decision motivee",
+            montant_indemnite=float("inf"))
+
+
+def test_reclamation_operation_liee_appartient_au_meme_client(db):
+    from app.services.customer_service_service import ReclamationService, ReclamationError
+
+    client, autre_client = _client(db, "recl-owner"), _client(db, "recl-other")
+    article = _article(db)
+    user = _acteur(db, "recl-owner")
+    retrait = CustomerServiceService.creer_demande(
+        db, client_id=client.id, article_id=article.id, quantite=1, user=user)
+    transport = DemandeTransportService.creer_demande(
+        db, client_id=client.id, nb_camions=1, destination="Douala", user=user)
+
+    reclamation = ReclamationService.creer(
+        db, client_id=client.id, type_reclamation="retard",
+        description="Retard de livraison", demande_retrait_id=retrait.id,
+        demande_transport_id=transport.id, user=user)
+    assert reclamation.demande_retrait_id == retrait.id
+    assert reclamation.demande_transport_id == transport.id
+
+    with pytest.raises(ReclamationError, match="doit appartenir au client"):
+        ReclamationService.creer(
+            db, client_id=autre_client.id, type_reclamation="retard",
+            description="Réclamation liée au mauvais retrait",
+            demande_retrait_id=retrait.id, user=user)
+    with pytest.raises(ReclamationError, match="doit appartenir au client"):
+        ReclamationService.creer(
+            db, client_id=autre_client.id, type_reclamation="retard",
+            description="Réclamation liée au mauvais transport",
+            demande_transport_id=transport.id, user=user)
+
+
+def test_tableau_de_bord_et_dossier_client(db):
+    from app.services.customer_service_service import (
+        tableau_de_bord, dossier_client)
+    c = _client(db, "dash")
+    a = _article(db)
+    u = _acteur(db)
+    d = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=8, user=u)
+    CustomerServiceService.valider(db, d.id, user=u)
+
+    tdb = tableau_de_bord(db)
+    assert tdb["demandes_retrait"].get("validee", 0) >= 1
+    assert tdb["demandes_retrait"].get("bloquee", 0) >= 0
+    assert "dossier_le_plus_ancien_jours" in tdb
+
+    dossier = dossier_client(db, c.id)
+    assert dossier["client_id"] == c.id
+    assert dossier["compteurs"]["retraits"] >= 1
+    assert dossier["solvabilite"]["en_regle"] is True
+    assert any(x["id"] == d.id for x in dossier["demandes_retrait"])
+
+
+def test_rapport_activite_scope_visibilite(db):
+    """Le rapport groupe la production par agent ; un agent standard ne
+    voit que ses propres actions (perimetre visible_user_ids)."""
+    from app.services.customer_service_service import rapport_activite
+    c, a = _client(db, "rap"), _article(db)
+    u1, u2 = _acteur(db, "a1"), _acteur(db, "a2")
+    d1 = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=1, user=u1)
+    CustomerServiceService.valider(db, d1.id, user=u1)
+    d2 = CustomerServiceService.creer_demande(
+        db, client_id=c.id, article_id=a.id, quantite=2, user=u2)
+
+    # u1 sans company_id -> visible_user_ids = {lui} ; u2 est filtre.
+    r1 = rapport_activite(db, u1)
+    agents1 = {ag["user_id"] for ag in r1["agents"]}
+    assert u1.id in agents1
+    assert u2.id not in agents1
+    total_u1 = sum(ag["total"] for ag in r1["agents"] if ag["user_id"] == u1.id)
+    assert total_u1 == 2  # cree + validee
+
+    r2 = rapport_activite(db, u2)
+    assert any(ag["user_id"] == u2.id and ag["total"] == 1 for ag in r2["agents"])

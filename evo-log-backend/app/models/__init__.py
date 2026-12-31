@@ -17,7 +17,7 @@ from app.models.customer_support import (
 )
 from app.models.magasin import Stock, MouvementStock, Entrepot
 from app.models.magasin import (
-    Article, Commande, LigneCommande, OrdreTransfert, BandeLivraison
+    Article, ArticleClient, Commande, LigneCommande, OrdreTransfert, BandeLivraison
 )
 from app.models.transit import DossierTransit, DeclarationDouaniere, CautionDouaniere, DumCustomsRecord
 from app.models.audit import AuditLog
@@ -57,7 +57,7 @@ __all__ = [
     "Requisition",
     "Customer", "ContractCustomer", "SupportTicket", "SupportIncident", "FleetDocument",
     "Stock", "MouvementStock", "Entrepot",
-    "Article", "Commande", "LigneCommande", "OrdreTransfert", "BandeLivraison",
+    "Article", "ArticleClient", "Commande", "LigneCommande", "OrdreTransfert", "BandeLivraison",
     "DossierTransit", "DeclarationDouaniere", "CautionDouaniere", "DumCustomsRecord",
     "AuditLog",
     "OutboxEvent",
@@ -1337,8 +1337,11 @@ __all__.extend(["ParametreFiscal"])
 
 # Customer service : demandes de retrait client (workflow blocage/validation)
 # + demandes de transport (besoin camions, tarification par le CS).
-from app.models.customer_service import DemandeRetrait, DemandeTransport, Nantissement
-__all__.extend(["DemandeRetrait", "DemandeTransport", "Nantissement"])
+from app.models.customer_service import (
+    DemandeRetrait, DemandeTransport, Nantissement,
+    CSAction, Reclamation)
+__all__.extend(["DemandeRetrait", "DemandeTransport", "Nantissement",
+                "CSAction", "Reclamation"])
 
 # B/L par marchandise (plusieurs connaissements par navire).
 from app.models.acconage import BLMarchandise

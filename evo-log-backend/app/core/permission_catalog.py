@@ -384,9 +384,11 @@ DOMAINS: Dict[str, Dict] = {
  # multi-signataires. Plusieurs agents CS peuvent etre habilites par
  # accreditation (sous-module / perimetre) sans changer de role.
     "service_client": {
-        "label": "Customer service (retraits clients)",
+        "label": "Customer service",
         "modules": {
-            "service_client": {"label": "Demandes client", "sub_modules": {"commandes": ACTIONS, "transport": ACTIONS}},
+            "service_client": {"label": "Demandes client", "sub_modules": {
+                "commandes": ACTIONS, "transport": ACTIONS,
+                "reclamations": ACTIONS, "pilotage": ["read"]}},
         },
     },
  # Supply chain (routeur supply_chain) : vue consolidee de la chaine
@@ -506,7 +508,7 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
         "magasin.nantissement.read",
  # Lecture de la chaine consolidee (pipeline, KPIs, flux) pour la
  # direction financiere.
-        "supply_chain.pilotage.read",
+       "supply_chain.pilotage.read", "supply_chain.commandes.read",
     ]),
     ("CHEF_COMPTABLE", 2, "Chef comptable : voir et valider tout le departement comptable", [
         "comptabilite.*.*", "tresorerie.*.read", "tresorerie.mouvement.approve",
@@ -586,9 +588,6 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Le magasinier voit les demandes de retrait (bloquees ou validees)
  # pour les executer ; la validation reste au customer service.
         "service_client.commandes.read",
- # Le chef de magasin pilote la chaine amont : commandes fournisseur
- # manuelles + lecture du pipeline/KPIs consolides.
-        "supply_chain.commandes.*", "supply_chain.pilotage.read",
  # Le magasinier voit les nantissements : la marchandise gelee ne
  # doit pas etre preparee pour un retrait client.
         "magasin.nantissement.read",
@@ -597,6 +596,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
     ]),
     ("CHEF_MAGASIN", 2, "Chef de magasin : pilotage et validation complete du depot", [
         "magasin.*.*",
+ # Le chef de magasin pilote la chaine amont : commandes fournisseur
+ # manuelles + lecture du pipeline/KPIs consolides.
+        "supply_chain.commandes.*", "supply_chain.pilotage.read",
  # Le chef execute aussi les receptions et doit pouvoir les valider;
  # seul le declenchement de commande d'achat (reappro auto) reste
  # un acte d'achat qu'il porte, jamais le magasinier.
@@ -621,6 +623,9 @@ ROLE_GRANTS: List[Tuple[str, int, str, List[str]]] = [
  # Le customer service orchestre la relation client : il pilote la
  # vue supply chain consolidee et les commandes fournisseur.
         "supply_chain.*.*",
+ # Ces droits de lecture sont les references minimales necessaires pour
+ # composer une commande fournisseur sans ouvrir la gestion du magasin.
+        "fournisseurs.referentiel.read", "magasin.stock.read",
     ]),
     ("CHEF_PARC", 2, "Chef de parc : gestion complete de la flotte et du fret", [
         "parc.*.*",

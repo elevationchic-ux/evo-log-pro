@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useCan } from '@/hooks/useCan';
 import { apiClient, nantissementAPI, tiersAPI, masterDataAPI } from '@/lib/api-client';
+import { HistoriqueDossier } from '@/components/customer-service/HistoriqueDossier';
 
 interface Nantissement {
   id: number; reference: string;
@@ -16,18 +18,28 @@ interface Nantissement {
 }
 
 export default function NantissementsPage() {
+  const can = useCan();
+  const canRead = can('magasin.nantissement.read');
+  const canCreate = can('magasin.nantissement.create');
+  const canApprove = can('magasin.nantissement.approve');
   const [rows, setRows] = useState<Nantissement[]>([]);
   const [loading, setLoading] = useState(false);
   const [statut, setStatut] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [lever, setLever] = useState<Nantissement | null>(null);
   const [motifLever, setMotifLever] = useState('');
+  const [detail, setDetail] = useState<Nantissement | null>(null);
 
   const [clients, setClients] = useState<any[]>([]);
   const [articles, setArticles] = useState<any[]>([]);
   const [entrepots, setEntrepots] = useState<any[]>([]);
 
   const charger = useCallback(async () => {
+    if (!canRead) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await nantissementAPI.lister(statut ? { statut } : {});
@@ -37,21 +49,27 @@ export default function NantissementsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statut]);
+  }, [canRead, statut]);
 
   useEffect(() => { charger(); }, [charger]);
 
   useEffect(() => {
+    if (!canCreate) return;
     (async () => {
-      const [c, a, e] = await Promise.allSettled([
+      const results = await Promise.allSettled([
         tiersAPI.getClients({ limit: 500 }),
         masterDataAPI.getArticles({ limit: 500 }),
         apiClient.get('/api/magasin/entrepots', { params: { limit: 500 } }),
       ]);
       const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data?.items ?? r.value.data ?? []) : [];
-      setClients(pick(c)); setArticles(pick(a)); setEntrepots(pick(e));
+      setClients(pick(results[0]));
+      setArticles(pick(results[1]));
+      setEntrepots(pick(results[2]));
+      if (results.some(result => result.status === 'rejected')) {
+        toast.error('Chargement des clients, articles ou entrepôts impossible');
+      }
     })();
-  }, []);
+  }, [canCreate]);
 
   const faireLever = async () => {
     if (!lever) return;
@@ -72,15 +90,21 @@ export default function NantissementsPage() {
           <h1 className="text-2xl font-bold text-slate-800">Nantissements (tierce détention)</h1>
           <p className="text-sm text-slate-500 mt-1">
             Marchandises financées par un tiers (ex. BGF) : la quantité portée est
-            gelée dans le silo — elle ne peut pas être retirée par le client
+            gelée dans le silo  elle ne peut pas être retirée par le client
             tant que le nantissement n'est pas levé.
           </p>
         </div>
-        <button onClick={() => setShowCreate(true)}
+        {canCreate && <button onClick={() => setShowCreate(true)}
           className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">
           + Nouveau nantissement
-        </button>
+        </button>}
       </div>
+
+      {!canRead && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Vous n’avez pas la permission de consulter les nantissements.
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-slate-200 p-4 flex gap-3 items-center">
         <label className="text-sm text-slate-600">Statut</label>
@@ -138,8 +162,12 @@ export default function NantissementsPage() {
                   </span>
                   {n.motif_levee && <div className="text-xs text-slate-400 mt-1">{n.motif_levee}</div>}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  {n.levant && (
+                <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                  <button onClick={() => setDetail(n)}
+                    className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">
+                    Détail
+                  </button>
+                  {canApprove && n.levant && (
                     <button onClick={() => { setLever(n); setMotifLever(''); }}
                       className="text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700">
                       Lever
@@ -152,12 +180,33 @@ export default function NantissementsPage() {
         </table>
       </div>
 
-      {showCreate && (
+      {detail && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-start justify-between">
+              <h3 className="text-lg font-semibold font-mono">{detail.reference}</h3>
+              <button onClick={() => setDetail(null)} className="text-slate-400 hover:text-slate-600 text-xl">×</button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div><span className="text-slate-500">Client :</span> {detail.client_nom ?? detail.client_id}</div>
+              <div><span className="text-slate-500">Article :</span> <span className="font-mono">{detail.code_article}</span></div>
+              <div><span className="text-slate-500">Quantité gelée :</span> {detail.quantite_nantie.toLocaleString('fr-FR')} {detail.unite}</div>
+              <div><span className="text-slate-500">Financier :</span> {detail.financier ?? '-'}</div>
+              <div><span className="text-slate-500">Réf. financement :</span> {detail.reference_financement ?? '-'}</div>
+              <div><span className="text-slate-500">Montant :</span> {detail.montant_financement != null ? `${detail.montant_financement.toLocaleString('fr-FR')} FCFA` : '-'}</div>
+            </div>
+            {detail.motif && <div className="text-sm"><span className="text-slate-500">Motif :</span> <p className="mt-1 bg-slate-50 rounded-lg p-3">{detail.motif}</p></div>}
+            <HistoriqueDossier entiteType="nantissement" entiteId={detail.id} />
+          </div>
+        </div>
+      )}
+
+      {showCreate && canCreate && (
         <CreateModal clients={clients} articles={articles} entrepots={entrepots}
           onClose={() => setShowCreate(false)} onCreated={async () => { setShowCreate(false); await charger(); }} />
       )}
 
-      {lever && (
+      {lever && canApprove && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-lg font-semibold text-slate-800">Lever {lever.reference}</h3>
@@ -216,7 +265,7 @@ function CreateModal({ clients, articles, entrepots, onClose, onCreated }: any) 
         motif: form.motif || undefined,
         notes: form.notes || undefined,
       });
-      toast.success('Nantissement créé — stock gelé');
+      toast.success('Nantissement créé  stock gelé');
       onCreated();
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Création impossible');
@@ -252,7 +301,7 @@ function CreateModal({ clients, articles, entrepots, onClose, onCreated }: any) 
             </select>
           </label>
           <label className="text-sm">Quantité gelée *
-            <input type="number" step="0.001" required value={form.quantite_nantie} onChange={f('quantite_nantie')}
+            <input type="number" step="0.001" min="0.001" required value={form.quantite_nantie} onChange={f('quantite_nantie')}
               className="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" />
           </label>
           <label className="text-sm">Unité
@@ -271,7 +320,7 @@ function CreateModal({ clients, articles, entrepots, onClose, onCreated }: any) 
               className="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1 font-mono" />
           </label>
           <label className="text-sm">Montant financé (FCFA)
-            <input type="number" step="0.01" value={form.montant_financement} onChange={f('montant_financement')}
+            <input type="number" step="0.01" min="0" value={form.montant_financement} onChange={f('montant_financement')}
               className="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1 font-mono" />
           </label>
         </div>

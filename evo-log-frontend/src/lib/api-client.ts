@@ -506,6 +506,12 @@ export const masterDataAPI = {
     apiClient.put(`/api/magasin/articles/${id}`, data),
   deleteArticle: (id: number) =>
     apiClient.delete(`/api/magasin/articles/${id}`),
+  getArticleClients: (articleId: number) =>
+    apiClient.get(`/api/magasin/articles/${articleId}/clients`),
+  associateArticleClient: (articleId: number, clientId: number) =>
+    apiClient.post(`/api/magasin/articles/${articleId}/clients/${clientId}`),
+  dissociateArticleClient: (articleId: number, clientId: number) =>
+    apiClient.delete(`/api/magasin/articles/${articleId}/clients/${clientId}`),
   getTiers: (params?: Record<string, unknown>) =>
     apiClient.get('/api/tiers', { params }),
   getArticleCategories: () =>
@@ -552,6 +558,18 @@ export const magasinAPI = {
     const response = await apiClient.post('/api/magasin-avance/receptions', data)
     return response.data
   },
+  getReceptions: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/magasin-avance/receptions', { params }),
+  getReception: (id: number) =>
+    apiClient.get(`/api/magasin-avance/receptions/${id}`),
+  updateReception: (id: number, data: Record<string, unknown>) =>
+    apiClient.patch(`/api/magasin-avance/receptions/${id}`, data),
+  addReceptionLine: (id: number, data: Record<string, unknown>) =>
+    apiClient.post(`/api/magasin-avance/receptions/${id}/lignes`, data),
+  validateReception: (id: number) =>
+    apiClient.put(`/api/magasin-avance/receptions/${id}/valider`),
+  refuseReception: (id: number, motif: string) =>
+    apiClient.put(`/api/magasin-avance/receptions/${id}/refuser`, { motif }),
   createRemovalSlip: async (data: any) => {
     const response = await apiClient.post('/api/magasin/removal-slips', data)
     return response.data
@@ -1455,6 +1473,8 @@ export const customerServiceAPI = {
     apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/executer`),
   signerBon: (id: number, role: string, nom_signataire: string) =>
     apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/signatures`, { role, nom_signataire }),
+  assignerDemande: (id: number, assigne_a: number | null) =>
+    apiClient.post(`/api/v1/customer-service/demandes-retrait/${id}/assigner`, { assigne_a }),
 };
 
 
@@ -1491,6 +1511,44 @@ export const demandeTransportAPI = {
     apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/annuler`, { motif }),
   lierMission: (id: number, data?: Record<string, unknown>) =>
     apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/mission`, data ?? {}),
+  assigner: (id: number, assigne_a: number | null) =>
+    apiClient.post(`/api/v1/customer-service/demandes-transport/${id}/assigner`, { assigne_a }),
+};
+
+// Journal d'audit CS : timeline immuable de chaque dossier.
+export const csJournalAPI = {
+  historique: (entiteType: string, entiteId: number) =>
+    apiClient.get('/api/v1/customer-service/journal', {
+      params: { entite_type: entiteType, entite_id: entiteId } }),
+};
+
+// Reclamations clients : avaries, manquants, retards, pertes.
+export const reclamationAPI = {
+  lister: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/customer-service/reclamations', { params }),
+  detail: (id: number) =>
+    apiClient.get(`/api/v1/customer-service/reclamations/${id}`),
+  creer: (data: Record<string, unknown>) =>
+    apiClient.post('/api/v1/customer-service/reclamations', data),
+  instruire: (id: number) =>
+    apiClient.post(`/api/v1/customer-service/reclamations/${id}/instruire`),
+  assigner: (id: number, assigne_a: number | null) =>
+    apiClient.post(`/api/v1/customer-service/reclamations/${id}/assigner`, { assigne_a }),
+  resoudre: (id: number, data: { resolution: string; montant_indemnite?: number }) =>
+    apiClient.post(`/api/v1/customer-service/reclamations/${id}/resoudre`, data),
+  refuser: (id: number, motif: string) =>
+    apiClient.post(`/api/v1/customer-service/reclamations/${id}/refuser`, { motif }),
+  cloturer: (id: number) =>
+    apiClient.post(`/api/v1/customer-service/reclamations/${id}/cloturer`),
+};
+
+// Pilotage CS : tableau de bord, rapport d'activite hierarchique, dossier client.
+export const csPilotageAPI = {
+  tableauDeBord: () => apiClient.get('/api/v1/customer-service/tableau-de-bord'),
+  rapportActivite: (params?: Record<string, unknown>) =>
+    apiClient.get('/api/v1/customer-service/rapport-activite', { params }),
+  dossierClient: (clientId: number) =>
+    apiClient.get(`/api/v1/customer-service/clients/${clientId}/dossier`),
 };
 
 // ─── Supply Chain : vue consolidee de la chaine logistique ──────────────
@@ -1505,6 +1563,10 @@ export const supplyChainAPI = {
     apiClient.get(`/api/v1/supply-chain/commandes/${id}`),
   creerCommande: (data: unknown) =>
     apiClient.post('/api/v1/supply-chain/commandes', data),
+  approuverCommande: (id: number) =>
+    apiClient.post(`/api/v1/supply-chain/commandes/${id}/approuver`),
+  refuserCommande: (id: number, motif: string) =>
+    apiClient.post(`/api/v1/supply-chain/commandes/${id}/refuser`, { motif }),
   annulerCommande: (id: number, motif?: string) =>
     apiClient.post(`/api/v1/supply-chain/commandes/${id}/annuler`, { motif }),
 };

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useCan } from '@/hooks/useCan';
 import { apiClient, customerServiceAPI, tiersAPI, masterDataAPI, acconageAPI } from '@/lib/api-client';
+import { HistoriqueDossier, AssignControl } from '@/components/customer-service/HistoriqueDossier';
 
 interface Vehicule { matricule: string; type?: string; quantite?: number }
 interface Demande {
@@ -16,6 +18,7 @@ interface Demande {
   use_camions_societe: boolean; vehicules: Vehicule[]; matricules: string[];
   canal: string; statut: string; date_demande?: string;
   motif_rejet?: string; motif_validation?: string; reference_bon?: string;
+  assigne_a?: number | null; assigne_nom?: string;
   bon_livraison?: any; signatures?: Record<string, { nom?: string; date?: string }>;
   executable: boolean;
 }
@@ -35,6 +38,11 @@ const ROLES_SIGNATURE = [
 ];
 
 export default function DemandesRetraitPage() {
+  const can = useCan();
+  const canRead = can('service_client.commandes.read');
+  const canCreate = can('service_client.commandes.create');
+  const canApprove = can('service_client.commandes.approve');
+  const canModify = can('service_client.commandes.modify');
   const [filtres, setFiltres] = useState({ code_article: '', date_debut: '', date_fin: '', navire_id: '', statut: '' });
   const [demandes, setDemandes] = useState<Demande[]>([]);
   const [loading, setLoading] = useState(false);
@@ -49,6 +57,11 @@ export default function DemandesRetraitPage() {
   const [navires, setNavires] = useState<any[]>([]);
 
   const charger = useCallback(async () => {
+    if (!canRead) {
+      setDemandes([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const params: Record<string, string> = {};
@@ -64,45 +77,53 @@ export default function DemandesRetraitPage() {
     } finally {
       setLoading(false);
     }
-  }, [filtres]);
+  }, [canRead, filtres]);
 
-  useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (canRead) charger(); }, [canRead]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (!canCreate) return;
     (async () => {
-      try {
-        const [c, a, e, n] = await Promise.allSettled([
-          tiersAPI.getClients({ limit: 500 }),
-          masterDataAPI.getArticles({ limit: 500 }),
-          apiClient.get('/api/magasin/entrepots'),
-          acconageAPI.getNavires({ limit: 500 }),
-        ]);
-        const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data?.items ?? r.value.data ?? []) : [];
-        setClients(pick(c));
-        setArticles(pick(a));
-        setEntrepots(pick(e));
-        setNavires(pick(n));
-      } catch { /* selects vides - l'utilisateur peut quand meme filtrer */ }
+      const results = await Promise.allSettled([
+        tiersAPI.getClients({ limit: 500 }),
+        masterDataAPI.getArticles({ limit: 500 }),
+        apiClient.get('/api/magasin/entrepots'),
+        acconageAPI.getNavires({ limit: 500 }),
+      ]);
+      const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data?.items ?? r.value.data ?? []) : [];
+      setClients(pick(results[0]));
+      setArticles(pick(results[1]));
+      setEntrepots(pick(results[2]));
+      setNavires(pick(results[3]));
+      if (results.some(result => result.status === 'rejected')) {
+        toast.error('Chargement des référentiels clients, articles, entrepôts ou navires impossible');
+      }
     })();
-  }, []);
+  }, [canCreate]);
 
   const ouvrirDetail = async (d: Demande) => {
     try {
       const res = await customerServiceAPI.detailDemande(d.id);
       setDetail(res.data?.data ?? d);
-    } catch {
-      setDetail(d);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail || 'Détail de la demande indisponible');
     }
   };
 
-  const action = async (fn: () => Promise<any>, okMsg: string) => {
+  const action = async (
+    fn: () => Promise<any>,
+    okMsg: string,
+    garderDetail = false,
+  ): Promise<boolean> => {
     try {
       await fn();
       toast.success(okMsg);
-      setDetail(null);
+      if (!garderDetail) setDetail(null);
       await charger();
+      return true;
     } catch (e: any) {
       toast.error(e?.response?.data?.detail || 'Action impossible');
+      return false;
     }
   };
 
@@ -119,11 +140,17 @@ export default function DemandesRetraitPage() {
             customer service n'a pas vérifié la solvabilité. Une fois validées, le magasin peut les exécuter.
           </p>
         </div>
-        <button onClick={() => setShowCreate(true)}
+        {canCreate && <button onClick={() => setShowCreate(true)}
           className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">
           + Nouvelle demande
-        </button>
+        </button>}
       </div>
+
+      {!canRead && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Vous n’avez pas la permission de consulter les demandes de retrait.
+        </div>
+      )}
 
       {/* Filtres : code article, plage de dates, navire, statut */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -204,16 +231,16 @@ export default function DemandesRetraitPage() {
                     <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap ${st.cls}`}>{st.label}</span>
                   </td>
                   <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                    <button onClick={() => ouvrirDetail(d)} className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">Détail</button>
-                    {d.statut === 'bloquee' && (
+                    {canRead && <button onClick={() => ouvrirDetail(d)} className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">Détail</button>}
+                    {canApprove && d.statut === 'bloquee' && (
                       <button onClick={() => action(() => customerServiceAPI.validerDemande(d.id), 'Demande validée - débloquée pour le magasin')}
                         className="text-xs px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700">Valider</button>
                     )}
-                    {d.statut === 'validee' && (
+                    {canModify && d.statut === 'validee' && (
                       <button onClick={() => action(() => customerServiceAPI.executerDemande(d.id), 'Commande exécutée - bon de livraison généré')}
                         className="text-xs px-2 py-1 rounded bg-indigo-600 text-white hover:bg-indigo-700">Exécuter</button>
                     )}
-                    {d.statut === 'executee' && (
+                    {canModify && d.statut === 'executee' && (
                       <button onClick={() => setShowSign(d)} className="text-xs px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Signer</button>
                     )}
                   </td>
@@ -224,15 +251,25 @@ export default function DemandesRetraitPage() {
         </table>
       </div>
 
-      {showCreate && (
+      {showCreate && canCreate && (
         <CreateModal clients={clients} articles={articles} entrepots={entrepots} navires={navires}
           onClose={() => setShowCreate(false)} onCreated={async () => { setShowCreate(false); await charger(); }} />
       )}
 
-      {detail && <DetailModal d={detail} onClose={() => setDetail(null)}
-        onAction={async (fn, msg) => { await action(fn, msg); const r = await customerServiceAPI.detailDemande(detail.id).catch(() => null); if (r?.data?.data) setDetail(r.data.data); else setDetail(null); await charger(); }} />}
+      {detail && <DetailModal d={detail} canApprove={canApprove} canModify={canModify}
+        onClose={() => setDetail(null)}
+        onAction={async (fn, msg) => {
+          if (!await action(fn, msg, true)) return;
+          try {
+            const r = await customerServiceAPI.detailDemande(detail.id);
+            setDetail(r.data?.data ?? null);
+          } catch (e: any) {
+            setDetail(null);
+            toast.error(e?.response?.data?.detail || 'Action enregistrée, mais actualisation du dossier impossible');
+          }
+        }} />}
 
-      {showSign && <SignModal d={showSign} onClose={() => setShowSign(null)}
+      {showSign && canModify && <SignModal d={showSign} onClose={() => setShowSign(null)}
         onSigned={async () => { setShowSign(null); await charger(); }} />}
     </div>
   );
@@ -297,7 +334,7 @@ function CreateModal({ clients, articles, entrepots, navires, onClose, onCreated
             </select>
           </label>
           <label className="text-sm">Quantité *
-            <input required type="number" step="0.001" min="0" value={form.quantite}
+            <input required type="number" step="0.001" min="0.001" value={form.quantite}
               onChange={e => setForm({ ...form, quantite: e.target.value })}
               className="w-full border border-slate-300 rounded-lg px-3 py-2 mt-1" />
           </label>
@@ -372,15 +409,27 @@ function CreateModal({ clients, articles, entrepots, navires, onClose, onCreated
 }
 
 // ─── Modal détail / actions CS ──────────────────────────────────
-function DetailModal({ d, onClose, onAction }: { d: Demande; onClose: () => void; onAction: (fn: () => Promise<any>, msg: string) => Promise<void> }) {
+function DetailModal({ d, canApprove, canModify, onClose, onAction }: {
+  d: Demande;
+  canApprove: boolean;
+  canModify: boolean;
+  onClose: () => void;
+  onAction: (fn: () => Promise<any>, msg: string) => Promise<void>;
+}) {
   const [solvabilite, setSolvabilite] = useState<any>(null);
+  const [solvabiliteErreur, setSolvabiliteErreur] = useState(false);
   const [motif, setMotif] = useState('');
 
   useEffect(() => {
     if (d?.client_id) {
+      setSolvabilite(null);
+      setSolvabiliteErreur(false);
       customerServiceAPI.solvabiliteClient(d.client_id)
         .then(r => setSolvabilite(r.data?.data ?? null))
-        .catch(() => setSolvabilite(null));
+        .catch((e: any) => {
+          setSolvabiliteErreur(true);
+          toast.error(e?.response?.data?.detail || 'Vérification de solvabilité impossible');
+        });
     }
   }, [d?.client_id]);
 
@@ -406,12 +455,16 @@ function DetailModal({ d, onClose, onAction }: { d: Demande; onClose: () => void
           <div className="col-span-2"><span className="text-slate-500">Véhicules :</span>
             {d.use_camions_societe ? 'Camions de la société' : (d.matricules?.length ? d.matricules.join(', ') : '-')}
           </div>
+          <div><span className="text-slate-500">Assigné à :</span> {(d as any).assigne_nom ?? 'Non assigné'}</div>
         </div>
+
+        <HistoriqueDossier entiteType="demande_retrait" entiteId={d.id} />
 
         {/* Solvabilité */}
         <div className="border rounded-lg p-3 text-sm">
           <div className="font-medium mb-1">Solvabilité client (factures impayées)</div>
-          {solvabilite == null && <div className="text-slate-400">Vérification...</div>}
+          {solvabilite == null && !solvabiliteErreur && <div className="text-slate-400">Vérification...</div>}
+          {solvabiliteErreur && <div className="text-red-600">Vérification indisponible ; ne validez pas sans confirmation.</div>}
           {solvabilite && (
             solvabilite.en_regle
               ? <div className="text-emerald-700">En règle - aucune facture impayée.</div>
@@ -457,22 +510,31 @@ function DetailModal({ d, onClose, onAction }: { d: Demande; onClose: () => void
 
         {/* Actions */}
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-          {d.statut === 'bloquee' && (
+          {canModify && <AssignControl
+            current={d.assigne_a ?? null}
+            onAssign={(uid) => onAction(() => customerServiceAPI.assignerDemande(d.id, uid), uid ? 'Dossier assigné' : 'Dossier désassigné')}
+          />}
+          {canApprove && d.statut === 'bloquee' && (
             <>
               <input placeholder="Motif validation (optionnel)" value={motif}
                 onChange={e => setMotif(e.target.value)}
                 className="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               <button onClick={() => onAction(() => customerServiceAPI.validerDemande(d.id, motif || undefined), 'Demande validée')}
                 className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700">Valider (CS)</button>
-              <button onClick={() => { const m = prompt('Motif du rejet (obligatoire)'); if (m) onAction(() => customerServiceAPI.rejeterDemande(d.id, m), 'Demande rejetée'); }}
+              <button onClick={() => {
+                const m = prompt('Motif du rejet (obligatoire)');
+                if (m === null) return;
+                if (!m.trim()) { toast.error('Le motif du rejet est obligatoire'); return; }
+                onAction(() => customerServiceAPI.rejeterDemande(d.id, m.trim()), 'Demande rejetée');
+              }}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700">Rejeter</button>
             </>
           )}
-          {d.statut === 'validee' && (
+          {canModify && d.statut === 'validee' && (
             <button onClick={() => onAction(() => customerServiceAPI.executerDemande(d.id), 'Commande exécutée')}
               className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">Exécuter la commande</button>
           )}
-          {(d.statut === 'bloquee' || d.statut === 'validee') && (
+          {canModify && (d.statut === 'bloquee' || d.statut === 'validee') && (
             <button onClick={() => onAction(() => customerServiceAPI.annulerDemande(d.id), 'Demande annulée')}
               className="px-4 py-2 border border-slate-300 text-slate-600 rounded-lg text-sm hover:bg-slate-50">Annuler</button>
           )}
