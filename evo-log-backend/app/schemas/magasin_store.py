@@ -61,6 +61,7 @@ class ArticleUpdate(BaseModel):
 class ArticleResponse(ArticleBase):
     id: int
     company_id: Optional[int] = None
+    client_ids: List[int] = []
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

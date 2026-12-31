@@ -1,5 +1,5 @@
 """Cameroon Customs models - Code des Douanes, Taux BEAC, BSC, CSC, APE"""
-from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, Enum, Date, Numeric
+from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, Float, ForeignKey, Enum, Date, Numeric, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 import enum
@@ -48,6 +48,8 @@ class BSC(Base):
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
     
     id = Column(Integer, primary_key=True, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=True, index=True)
+    article_id = Column(Integer, ForeignKey("articles.id"), nullable=True, index=True)
     numero_bsc = Column(String(50), unique=True, nullable=False, index=True)
     numero_connaisse = Column(String(50), nullable=False)
     navire = Column(String(200), nullable=False)
@@ -59,6 +61,11 @@ class BSC(Base):
     agent = Column(String(100), nullable=False)  # Transitaire agréé
     importateur = Column(String(200), nullable=False)
     poids_brut_tonnes = Column(Numeric)
+    poids_net_tonnes = Column(Numeric)
+    nombre_colis = Column(Integer)
+    marchandise = Column(Text)
+    nomenclature = Column(String(20))
+    marchandises_json = Column(JSON)
     valeur_fob = Column(Numeric(15, 2))
     valeur_caf = Column(Numeric(15, 2))
     devise = Column(String(3), default="USD")
@@ -140,6 +147,9 @@ class DUM(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     numero_dum = Column(String(50), unique=True, nullable=False, index=True)
+    numero_connaisse = Column(String(50), nullable=True, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=True, index=True)
+    article_id = Column(Integer, ForeignKey("articles.id"), nullable=True, index=True)
     dossier_transit_id = Column(Integer, ForeignKey('dossiers_transit_avance.id'))
     type_operation = Column(String(20), nullable=False)  # import, export, transit
     regime_douanier = Column(String(50), nullable=False)
@@ -150,6 +160,7 @@ class DUM(Base):
     importateur = Column(String(200), nullable=False)
     numero_contribuable = Column(String(50))
     marchandise = Column(Text, nullable=False)
+    marchandises_json = Column(JSON)
     nomenclature = Column(String(20))  # Code SH
     poids_brut = Column(Numeric)
     poids_net = Column(Numeric)
@@ -158,6 +169,7 @@ class DUM(Base):
     valeur_caf = Column(Numeric(15, 2))
     devise = Column(String(3), default="USD")
     taux_change = Column(Numeric)
+    liquidation_json = Column(JSON)
     valeur_douane_xaf = Column(Numeric(15, 2))
     droits_douane = Column(Numeric(15, 2))
     tva = Column(Numeric(15, 2))

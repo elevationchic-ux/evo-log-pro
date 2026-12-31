@@ -10,6 +10,7 @@ from datetime import datetime, date
 
 from sqlalchemy import (
     Column, Integer, String, Text, DateTime, Boolean, ForeignKey, Numeric, JSON,
+    UniqueConstraint,
 )
 from sqlalchemy.sql import func
 
@@ -353,6 +354,16 @@ class PaymentTransaction(Base):
     Le statut ne passe a CONFIRME que si le connecteur fournisseur (configure)
     l'a reellement confirme ; sinon reste BROUILLON. Aucun faux encaissement."""
     __tablename__ = "payment_transactions"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id", "provider", "reference",
+            name="uq_payment_tx_company_provider_ref",
+        ),
+        UniqueConstraint(
+            "organization_id", "provider", "reference",
+            name="uq_payment_tx_org_provider_ref",
+        ),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey('organizations.id'), nullable=True, index=True)

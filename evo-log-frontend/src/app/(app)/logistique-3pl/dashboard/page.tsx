@@ -13,6 +13,8 @@ import ModuleLayout from '@/components/layout/ModuleLayout';
 import { useCan } from '@/hooks/useCan';
 import { useSettings } from '@/components/layout/SettingsProvider';
 
+// Répertoire statique de modules, pas un jeu de données opérationnel.
+// audit-allow:fake_data
 const ENTITES = [
   { slug: 'contract-agreements', tcode: 'registre-contract-agreements', titre: 'Contrats cadres 3PL', titreEn: '3PL framework contracts', description: 'Accords de sous-traitance logistique longue duree.', descriptionEn: 'Long-term logistics outsourcing agreements.', icon: 'FileSignature', perm: 'contracts' },
   { slug: 'warehouse-3pl', tcode: 'registre-warehouse-3pl', titre: 'Entrepots sous contrat', titreEn: 'Contracted warehouses', description: 'Sites 3PL engages avec client donneur d\'ordre.', descriptionEn: 'Sites committed under client contract.', icon: 'Building', perm: 'warehouses' },
@@ -47,7 +49,7 @@ export default function PageDashboardLogistique3pl() {
           return (
             <Link
               key={e.slug}
-              href={'/logistique-3pl/' + e.slug}
+              href="/logistique-3pl/donnees"
               className={`group rounded-2xl border p-4 transition ${autorise
                   ? 'border-slate-800 bg-slate-900/60 hover:border-orange-700/70 hover:bg-slate-900'
                   : 'border-slate-800/60 bg-slate-950/40'

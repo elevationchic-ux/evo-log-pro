@@ -1,0 +1,10 @@
+{
+  "totals": {
+    "broken_links": 0,
+    "dead_buttons": 0,
+    "fake_data": 0,
+    "api_gaps": 0,
+    "ghost_routes": 0
+  },
+  "modules": {}
+}

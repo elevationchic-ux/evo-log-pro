@@ -9,11 +9,11 @@ from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.permissions import require_perm
+from app.core.permissions import can, require_perm
 from app.models.user import User
 
 router = APIRouter()
@@ -31,7 +31,11 @@ def get_pipeline(
     """Etat de chaque etape : achats, receptions, stock, demandes
     clients, transport, apres-vente - compteurs par statut reels."""
     from app.services.supply_chain_service import pipeline
-    return {"success": True, "data": pipeline(db)}
+    return {
+        "success": True,
+        "data": pipeline(
+            db, inclure_nantissements=can(_perm, "magasin.nantissement.read")),
+    }
 
 
 @router.get("/kpis")
@@ -58,9 +62,10 @@ def get_flux(
     reception -> demande client -> mission), filtres optionnels."""
     from app.services.supply_chain_service import flux
     return {"success": True,
-            "data": flux(db, client_id=client_id,
-                         fournisseur_id=fournisseur_id,
-                         jours=jours, limite=limite)}
+            "data": flux(
+                db, client_id=client_id, fournisseur_id=fournisseur_id,
+                jours=jours, limite=limite,
+                inclure_nantissements=can(_perm, "magasin.nantissement.read"))}
 
 
 # ---------------------------------------------------------------------------
@@ -68,16 +73,16 @@ def get_flux(
 # ---------------------------------------------------------------------------
 
 class LigneCommandeIn(BaseModel):
-    stock_id: int
-    quantite_commandee: float
-    prix_unitaire: Optional[float] = None
+    stock_id: int = Field(gt=0)
+    quantite_commandee: float = Field(gt=0, allow_inf_nan=False)
+    prix_unitaire: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class CommandeCreate(BaseModel):
-    fournisseur_id: int
-    lignes: List[LigneCommandeIn]
+    fournisseur_id: int = Field(gt=0)
+    lignes: List[LigneCommandeIn] = Field(min_length=1)
     date_livraison_prevue: Optional[date] = None
-    devise: str = "XAF"
+    devise: str = Field(default="XAF", min_length=1, max_length=10)
     mode_paiement: Optional[str] = None
     conditions_paiement: Optional[str] = None
     notes: Optional[str] = None
@@ -85,6 +90,10 @@ class CommandeCreate(BaseModel):
 
 class AnnulationPayload(BaseModel):
     motif: Optional[str] = None
+
+
+class RefusCommandePayload(BaseModel):
+    motif: str = Field(min_length=1, max_length=2000)
 
 
 @router.get("/commandes")
@@ -115,6 +124,38 @@ def creer_commande(
             devise=payload.devise, mode_paiement=payload.mode_paiement,
             conditions_paiement=payload.conditions_paiement,
             notes=payload.notes, user=current_user)
+    except SupplyChainError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"success": True, "data": data}
+
+
+@router.post("/commandes/{commande_id}/approuver")
+def approuver_commande(
+    commande_id: int,
+    db: Session = Depends(get_db),
+    approbateur: User = Depends(require_perm("achats.commande.approve")),
+):
+    from app.services.supply_chain_service import (
+        approuver_commande as _approuver, SupplyChainError)
+    try:
+        data = _approuver(db, commande_id, approbateur=approbateur)
+    except SupplyChainError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"success": True, "data": data}
+
+
+@router.post("/commandes/{commande_id}/refuser")
+def refuser_commande(
+    commande_id: int,
+    payload: RefusCommandePayload,
+    db: Session = Depends(get_db),
+    approbateur: User = Depends(require_perm("achats.commande.approve")),
+):
+    from app.services.supply_chain_service import (
+        refuser_commande as _refuser, SupplyChainError)
+    try:
+        data = _refuser(
+            db, commande_id, approbateur=approbateur, motif=payload.motif)
     except SupplyChainError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {"success": True, "data": data}

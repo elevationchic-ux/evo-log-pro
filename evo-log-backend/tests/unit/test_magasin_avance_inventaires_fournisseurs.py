@@ -39,9 +39,10 @@ def _seed_entrepot(db, code="ENT-B18"):
     return ent
 
 
-def _seed_stock(db, ent, code_article, dispo, prix=None):
+def _seed_stock(db, ent, code_article, dispo, prix=None, maximum=None):
     s = Stock(code_article=code_article, designation=f"Article {code_article}",
-              quantite_disponible=dispo, prix_unitaire=prix, entrepot_id=ent.id)
+              quantite_disponible=dispo, prix_unitaire=prix,
+              quantite_maximum=maximum, entrepot_id=ent.id)
     db.add(s)
     db.commit()
     return s
@@ -277,8 +278,8 @@ def test_performance_fournisseur_sans_faux_zero(client, db):
 def test_reappro_commande_groupee_prix_reels(client, db):
     ent = _seed_entrepot(db)
     f = _seed_fournisseur(db, code="FRS-B18-R")
-    ok = _seed_stock(db, ent, "ART-R-1", dispo=5, prix=500)
-    sans_prix = _seed_stock(db, ent, "ART-R-2", dispo=2, prix=None)
+    ok = _seed_stock(db, ent, "ART-R-1", dispo=5, prix=500, maximum=20)
+    sans_prix = _seed_stock(db, ent, "ART-R-2", dispo=2, prix=None, maximum=20)
     _seed_stock(db, ent, "ART-R-3", dispo=200, prix=100)  # au-dessus du seuil
 
     r = client.post(f"{BASE}/reapprovisionnement/automatique/999999?seuil_alerte=10")
@@ -293,7 +294,7 @@ def test_reappro_commande_groupee_prix_reels(client, db):
     assert data["numero_commande"].startswith("CMD-")
     assert len(data["lignes"]) == 1 and data["lignes"][0]["stock_id"] == ok.id
     assert data["lignes"][0]["prix_unitaire"] == 500.0   # prix RÉEL de la fiche
-    assert data["lignes"][0]["quantite_commandee"] == 20.0
+    assert data["lignes"][0]["quantite_commandee"] == 15.0
     assert len(data["ignorees"]) == 1
     assert data["ignorees"][0]["stock_id"] == sans_prix.id
     assert "prix" in data["ignorees"][0]["raison"]
@@ -301,14 +302,14 @@ def test_reappro_commande_groupee_prix_reels(client, db):
     cmd = db.query(CommandeFournisseur).filter(
         CommandeFournisseur.numero_commande == data["numero_commande"]).first()
     assert cmd is not None
-    assert float(cmd.montant_total) == 10000.0  # 20 × 500, pas 0.0 × n
-    assert cmd.statut == "en_cours"
+    assert float(cmd.montant_total) == 7500.0  # (cible réelle 20 - disponible 5) × 500
+    assert cmd.statut == "en_attente_approbation"
 
 
 def test_reappro_jamais_de_prix_invente(client, db):
     ent = _seed_entrepot(db)
     f = _seed_fournisseur(db, code="FRS-B18-NP")
-    _seed_stock(db, ent, "ART-NP-1", dispo=1, prix=None)
+    _seed_stock(db, ent, "ART-NP-1", dispo=1, prix=None, maximum=10)
 
     r = client.post(f"{BASE}/reapprovisionnement/automatique/{f.id}?seuil_alerte=10")
  # Seul stock sous seuil sans prix → commande refusée, AUCUNE commande créée

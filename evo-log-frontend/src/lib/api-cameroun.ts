@@ -14,33 +14,51 @@ export interface BSC {
   port_chargement: string
   port_dechargement: string
   date_emission: string
+  date_validite: string | null
   agent: string
-  montant_frais: number
+  montant_frais_bsc: number | null
   statut: string
+  client_id: number | null
+  article_id: number | null
+}
+
+export interface IntegrationReferentiels {
+  clients: Array<{ id: number; code: string; name: string }>
+  articles: Array<{ id: number; code: string; designation: string; hs_code: string | null; client_ids: number[] }>
 }
 
 export interface CSC {
   id: number
-  bsc_id: number
-  date_inspection: string
-  type_marchandise: string
+  numero_csc: string
+  numero_connaisse: string
+  navire: string
+  date_demande: string
+  type_marchandise: string | null
   statut: string
 }
 
 export interface DUM {
   id: number
-  navire: string
+  numero_dum: string
   numero_connaisse: string
-  regime: string
-  valeur_cif: number
+  client_id: number | null
+  article_id: number | null
+  type_operation: string
+  regime_douanier: string
+  marchandise: string
+  valeur_fob: number | null
+  valeur_caf: number | null
   statut: string
 }
 
 export interface APE {
   id: number
-  navire: string
-  date_arrivee: string
-  nombre_conteneurs: number
+  numero_ape: string
+  importateur: string
+  montant_xaf: number
+  devise: string
+  banque: string
+  date_demande: string
   statut: string
 }
 
@@ -97,11 +115,17 @@ export const integrationCamerounApi = {
     port_chargement: string
     port_dechargement: string
     agent: string
-    importateur: string
+    client_id: number
+    article_id: number
     poids_total?: number
     valeur_fob?: number
   }) => {
     const response = await api.post('/api/v1/integration-cameroun/bsc', null, { params: data })
+    return response.data
+  },
+
+  getReferentiels: async (): Promise<{ success: boolean; data: IntegrationReferentiels }> => {
+    const response = await api.get('/api/v1/integration-cameroun/referentiels')
     return response.data
   },
 
@@ -137,13 +161,13 @@ export const integrationCamerounApi = {
 
  // DUM
   creerDUM: async (data: {
+    numero_connaisse: string
     type_operation: string
     regime_douanier: string
     bureau_douane: string
     declarant: string
-    importateur: string
-    marchandise: string
     valeur_fob?: number
+    valeur_caf?: number
     taux_change?: number
     poids_brut?: number
     nombre_colis?: number
@@ -195,6 +219,11 @@ export const integrationCamerounApi = {
 
 // Paiement Local API
 export const paiementLocalApi = {
+  getHistorique: async (params?: { limit?: number; offset?: number }) => {
+    const response = await api.get('/api/v1/paiement-local/historique', { params })
+    return response.data
+  },
+
  // Initier paiement
   initierPaiement: async (methode: string, donnees: any) => {
     const response = await api.post('/api/v1/paiement-local/initier', {
@@ -216,7 +245,11 @@ export const paiementLocalApi = {
   },
 
   verifierOrangeMoney: async (reference: string) => {
-    const response = await api.get(`/api/v1/paiement-local/orange-money/${reference}/verifier`)
+    const response = await api.get(`/api/v1/paiement-local/orange-money/${encodeURIComponent(reference)}/verifier`)
+    return response.data
+  },
+  annulerOrangeMoney: async (reference: string) => {
+    const response = await api.post(`/api/v1/paiement-local/orange-money/${encodeURIComponent(reference)}/annuler`)
     return response.data
   },
 
@@ -232,7 +265,16 @@ export const paiementLocalApi = {
   },
 
   verifierMTN: async (reference: string) => {
-    const response = await api.get(`/api/v1/paiement-local/mtn/${reference}/verifier`)
+    const response = await api.get(`/api/v1/paiement-local/mtn/${encodeURIComponent(reference)}/verifier`)
+    return response.data
+  },
+  annulerMTN: async (reference: string) => {
+    const response = await api.post(`/api/v1/paiement-local/mtn/${encodeURIComponent(reference)}/annuler`)
+    return response.data
+  },
+
+  verifierVirement: async (reference: string) => {
+    const response = await api.get(`/api/v1/paiement-local/virement/${encodeURIComponent(reference)}/verifier`)
     return response.data
   },
 

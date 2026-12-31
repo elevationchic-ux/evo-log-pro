@@ -34,6 +34,38 @@ interface DumItem {
   statut?: string | null;
   reference_sydonia?: string | null;
   date_validation?: string | null;
+  marchandises?: Array<{
+    article_id: number;
+    code?: string;
+    designation?: string;
+    hs_code?: string | null;
+    nombre_colis?: number | null;
+    poids_brut?: number | null;
+    poids_net?: number | null;
+    valeur_fob?: number | null;
+    valeur_caf: number;
+  }>;
+  liquidation?: {
+    source_taux: string;
+    simulation: boolean;
+    origine: string;
+    redevance_informatique: number;
+    cci_cemac: number;
+    prelevement_ohada: number;
+    precompte_is: number;
+    note: string;
+    marchandises?: Array<{
+      article_id: number;
+      code?: string;
+      hs_code?: string | null;
+      liquidation: {
+        source_taux: string;
+        simulation: boolean;
+        droit_douane_dd: number;
+        total_a_liquider_xaf: number;
+      };
+    }>;
+  } | null;
 }
 
 interface DumDetail extends DumItem {
@@ -69,6 +101,26 @@ interface DumStats {
   recettes_fiscales_totales_xaf: number;
 }
 
+interface DUMFormCommodity {
+  article_id: string;
+  nombre_colis: string;
+  poids_brut: string;
+  poids_net: string;
+  valeur_fob: string;
+  valeur_caf: string;
+  taux_dd: string;
+}
+
+const emptyDumCommodity = (): DUMFormCommodity => ({
+  article_id: "",
+  nombre_colis: "",
+  poids_brut: "",
+  poids_net: "",
+  valeur_fob: "",
+  valeur_caf: "",
+  taux_dd: "",
+});
+
 const STATUT_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   en_attente: { label: "En attente", color: "text-amber-400 bg-amber-400/10 border-amber-400/30", icon: <Clock size={12} /> },
   valide: { label: "Validée", color: "text-blue-400 bg-blue-400/10 border-blue-400/30", icon: <CheckCircle size={12} /> },
@@ -87,17 +139,19 @@ export default function GoodsDeclarationPage() {
   const [showForm, setShowForm] = useState(false);
   const [detail, setDetail] = useState<DumDetail | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [clients, setClients] = useState<Array<{ id: number; name: string; code: string }>>([]);
+  const [articles, setArticles] = useState<Array<{ id: number; code: string; designation: string; hs_code?: string }>>([]);
+  const [commodityLines, setCommodityLines] = useState<DUMFormCommodity[]>([emptyDumCommodity()]);
 
   const [form, setForm] = useState({
+    numero_connaisse: "",
+    client_id: "",
     declarant: "",
     importateur: "",
-    marchandise: "",
     type_operation: "import",
     regime_douanier: "Mise à la consommation",
     bureau_douane: "",
-    nomenclature: "",
-    poids_brut: "",
-    valeur_caf: "",
+    origine: "",
     devise: "USD",
     taux_change: "",
   });
@@ -125,6 +179,20 @@ export default function GoodsDeclarationPage() {
     fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    if (!showForm) return;
+    Promise.all([
+      apiClient.get('/api/v1/magasin/clients', { params: { limit: 500 } }),
+      apiClient.get('/api/v1/magasin/articles', { params: { limit: 500 } }),
+    ]).then(([clientsRes, articlesRes]) => {
+      setClients(clientsRes.data?.items || []);
+      setArticles(articlesRes.data?.items || []);
+    }).catch(() => {
+      setClients([]);
+      setArticles([]);
+    });
+  }, [showForm]);
+
   const openDetail = async (id: number) => {
     try {
       const res = await apiClient.get(`/api/v1/transport/goods-declarations/${id}`);
@@ -138,24 +206,49 @@ export default function GoodsDeclarationPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      if (!commodityLines.length || commodityLines.some((line) => !line.article_id || !line.valeur_caf)) {
+        toast.error("Sélectionnez un article et saisissez sa valeur CAF pour chaque ligne");
+        setSubmitting(false);
+        return;
+      }
+      const firstArticle = articles.find((item) => String(item.id) === commodityLines[0].article_id);
       const res = await apiClient.post("/api/v1/transport/goods-declarations/", {
+        numero_connaisse: form.numero_connaisse || undefined,
+        client_id: form.client_id ? Number(form.client_id) : undefined,
+        article_id: Number(commodityLines[0].article_id),
         declarant: form.declarant,
         importateur: form.importateur,
-        marchandise: form.marchandise,
+        marchandise: firstArticle?.designation,
         type_operation: form.type_operation,
         regime_douanier: form.regime_douanier,
-        bureau_douane: form.bureau_douane || undefined,
-        nomenclature: form.nomenclature || undefined,
-        poids_brut: form.poids_brut ? parseFloat(form.poids_brut) : undefined,
-        valeur_caf: form.valeur_caf ? parseFloat(form.valeur_caf) : undefined,
+        bureau_douane: form.bureau_douane,
         devise: form.devise,
         taux_change: form.taux_change ? parseFloat(form.taux_change) : undefined,
+        origine: form.origine,
+        marchandises: commodityLines.map((line) => ({
+          article_id: Number(line.article_id),
+          nombre_colis: line.nombre_colis ? Number(line.nombre_colis) : undefined,
+          poids_brut: line.poids_brut ? parseFloat(line.poids_brut) : undefined,
+          poids_net: line.poids_net ? parseFloat(line.poids_net) : undefined,
+          valeur_fob: line.valeur_fob ? parseFloat(line.valeur_fob) : undefined,
+          valeur_caf: parseFloat(line.valeur_caf),
+          taux_dd: line.taux_dd ? parseFloat(line.taux_dd) : undefined,
+        })),
       });
  // Message du serveur restitué tel quel: liquidation ESTIMATIVE,
  // rien n'est télétransmis à SYDONIA depuis cette page.
       toast.success(res.data?.message || "DUM enregistrée localement (estimation)");
       setShowForm(false);
-      setForm({ ...form, declarant: "", importateur: "", marchandise: "", poids_brut: "", valeur_caf: "", taux_change: "" });
+      setForm({
+        ...form,
+        numero_connaisse: "",
+        client_id: "",
+        declarant: "",
+        importateur: "",
+        taux_change: "",
+        origine: "",
+      });
+      setCommodityLines([emptyDumCommodity()]);
       fetchData();
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || "Erreur création DUM");
@@ -177,8 +270,8 @@ export default function GoodsDeclarationPage() {
   const kpis = [
     { label: "Total DUM", value: stats ? String(stats.total_declarations) : "…", sub: "déclarations en base", color: "text-cyan-400 border-cyan-500/20 bg-cyan-500/5" },
     { label: "En attente", value: stats ? String(stats.en_attente) : "…", sub: "à valider", color: "text-amber-400 border-amber-500/20 bg-amber-500/5" },
-    { label: "Liquidées", value: stats ? String(stats.liquidees) : "…", sub: "droits acquittés", color: "text-emerald-400 border-emerald-500/20 bg-emerald-500/5" },
-    { label: "Recettes fiscales", value: stats ? `${fmtNum(stats.recettes_fiscales_totales_xaf)} XAF` : "…", sub: "cumul estimé + liquidé", color: "text-indigo-400 border-indigo-500/20 bg-indigo-500/5" },
+    { label: "DUM liquidées localement", value: stats ? String(stats.liquidees) : "…", sub: "sans confirmation de paiement", color: "text-emerald-400 border-emerald-500/20 bg-emerald-500/5" },
+    { label: "Taxes estimées", value: stats ? `${fmtNum(stats.recettes_fiscales_totales_xaf)} XAF` : "…", sub: "calcul local, non acquitté", color: "text-indigo-400 border-indigo-500/20 bg-indigo-500/5" },
   ];
 
   return (
@@ -280,7 +373,7 @@ export default function GoodsDeclarationPage() {
                           <Eye size={14} />
                         </button>
                         {d.statut !== "liquidé" && (
-                          <button onClick={() => handleLiquidate(d.id)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400 transition-colors" title="Liquider">
+                          <button onClick={() => handleLiquidate(d.id)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-400 transition-colors" title="Marquer la DUM comme liquidée localement">
                             <Calculator size={14} />
                           </button>
                         )}
@@ -307,16 +400,39 @@ export default function GoodsDeclarationPage() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
+                <label className="text-xs font-bold text-slate-300 block mb-1">N° connaissement (B/L)</label>
+                <input
+                  value={form.numero_connaisse}
+                  onChange={(e) => setForm({ ...form, numero_connaisse: e.target.value })}
+                  placeholder="Saisir le numéro lu sur le B/L"
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-300 block mb-1">Client / importateur réel</label>
+                <select
+                  required
+                  value={form.client_id}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const client = clients.find((item) => String(item.id) === id);
+                    setForm({ ...form, client_id: id, importateur: client?.name || form.importateur });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm"
+                >
+                  <option value="">Sélectionner un client</option>
+                  {clients.map((client) => (
+                    <option key={client.id} value={client.id}>{client.code} — {client.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Déclarant (obligatoire)</label>
                 <input required value={form.declarant} onChange={(e) => setForm({ ...form, declarant: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm focus:ring-2 focus:ring-cyan-500/30 outline-none" />
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Importateur (obligatoire)</label>
                 <input required value={form.importateur} onChange={(e) => setForm({ ...form, importateur: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm focus:ring-2 focus:ring-cyan-500/30 outline-none" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-slate-300 block mb-1">Marchandise (obligatoire)</label>
-                <input required value={form.marchandise} onChange={(e) => setForm({ ...form, marchandise: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm focus:ring-2 focus:ring-cyan-500/30 outline-none" />
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Type d'opération</label>
@@ -332,19 +448,67 @@ export default function GoodsDeclarationPage() {
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Bureau des douanes</label>
-                <input value={form.bureau_douane} onChange={(e) => setForm({ ...form, bureau_douane: e.target.value })} placeholder="Ex: DLA-PORT VII" className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm" />
+                <input required value={form.bureau_douane} onChange={(e) => setForm({ ...form, bureau_douane: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm" />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">Nomenclature (code SH)</label>
-                <input value={form.nomenclature} onChange={(e) => setForm({ ...form, nomenclature: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm" />
+                <label className="text-xs font-bold text-slate-300 block mb-1">Origine / zone douanière</label>
+                <select required value={form.origine} onChange={(e) => setForm({ ...form, origine: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm">
+                  <option value="">Sélectionner l’origine</option>
+                  <option value="HORS_ZONE">Hors zone préférentielle</option>
+                  <option value="CEMAC">CEMAC</option>
+                  <option value="UEAC">UEAC</option>
+                  <option value="ZLECAF">ZLECAF</option>
+                </select>
               </div>
-              <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">Poids brut (kg)</label>
-                <input type="number" step="0.01" value={form.poids_brut} onChange={(e) => setForm({ ...form, poids_brut: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm" />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">Valeur CAF ({form.devise})</label>
-                <input type="number" step="0.01" value={form.valeur_caf} onChange={(e) => setForm({ ...form, valeur_caf: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm" />
+              <div className="sm:col-span-2 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-foreground">Lignes marchandises</h3>
+                  <button type="button" onClick={() => setCommodityLines([...commodityLines, emptyDumCommodity()])} className="text-xs font-semibold text-cyan-500">
+                    Ajouter un article
+                  </button>
+                </div>
+                {commodityLines.map((line, index) => {
+                  const article = articles.find((item) => String(item.id) === line.article_id);
+                  return (
+                    <div key={index} className="space-y-3 rounded-xl border border-border p-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-muted-foreground">Article {index + 1}</label>
+                        {commodityLines.length > 1 && (
+                          <button type="button" onClick={() => setCommodityLines(commodityLines.filter((_, row) => row !== index))} className="text-xs text-rose-500">
+                            Retirer
+                          </button>
+                        )}
+                      </div>
+                      <select required value={line.article_id} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, article_id: event.target.value } : row))} className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm">
+                        <option value="">Sélectionner un article existant</option>
+                        {articles.map((item) => <option key={item.id} value={item.id}>{item.code} — {item.designation}{item.hs_code ? ` · SH ${item.hs_code}` : ""}</option>)}
+                      </select>
+                      {article?.hs_code ? <p className="text-xs text-muted-foreground">Code SH repris de la fiche article : {article.hs_code}</p> : (
+                        <p className="text-xs text-amber-500">Aucun code SH dans la fiche; fournissez le code SH ou le taux DD applicable.</p>
+                      )}
+                      <div className="grid grid-cols-2 gap-3">
+                        <label className="text-xs text-muted-foreground">Colis
+                          <input type="number" min="0" value={line.nombre_colis} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, nombre_colis: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground" />
+                        </label>
+                        <label className="text-xs text-muted-foreground">Poids brut (kg)
+                          <input type="number" min="0" step="0.01" value={line.poids_brut} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, poids_brut: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground" />
+                        </label>
+                        <label className="text-xs text-muted-foreground">Poids net (kg)
+                          <input type="number" min="0" step="0.01" value={line.poids_net} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, poids_net: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground" />
+                        </label>
+                        <label className="text-xs text-muted-foreground">Valeur FOB ({form.devise})
+                          <input type="number" min="0" step="0.01" value={line.valeur_fob} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, valeur_fob: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground" />
+                        </label>
+                        <label className="text-xs text-muted-foreground">Valeur CAF ({form.devise})
+                          <input required type="number" min="0.01" step="0.01" value={line.valeur_caf} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, valeur_caf: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground" />
+                        </label>
+                        <label className="text-xs text-muted-foreground">Taux DD (%) si tarif SH non importé
+                          <input type="number" min="0" max="100" step="0.01" value={line.taux_dd} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, taux_dd: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground" />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Devise</label>
@@ -358,7 +522,7 @@ export default function GoodsDeclarationPage() {
               </div>
             </div>
             <button type="submit" disabled={submitting} className="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white text-sm font-bold transition-colors">
-              {submitting ? "Enregistrement..." : "Enregistrer la DUM (liquidation estimative)"}
+              {submitting ? "Enregistrement..." : "Enregistrer la DUM (estimation locale)"}
             </button>
           </form>
         </div>
@@ -385,8 +549,8 @@ export default function GoodsDeclarationPage() {
                 ["Valeur FOB / CAF", `${detail.valeur_fob != null ? fmtNum(detail.valeur_fob) : "-"} / ${detail.valeur_caf != null ? fmtNum(detail.valeur_caf) : "-"} ${detail.devise ?? ""}`],
                 ["Taux appliqué", detail.taux_change != null ? String(detail.taux_change) : "Non enregistré"],
                 ["Valeur en douane", `${fmtNum(detail.valeur_douane_xaf)} XAF`],
-                ["Droits + centimes", `${fmtNum(detail.droits_douane)} + ${fmtNum(detail.centimes_additionnels)} XAF`],
-                ["TVA + timbre", `${fmtNum(detail.tva)} + ${fmtNum(detail.timbre_usage)} XAF`],
+                ["Droits de douane", `${fmtNum(detail.droits_douane)} XAF`],
+                ["TVA", `${fmtNum(detail.tva)} XAF`],
                 ["Montant total", `${fmtNum(detail.montant_total)} XAF`],
                 ["Référence SYDONIA", detail.reference_sydonia || "Non télétransmise (estimation locale)"],
                 ["Agent des douanes", detail.agent_douane || "-"],
@@ -397,6 +561,38 @@ export default function GoodsDeclarationPage() {
                 </div>
               ))}
             </div>
+            {detail.liquidation && (
+              <div className="rounded-xl border border-border bg-muted/20 p-4 text-sm space-y-2">
+                <div className="font-semibold">Détail du calcul local — origine {detail.liquidation.origine}</div>
+                <div className="text-muted-foreground">
+                  Source du taux DD : {detail.liquidation.source_taux}{detail.liquidation.simulation ? " (simulation)" : " (nomenclature active)"}
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <span>Redevance informatique</span><span className="text-right">{fmtNum(detail.liquidation.redevance_informatique)} XAF</span>
+                  <span>CCI CEMAC</span><span className="text-right">{fmtNum(detail.liquidation.cci_cemac)} XAF</span>
+                  <span>Prélèvement OHADA</span><span className="text-right">{fmtNum(detail.liquidation.prelevement_ohada)} XAF</span>
+                  <span>Précompte IS</span><span className="text-right">{fmtNum(detail.liquidation.precompte_is)} XAF</span>
+                </div>
+                <p className="text-xs text-amber-400">{detail.liquidation.note}</p>
+              </div>
+            )}
+            {detail.marchandises && detail.marchandises.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Articles déclarés</h3>
+                {detail.marchandises.map((line, index) => {
+                  const taxLine = detail.liquidation?.marchandises?.[index]?.liquidation;
+                  return (
+                    <div key={`${line.article_id}-${index}`} className="rounded-xl border border-border p-3 text-xs grid grid-cols-2 gap-2">
+                      <span className="font-semibold">{line.code} — {line.designation}</span>
+                      <span className="text-right">SH {line.hs_code || "non renseigné"}</span>
+                      <span>{line.nombre_colis ?? "Colis non renseignés"} colis · {fmtNum(line.poids_brut)} kg brut</span>
+                      <span className="text-right">CAF {fmtNum(line.valeur_caf)} {detail.devise}</span>
+                      {taxLine && <span className="col-span-2 text-muted-foreground">DD {fmtNum(taxLine.droit_douane_dd)} XAF · Total ligne {fmtNum(taxLine.total_a_liquider_xaf)} XAF · {taxLine.source_taux}{taxLine.simulation ? " (simulation)" : ""}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <div>
               <p className="text-xs font-bold text-muted-foreground uppercase mb-2">Visas de vérification (BV)</p>
               {detail.validations.length === 0 ? (

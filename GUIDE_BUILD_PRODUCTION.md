@@ -9,7 +9,7 @@
 - Redis (optionnel, pour cache/Celery)
 
 ### Frontend (Next.js/React)
-- Node.js 18+
+- Node.js 22+
 - npm ou yarn
 - TypeScript 5+
 
@@ -28,11 +28,8 @@ pip install -r requirements.txt
 # Copier fichier .env.example vers .env
 cp .env.example .env
 
-# Éditer .env avec vos valeurs de production
-DATABASE_URL=postgresql://user:password@localhost:5432/evo_log
-SECRET_KEY=votre_secret_key_production
-REDIS_URL=redis://localhost:6379/0
-SENTRY_DSN=votre_sentry_dsn
+# Renseigner les URLs réelles de services et origines publiques.
+# Générer SECRET_KEY avec : openssl rand -hex 32
 ```
 
 ### 3. Exécuter Migrations
@@ -114,95 +111,28 @@ npm start
 
 ## 🐳 Docker Build (Recommandé)
 
-### Backend Dockerfile
-```dockerfile
-FROM python:3.11-slim
+### Dockerfiles maintenus
 
-WORKDIR /app
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY . .
-
-RUN alembic upgrade head
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-### Frontend Dockerfile
-```dockerfile
-FROM node:18-alpine AS builder
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm ci
-
-COPY . .
-RUN npm run build
-
-FROM node:18-alpine AS runner
-WORKDIR /app
-
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/package*.json ./
-
-RUN npm ci --production
-
-EXPOSE 3000
-
-CMD ["npm", "start"]
-```
+Utilisez directement [`evo-log-backend/Dockerfile`](./evo-log-backend/Dockerfile)
+et [`evo-log-frontend/Dockerfile`](./evo-log-frontend/Dockerfile). Les migrations
+du backend s'exécutent au démarrage du conteneur, jamais pendant le build de
+l'image. Le frontend utilise Node.js 22 et une image runtime séparée.
 
 ### Docker Compose
-```yaml
-version: '3.8'
 
-services:
-  postgres:
-    image: postgres:15
-    environment:
-      POSTGRES_DB: evo_log
-      POSTGRES_USER: evo_log
-      POSTGRES_PASSWORD: evo_log_password
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+Le seul fichier Compose maintenu est [`docker-compose.yml`](./docker-compose.yml).
+Ne réutilisez pas les anciens extraits Compose qui publiaient la base/Redis,
+contenaient des mots de passe fixes ou donnaient au navigateur un nom DNS
+interne Docker.
 
-  redis:
-    image: redis:7
-    ports:
-      - "6379:6379"
-
-  backend:
-    build: ./evo-log-backend
-    ports:
-      - "8000:8000"
-    depends_on:
-      - postgres
-      - redis
-    environment:
-      DATABASE_URL: postgresql://evo_log:evo_log_password@postgres:5432/evo_log
-      REDIS_URL: redis://redis:6379/0
-
-  frontend:
-    build: ./evo-log-frontend
-    ports:
-      - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://backend:8000
-
-volumes:
-  postgres_data:
-```
+Copiez [`docker.env.example`](./docker.env.example) vers `.env`, générez des
+secrets distincts (`openssl rand -hex 32`) et renseignez toutes les valeurs
+obligatoires. Pour la production, utilisez `ENVIRONMENT=production`, des URL
+HTTPS publiques et une origine CORS exacte sans `localhost`.
 
 ### Build et Run Docker
 ```bash
-docker-compose build
-docker-compose up -d
+docker compose up -d --build
 ```
 
 ---
@@ -221,7 +151,7 @@ docker-compose up -d
 - [ ] Health check accessible: `GET /api/health`
 
 ### Frontend
-- [ ] Node.js 18+ installé
+- [ ] Node.js 22+ installé
 - [ ] Dépendances installées (npm install)
 - [ ] .env.local configuré
 - [ ] TypeScript lint pass (npm run lint)
@@ -288,21 +218,25 @@ curl https://votre-domain.com/integration-cameroun
 ### Backend (.env)
 ```
 DATABASE_URL=postgresql://user:pass@host:5432/dbname
-SECRET_KEY=votre_secret_key_aleatoire_32_chars_minimum
+SECRET_KEY=
 REDIS_URL=redis://host:6379/0
-SENTRY_DSN=https://sentry.io/your-dsn
-MINIO_ENABLED=true
+ENVIRONMENT=production
+BACKEND_CORS_ORIGINS='["https://app.example.cm"]'
+MINIO_ENABLED=false
 MINIO_ENDPOINT=minio:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET_DOCUMENTS=documents
+# Si MinIO est active, renseigner des identifiants non-default fournis par le gestionnaire de secrets.
 ```
+Générer `SECRET_KEY` avec `openssl rand -hex 32`. Ne pas démarrer en production
+tant que cette valeur et les autres secrets requis ne sont pas renseignés.
 
 ### Frontend (.env.local)
 ```
 NEXT_PUBLIC_API_URL=https://votre-api.com
-NEXTAUTH_SECRET=votre_secret_nextauth_32_chars_minimum
+NEXTAUTH_URL=https://app.example.cm
+NEXTAUTH_SECRET=
 ```
+Générer `NEXTAUTH_SECRET` séparément avec `openssl rand -hex 32` ; ne pas
+réutiliser la `SECRET_KEY` backend.
 
 ---
 

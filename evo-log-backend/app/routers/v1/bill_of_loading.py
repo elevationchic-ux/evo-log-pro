@@ -7,15 +7,56 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_
 from typing import Optional, List
 from datetime import datetime, date
-from pydantic import BaseModel
+from uuid import uuid4
+from pydantic import BaseModel, Field
 
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.user import User
 from app.models.douane_cameroun import BSC, CSC
 from app.models.transit import DossierTransit
+from app.models.magasin import Article, ArticleClient
+from app.models.tiers import Client
 
 router = APIRouter()
+
+
+def _scope_bl(query, model, current_user):
+    if getattr(current_user, "company_id", None):
+        return query.filter(model.company_id == current_user.company_id)
+    return query
+
+
+def _validate_article_client_associations(
+    db: Session,
+    client_id: int,
+    article_ids: set,
+) -> None:
+    """Bloque les associations explicites incompatibles.
+
+    Les fiches legacy sans aucune association restent compatibles avec les
+    anciens dossiers; dès qu'une liste explicite existe pour un article,
+    elle devient contraignante.
+    """
+    for article_id in article_ids:
+        configured = db.query(ArticleClient).filter(
+            ArticleClient.article_id == article_id,
+            ArticleClient.is_active.is_(True),
+        ).all()
+        if configured and not any(link.client_id == client_id for link in configured):
+            raise HTTPException(
+                status_code=400,
+                detail="Cette fiche article n'est pas associee au client selectionne",
+            )
+
+
+class BLCommodity(BaseModel):
+    article_id: int
+    nombre_colis: Optional[int] = Field(default=None, ge=0)
+    poids_brut_tonnes: Optional[float] = Field(default=None, ge=0)
+    poids_net_tonnes: Optional[float] = Field(default=None, ge=0)
+    valeur_fob: Optional[float] = Field(default=None, ge=0)
+    valeur_caf: Optional[float] = Field(default=None, ge=0)
 
 
 class BLCreate(BaseModel):
@@ -32,6 +73,13 @@ class BLCreate(BaseModel):
     valeur_caf: Optional[float] = None
     devise: Optional[str] = "USD"
     montant_frais_bsc: Optional[float] = None
+    client_id: Optional[int] = None
+    article_id: Optional[int] = None
+    marchandise: Optional[str] = None
+    nomenclature: Optional[str] = None
+    nombre_colis: Optional[int] = None
+    poids_net_tonnes: Optional[float] = None
+    marchandises: Optional[List[BLCommodity]] = None
     notes: Optional[str] = None
 
 
@@ -47,6 +95,13 @@ class BLUpdate(BaseModel):
     valeur_caf: Optional[float] = None
     statut: Optional[str] = None
     reference_cncc: Optional[str] = None
+    client_id: Optional[int] = None
+    article_id: Optional[int] = None
+    marchandise: Optional[str] = None
+    nomenclature: Optional[str] = None
+    nombre_colis: Optional[int] = None
+    poids_net_tonnes: Optional[float] = None
+    marchandises: Optional[List[BLCommodity]] = None
     notes: Optional[str] = None
 
 
@@ -61,7 +116,7 @@ async def get_bills_of_loading(
     current_user: User = Depends(get_current_user)
 ):
     """Liste tous les connaissements et leurs Bulletins de Soumission Connaissement (BSC)"""
-    query = db.query(BSC)
+    query = _scope_bl(db.query(BSC), BSC, current_user)
 
     if statut:
         query = query.filter(BSC.statut == statut)
@@ -89,6 +144,13 @@ async def get_bills_of_loading(
                 "id": bsc.id,
                 "numero_bsc": bsc.numero_bsc,
                 "numero_connaisse": bsc.numero_connaisse,
+                "client_id": bsc.client_id,
+                "article_id": bsc.article_id,
+                "marchandise": bsc.marchandise,
+                "nomenclature": bsc.nomenclature,
+                "nombre_colis": bsc.nombre_colis,
+                "poids_net_tonnes": float(bsc.poids_net_tonnes) if bsc.poids_net_tonnes is not None else None,
+                "marchandises": bsc.marchandises_json,
                 "navire": bsc.navire,
                 "voyage": bsc.voyage,
                 "port_chargement": bsc.port_chargement,
@@ -97,11 +159,11 @@ async def get_bills_of_loading(
                 "date_validite": bsc.date_validite.isoformat() if bsc.date_validite else None,
                 "agent": bsc.agent,
                 "importateur": bsc.importateur,
-                "poids_brut_tonnes": float(bsc.poids_brut_tonnes) if bsc.poids_brut_tonnes else 0.0,
-                "valeur_fob": float(bsc.valeur_fob) if bsc.valeur_fob else 0.0,
-                "valeur_caf": float(bsc.valeur_caf) if bsc.valeur_caf else 0.0,
+                "poids_brut_tonnes": float(bsc.poids_brut_tonnes) if bsc.poids_brut_tonnes is not None else None,
+                "valeur_fob": float(bsc.valeur_fob) if bsc.valeur_fob is not None else None,
+                "valeur_caf": float(bsc.valeur_caf) if bsc.valeur_caf is not None else None,
                 "devise": bsc.devise,
-                "montant_frais_bsc": float(bsc.montant_frais_bsc) if bsc.montant_frais_bsc else 0.0,
+                "montant_frais_bsc": float(bsc.montant_frais_bsc) if bsc.montant_frais_bsc is not None else None,
                 "statut": bsc.statut,
                 "reference_cncc": bsc.reference_cncc,
                 "date_validation": bsc.date_validation.isoformat() if bsc.date_validation else None,
@@ -118,12 +180,13 @@ async def get_bl_stats(
     current_user: User = Depends(get_current_user)
 ):
     """Métriques consolidées des connaissements et soumissions douanières"""
-    total_bl = db.query(func.count(BSC.id)).scalar() or 0
-    en_attente = db.query(func.count(BSC.id)).filter(BSC.statut == "en_attente").scalar() or 0
-    valides = db.query(func.count(BSC.id)).filter(BSC.statut == "valide").scalar() or 0
-    tonnage_total = db.query(func.sum(BSC.poids_brut_tonnes)).scalar() or 0
-    valeur_caf_totale = db.query(func.sum(BSC.valeur_caf)).scalar() or 0
-    frais_bsc_total = db.query(func.sum(BSC.montant_frais_bsc)).scalar() or 0
+    base = _scope_bl(db.query(BSC), BSC, current_user)
+    total_bl = base.with_entities(func.count(BSC.id)).scalar() or 0
+    en_attente = base.with_entities(func.count(BSC.id)).filter(BSC.statut == "en_attente").scalar() or 0
+    valides = base.with_entities(func.count(BSC.id)).filter(BSC.statut == "valide").scalar() or 0
+    tonnage_total = base.with_entities(func.sum(BSC.poids_brut_tonnes)).scalar() or 0
+    valeur_caf_totale = base.with_entities(func.sum(BSC.valeur_caf)).scalar() or 0
+    frais_bsc_total = base.with_entities(func.sum(BSC.montant_frais_bsc)).scalar() or 0
 
     return {
         "total_connaissements": total_bl,
@@ -142,16 +205,83 @@ async def create_bill_of_loading(
     current_user: User = Depends(get_current_user)
 ):
     """Enregistre un nouveau connaissement maritime avec son BSC"""
- # Génération d'un numéro BSC unique
-    today_str = datetime.now().strftime("%Y%m%d")
-    count_today = db.query(func.count(BSC.id)).scalar() or 0
-    numero_bsc = f"BSC-CM-{today_str}-{count_today + 1:04d}"
+    if payload.client_id is None and payload.article_id is None and not payload.marchandises:
+        raise HTTPException(status_code=400, detail="Selectionnez le client et le code article du connaissement")
+    if payload.client_id is None:
+        raise HTTPException(status_code=400, detail="Selectionnez le client proprietaire du connaissement")
+    if payload.article_id is None and not payload.marchandises:
+        raise HTTPException(status_code=400, detail="Selectionnez un code article pour ce client")
+
+    client_query = db.query(Client).filter(
+        Client.id == payload.client_id,
+        Client.is_active.is_(True),
+    )
+    if getattr(current_user, "company_id", None):
+        client_query = client_query.filter(Client.company_id == current_user.company_id)
+    if not client_query.first():
+        raise HTTPException(status_code=400, detail="Client introuvable ou inactif dans cette organisation")
+
+    submitted_lines = payload.marchandises or [
+        BLCommodity(
+            article_id=payload.article_id,
+            nombre_colis=payload.nombre_colis,
+            poids_brut_tonnes=payload.poids_brut_tonnes,
+            poids_net_tonnes=payload.poids_net_tonnes,
+            valeur_fob=payload.valeur_fob,
+            valeur_caf=payload.valeur_caf,
+        )
+    ]
+    if not submitted_lines:
+        raise HTTPException(status_code=400, detail="Ajoutez au moins une marchandise au connaissement")
+    article_ids = {line.article_id for line in submitted_lines}
+    article_query = db.query(Article).filter(
+        Article.id.in_(article_ids),
+        Article.is_active.is_(True),
+    )
+    if getattr(current_user, "company_id", None):
+        article_query = article_query.filter(Article.company_id == current_user.company_id)
+    articles_by_id = {article.id: article for article in article_query.all()}
+    if article_ids != set(articles_by_id):
+        raise HTTPException(status_code=400, detail="Une ou plusieurs fiches article sont introuvables ou inactives dans cette organisation")
+    _validate_article_client_associations(
+        db, payload.client_id, article_ids)
+
+    first_line = submitted_lines[0]
+    first_article = articles_by_id[first_line.article_id]
+    def total_for(field):
+        values = [getattr(line, field) for line in submitted_lines]
+        return sum(value for value in values if value is not None) if any(value is not None for value in values) else None
+
+    total_packages = total_for("nombre_colis")
+    total_gross = total_for("poids_brut_tonnes")
+    total_net = total_for("poids_net_tonnes")
+    total_fob = total_for("valeur_fob")
+    total_caf = total_for("valeur_caf")
+    lines_json = []
+    for line in submitted_lines:
+        article = articles_by_id[line.article_id]
+        if line.valeur_caf is not None and line.valeur_fob is not None and line.valeur_caf < line.valeur_fob:
+            raise HTTPException(status_code=400, detail="La valeur CAF d'une marchandise ne peut etre inferieure a sa valeur FOB")
+        lines_json.append({
+            **line.model_dump(),
+            "code": article.code,
+            "designation": article.designation,
+            "hs_code": article.hs_code,
+        })
 
     emission_date = payload.date_emission or date.today()
 
     bsc = BSC(
-        numero_bsc=numero_bsc,
+        company_id=current_user.company_id,
+        numero_bsc=f"BSC-CM-{datetime.now():%Y%m%d}-{uuid4().hex.upper()}",
         numero_connaisse=payload.numero_connaisse,
+        client_id=payload.client_id,
+        article_id=first_article.id,
+        marchandise=payload.marchandise or first_article.designation,
+        nomenclature=payload.nomenclature or first_article.hs_code,
+        nombre_colis=total_packages,
+        poids_net_tonnes=total_net,
+        marchandises_json=lines_json,
         navire=payload.navire,
         voyage=payload.voyage,
         port_chargement=payload.port_chargement,
@@ -159,11 +289,11 @@ async def create_bill_of_loading(
         date_emission=emission_date,
         agent=payload.agent,
         importateur=payload.importateur,
-        poids_brut_tonnes=payload.poids_brut_tonnes,
-        valeur_fob=payload.valeur_fob,
-        valeur_caf=payload.valeur_caf,
+        poids_brut_tonnes=total_gross,
+        valeur_fob=total_fob,
+        valeur_caf=total_caf,
         devise=payload.devise or "USD",
-        montant_frais_bsc=payload.montant_frais_bsc or 50000.0,
+        montant_frais_bsc=payload.montant_frais_bsc,
         statut="en_attente",
         notes=payload.notes
     )
@@ -187,20 +317,29 @@ async def get_bill_of_loading_detail(
     current_user: User = Depends(get_current_user)
 ):
     """Détail d'un connaissement, avec inspection CSC et dossier de transit associé"""
-    bsc = db.query(BSC).filter(BSC.id == id).first()
+    bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
     if not bsc:
         raise HTTPException(status_code=404, detail=f"Connaissement BSC #{id} non trouvé")
 
  # Recherche éventuelle d'un certificat de sécurité CSC correspondant
-    csc = db.query(CSC).filter(CSC.numero_connaisse == bsc.numero_connaisse).first()
+    csc_query = db.query(CSC).filter(CSC.numero_connaisse == bsc.numero_connaisse)
+    csc = _scope_bl(csc_query, CSC, current_user).first()
 
  # Dossier transit lié
-    dossier = db.query(DossierTransit).filter(DossierTransit.numero_connaisse == bsc.numero_connaisse).first()
+    dossier_query = db.query(DossierTransit).filter(DossierTransit.numero_connaisse == bsc.numero_connaisse)
+    dossier = _scope_bl(dossier_query, DossierTransit, current_user).first()
 
     return {
         "id": bsc.id,
         "numero_bsc": bsc.numero_bsc,
         "numero_connaisse": bsc.numero_connaisse,
+        "client_id": bsc.client_id,
+        "article_id": bsc.article_id,
+        "marchandise": bsc.marchandise,
+        "nomenclature": bsc.nomenclature,
+        "nombre_colis": bsc.nombre_colis,
+        "poids_net_tonnes": float(bsc.poids_net_tonnes) if bsc.poids_net_tonnes is not None else None,
+        "marchandises": bsc.marchandises_json,
         "navire": bsc.navire,
         "voyage": bsc.voyage,
         "port_chargement": bsc.port_chargement,
@@ -241,11 +380,109 @@ async def update_bill_of_loading(
     current_user: User = Depends(get_current_user)
 ):
     """Met à jour les informations d'un connaissement"""
-    bsc = db.query(BSC).filter(BSC.id == id).first()
+    bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
     if not bsc:
         raise HTTPException(status_code=404, detail=f"Connaissement BSC #{id} non trouvé")
 
     update_data = payload.dict(exclude_unset=True)
+    if "reference_cncc" in update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="La reference CNCC doit etre enregistree via l'action de visa avec la reference reelle.",
+        )
+    if update_data.get("statut") == "valide":
+        raise HTTPException(
+            status_code=400,
+            detail="Utilisez l'action de visa CNCC avec une reference reelle pour valider le BSC.",
+        )
+    if "statut" in update_data and update_data["statut"] not in {"en_attente", "expire", "annule"}:
+        raise HTTPException(status_code=400, detail="Statut BSC invalide")
+    line_fields = {
+        "article_id", "marchandise", "nomenclature", "nombre_colis",
+        "poids_brut_tonnes", "poids_net_tonnes", "valeur_fob", "valeur_caf",
+    }
+    if line_fields.intersection(update_data) and "marchandises" not in update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Mettez a jour les champs article et marchandises ensemble.",
+        )
+    if "marchandises" in update_data:
+        submitted_lines = update_data.pop("marchandises")
+        if not submitted_lines:
+            raise HTTPException(status_code=400, detail="Ajoutez au moins une marchandise au connaissement")
+        article_ids = {line["article_id"] for line in submitted_lines}
+        article_query = db.query(Article).filter(
+            Article.id.in_(article_ids),
+            Article.is_active.is_(True),
+        )
+        if getattr(current_user, "company_id", None):
+            article_query = article_query.filter(Article.company_id == current_user.company_id)
+        articles_by_id = {article.id: article for article in article_query.all()}
+        if article_ids != set(articles_by_id):
+            raise HTTPException(status_code=400, detail="Une ou plusieurs fiches article sont introuvables ou inactives")
+        normalized_lines = []
+        for line in submitted_lines:
+            article = articles_by_id[line["article_id"]]
+            if line.get("valeur_fob") is not None and line.get("valeur_caf") is not None and line["valeur_caf"] < line["valeur_fob"]:
+                raise HTTPException(status_code=400, detail="La valeur CAF d'une marchandise ne peut etre inferieure a sa valeur FOB")
+            normalized_lines.append({
+                **line,
+                "code": article.code,
+                "designation": article.designation,
+                "hs_code": article.hs_code,
+            })
+        first_article = articles_by_id[normalized_lines[0]["article_id"]]
+        update_data["marchandises_json"] = normalized_lines
+        update_data.setdefault("article_id", first_article.id)
+        update_data.setdefault("marchandise", first_article.designation)
+        update_data.setdefault("nomenclature", first_article.hs_code)
+        for target, source in (
+            ("nombre_colis", "nombre_colis"),
+            ("poids_brut_tonnes", "poids_brut_tonnes"),
+            ("poids_net_tonnes", "poids_net_tonnes"),
+            ("valeur_fob", "valeur_fob"),
+            ("valeur_caf", "valeur_caf"),
+        ):
+            values = [line.get(source) for line in normalized_lines]
+            update_data[target] = sum(value for value in values if value is not None) if any(value is not None for value in values) else None
+    if "client_id" in update_data:
+        client_id = update_data["client_id"]
+        client_query = db.query(Client).filter(Client.id == client_id, Client.is_active.is_(True))
+        if getattr(current_user, "company_id", None):
+            client_query = client_query.filter(Client.company_id == current_user.company_id)
+        if client_id is not None and not client_query.first():
+            raise HTTPException(status_code=400, detail="Client introuvable ou inactif")
+    if "article_id" in update_data:
+        article_id = update_data["article_id"]
+        article_query = db.query(Article).filter(Article.id == article_id, Article.is_active.is_(True))
+        if getattr(current_user, "company_id", None):
+            article_query = article_query.filter(Article.company_id == current_user.company_id)
+        if article_id is not None and not article_query.first():
+            raise HTTPException(status_code=400, detail="Article introuvable ou inactif")
+    final_client_id = update_data.get("client_id", bsc.client_id)
+    final_article_id = update_data.get("article_id", bsc.article_id)
+    if (
+        {"client_id", "article_id"}.intersection(update_data)
+        and (final_client_id is None or final_article_id is None)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Un BSC cree avec les nouveaux controles doit conserver son client et son code article.",
+        )
+    if (final_client_id is None) != (final_article_id is None):
+        raise HTTPException(
+            status_code=400,
+            detail="Le connaissement exige un client et un code article ensemble")
+    submitted_article_ids = {
+        line.get("article_id")
+        for line in (update_data.get("marchandises_json", bsc.marchandises_json) or [])
+        if isinstance(line, dict) and line.get("article_id") is not None
+    }
+    if not submitted_article_ids and final_article_id is not None:
+        submitted_article_ids = {final_article_id}
+    if final_client_id is not None:
+        _validate_article_client_associations(
+            db, final_client_id, submitted_article_ids)
     for field, value in update_data.items():
         setattr(bsc, field, value)
 
@@ -271,7 +508,7 @@ async def validate_bill_of_loading(
     visa que le CNCC a réellement délivré (anti-fraude : sans l'ancien code,
     un BSC non visé ne peut plus afficher « validé par le CNCC »).
     """
-    bsc = db.query(BSC).filter(BSC.id == id).first()
+    bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
     if not bsc:
         raise HTTPException(status_code=404, detail=f"Connaissement BSC #{id} non trouvé")
 
@@ -306,7 +543,7 @@ async def delete_bill_of_loading(
     current_user: User = Depends(get_current_user)
 ):
     """Supprime un enregistrement de connaissement"""
-    bsc = db.query(BSC).filter(BSC.id == id).first()
+    bsc = _scope_bl(db.query(BSC).filter(BSC.id == id), BSC, current_user).first()
     if not bsc:
         raise HTTPException(status_code=404, detail=f"Connaissement BSC #{id} non trouvé")
 

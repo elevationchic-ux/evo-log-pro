@@ -5,7 +5,27 @@ import {
   FileCheck, Search, Plus, CheckCircle2, Clock, AlertTriangle,
   Truck, ArrowUpRight, RefreshCw, X, Warehouse, ShieldAlert
 } from 'lucide-react';
-import { removalSlipAPI } from '@/lib/api-client';
+import { apiClient, removalSlipAPI } from '@/lib/api-client';
+
+interface ClientOption {
+  id: number;
+  name: string;
+  code?: string;
+}
+
+interface WarehouseOption {
+  id: number;
+  nom: string;
+  code: string;
+}
+
+interface StockOption {
+  id: number;
+  code_article: string;
+  designation: string;
+  entrepot_id?: number;
+  unite_mesure?: string;
+}
 
 interface RemovalItem {
   id: number;
@@ -34,21 +54,26 @@ export default function RemovalSlipPage() {
   const [statutFilter, setStatutFilter] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [validatingId, setValidatingId] = useState<number | null>(null);
+  const [formError, setFormError] = useState('');
+  const [clients, setClients] = useState<ClientOption[]>([]);
+  const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
+  const [stocks, setStocks] = useState<StockOption[]>([]);
+  const [referencesLoading, setReferencesLoading] = useState(false);
 
  // Formulaire de saisie
   const [formData, setFormData] = useState({
-    client_id: 1,
-    entrepot_id: 1,
+    client_id: '',
+    entrepot_id: '',
     type_sortie: 'enlevement',
-    commande_reference: 'CMD-EXPORT-2026-44',
-    notes: 'Enlèvement autorisé après dédouanement BAE',
+    commande_reference: '',
+    notes: '',
     lignes: [
       {
-        stock_id: 1,
-        quantite_sortie: 50,
-        prix_unitaire: 4500,
-        numero_lot: 'LOT-2026-08',
-        commentaires: 'Marchandise chargée sur camion LT-402-BB',
+        stock_id: '',
+        quantite_sortie: '',
+        numero_lot: '',
+        date_peremption: '',
+        commentaires: '',
       }
     ]
   });
@@ -81,6 +106,30 @@ export default function RemovalSlipPage() {
     fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    if (!isModalOpen) return;
+    let active = true;
+    setReferencesLoading(true);
+    setFormError('');
+    Promise.all([
+      apiClient.get('/api/v1/magasin/clients', { params: { limit: 500 } }),
+      apiClient.get('/api/v1/magasin/entrepots', { params: { limit: 500 } }),
+      apiClient.get('/api/v1/magasin/stocks', { params: { limit: 500 } }),
+    ]).then(([clientResponse, warehouseResponse, stockResponse]) => {
+      if (!active) return;
+      const clientsBody = clientResponse.data;
+      setClients(clientsBody.items || []);
+      setWarehouses(warehouseResponse.data || []);
+      setStocks(stockResponse.data || []);
+    }).catch((err) => {
+      console.error('Erreur chargement des références du bon:', err);
+      if (active) setFormError('Impossible de charger les clients, entrepôts ou stocks accessibles.');
+    }).finally(() => {
+      if (active) setReferencesLoading(false);
+    });
+    return () => { active = false; };
+  }, [isModalOpen]);
+
   const handleValidate = async (id: number) => {
     try {
       setValidatingId(id);
@@ -95,12 +144,53 @@ export default function RemovalSlipPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
+    const clientId = Number(formData.client_id);
+    const entrepotId = Number(formData.entrepot_id);
+    if (![clientId, entrepotId].every((id) => Number.isInteger(id) && id > 0)) {
+      setFormError('Sélectionnez un client et un entrepôt valides.');
+      return;
+    }
+    if (!formData.lignes.length) {
+      setFormError('Ajoutez au moins une ligne de stock au bon.');
+      return;
+    }
+    for (const [index, ligne] of formData.lignes.entries()) {
+      const stockId = Number(ligne.stock_id);
+      const quantiteSortie = Number(ligne.quantite_sortie);
+      if (!Number.isInteger(stockId) || stockId <= 0) {
+        setFormError(`Sélectionnez un article pour la ligne ${index + 1}.`);
+        return;
+      }
+      if (!Number.isFinite(quantiteSortie) || quantiteSortie <= 0) {
+        setFormError(`La quantité de la ligne ${index + 1} doit être positive.`);
+        return;
+      }
+      if (Boolean(ligne.numero_lot) !== Boolean(ligne.date_peremption)) {
+        setFormError(`La ligne ${index + 1} exige le numéro de lot et sa date de péremption ensemble.`);
+        return;
+      }
+    }
     try {
-      await removalSlipAPI.create(formData);
+      await removalSlipAPI.create({
+        client_id: clientId,
+        entrepot_id: entrepotId,
+        type_sortie: formData.type_sortie,
+        commande_reference: formData.commande_reference || undefined,
+        notes: formData.notes || undefined,
+        lignes: formData.lignes.map((ligne) => ({
+          stock_id: Number(ligne.stock_id),
+          quantite_sortie: Number(ligne.quantite_sortie),
+          numero_lot: ligne.numero_lot || undefined,
+          date_peremption: ligne.date_peremption || undefined,
+          commentaires: ligne.commentaires || undefined,
+        })),
+      });
       setIsModalOpen(false);
       await fetchData();
     } catch (err) {
       console.error('Erreur création bon d\'enlèvement:', err);
+      setFormError('Impossible de créer le bon. Vérifiez les références et les droits magasin.');
     }
   };
 
@@ -314,54 +404,159 @@ export default function RemovalSlipPage() {
 
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Client Destinataire (ID)</label>
-                <input
-                  type="number"
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Client destinataire</label>
+                <select
                   required
                   value={formData.client_id}
-                  onChange={(e) => setFormData({ ...formData, client_id: parseInt(e.target.value) || 1 })}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Entrepôt Source</label>
-                <select
-                  value={formData.entrepot_id}
-                  onChange={(e) => setFormData({ ...formData, entrepot_id: parseInt(e.target.value) || 1 })}
+                  disabled={referencesLoading}
+                  onChange={(e) => setFormData({ ...formData, client_id: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                 >
-                  <option value="1">MAG3 - Magasin Cale 3 (Zone Sous Douane)</option>
-                  <option value="2">MAG1 - Magasin Conteneurs Pleins</option>
-                  <option value="3">MAG2 - Parc Vrac</option>
+                  <option value="">Sélectionner un client</option>
+                  {clients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {client.name}{client.code ? ` (${client.code})` : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">Quantité à Enlever</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.lignes[0].quantite_sortie}
-                    onChange={(e) => {
-                      const newLignes = [...formData.lignes];
-                      newLignes[0].quantite_sortie = parseFloat(e.target.value) || 0;
-                      setFormData({ ...formData, lignes: newLignes });
-                    }}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">Réf. Commande / Dossier</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.commande_reference}
-                    onChange={(e) => setFormData({ ...formData, commande_reference: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Entrepôt source</label>
+                <select
+                  required
+                  value={formData.entrepot_id}
+                  disabled={referencesLoading}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    entrepot_id: e.target.value,
+                    lignes: formData.lignes.map((ligne) => ({ ...ligne, stock_id: '' })),
+                  })}
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                >
+                  <option value="">Sélectionner un entrepôt</option>
+                  {warehouses.map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>
+                      {warehouse.code} — {warehouse.nom}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-4">
+                {formData.lignes.map((ligne, index) => (
+                  <div key={index} className="rounded-xl border border-slate-700 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-slate-200">Article {index + 1}</h3>
+                      {formData.lignes.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label={`Supprimer la ligne ${index + 1}`}
+                          onClick={() => setFormData({
+                            ...formData,
+                            lignes: formData.lignes.filter((_, lineIndex) => lineIndex !== index),
+                          })}
+                          className="p-1 text-slate-400 hover:text-red-400"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-400 mb-1">Article / stock</label>
+                        <select
+                          required
+                          value={ligne.stock_id}
+                          disabled={referencesLoading || !formData.entrepot_id}
+                          onChange={(e) => {
+                            const lignes = [...formData.lignes];
+                            lignes[index] = { ...ligne, stock_id: e.target.value };
+                            setFormData({ ...formData, lignes });
+                          }}
+                          className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        >
+                          <option value="">Sélectionner un article</option>
+                          {stocks.filter((stock) => stock.entrepot_id === Number(formData.entrepot_id))
+                            .map((stock) => (
+                              <option key={stock.id} value={stock.id}>
+                                {stock.code_article} — {stock.designation}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-400 mb-1">Quantité à enlever</label>
+                        <input
+                          type="number"
+                          required
+                          min="0"
+                          step="any"
+                          value={ligne.quantite_sortie}
+                          onChange={(e) => {
+                            const lignes = [...formData.lignes];
+                            lignes[index] = { ...ligne, quantite_sortie: e.target.value };
+                            setFormData({ ...formData, lignes });
+                          }}
+                          className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-400 mb-1">Numéro de lot (si suivi FEFO)</label>
+                        <input
+                          value={ligne.numero_lot}
+                          onChange={(e) => {
+                            const lignes = [...formData.lignes];
+                            lignes[index] = { ...ligne, numero_lot: e.target.value };
+                            setFormData({ ...formData, lignes });
+                          }}
+                          className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-400 mb-1">Péremption du lot</label>
+                        <input
+                          type="date"
+                          value={ligne.date_peremption}
+                          onChange={(e) => {
+                            const lignes = [...formData.lignes];
+                            lignes[index] = { ...ligne, date_peremption: e.target.value };
+                            setFormData({ ...formData, lignes });
+                          }}
+                          className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setFormData({
+                    ...formData,
+                    lignes: [...formData.lignes, {
+                      stock_id: '',
+                      quantite_sortie: '',
+                      numero_lot: '',
+                      date_peremption: '',
+                      commentaires: '',
+                    }],
+                  })}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+                >
+                  <Plus className="w-4 h-4" /> Ajouter un article
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Réf. Commande / Dossier</label>
+                <input
+                  type="text"
+                  value={formData.commande_reference}
+                  onChange={(e) => setFormData({ ...formData, commande_reference: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
               </div>
 
               <div>
@@ -373,6 +568,10 @@ export default function RemovalSlipPage() {
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
+
+              {formError && (
+                <p role="alert" className="text-sm text-red-400">{formError}</p>
+              )}
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
                 <button

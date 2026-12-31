@@ -200,7 +200,10 @@ def creer_budget_annuel(
     current_user: User = Depends(get_current_user)
 ):
     """Créer un budget annuel"""
-    return BudgetPrevisionsService.creer_budget_annuel(db, request.exercice_id, request.dict())
+    if not current_user.company_id:
+        raise HTTPException(status_code=400, detail="Organisation requise")
+    return BudgetPrevisionsService.creer_budget_annuel(
+        db, request.exercice_id, request.dict(), current_user.company_id)
 
 
 @router.get("/budget/suivi", response_model=SuiviBudgetResponse)
@@ -211,7 +214,10 @@ def suivi_realise_vs_budget(
     current_user: User = Depends(get_current_user)
 ):
     """Suivi réalisé vs budget"""
-    return BudgetPrevisionsService.suivi_realise_vs_budget(db, exercice_id, periode)
+    if not current_user.company_id:
+        raise HTTPException(status_code=400, detail="Organisation requise")
+    return BudgetPrevisionsService.suivi_realise_vs_budget(
+        db, exercice_id, periode, current_user.company_id)
 
 
 # ============ RAPPROCHEMENT BANCAIRE & TRÉSORERIE ============
@@ -223,28 +229,24 @@ def lister_comptes_tresorerie(
 ):
     """Lister les comptes bancaires, caisses et comptes de trésorerie"""
     from app.models.finance_ohada import PlanComptableOHADA
-    comptes = db.query(PlanComptableOHADA).filter(
-        PlanComptableOHADA.numero_compte.like("5%")
-    ).all()
-    
- # Si aucun compte en base, renvoyer les comptes standards
+    query = db.query(PlanComptableOHADA).filter(
+        PlanComptableOHADA.numero_compte.like("5%"),
+        PlanComptableOHADA.actif.is_(True),
+    )
+    if current_user.company_id:
+        query = query.filter(PlanComptableOHADA.company_id == current_user.company_id)
+    comptes = query.all()
     if not comptes:
-        return [
-            {"id": 1, "nom": "Afriland First Bank (Compte Principal)", "numero": "512100", "type": "BANQUE", "solde": 28500000.0, "devise": "XAF", "rapproche": True},
-            {"id": 2, "nom": "Société Générale Cameroun (Transit)", "numero": "512200", "type": "BANQUE", "solde": 10000000.0, "devise": "XAF", "rapproche": True},
-            {"id": 3, "nom": "Caisse Principale Siège Douala", "numero": "531100", "type": "CAISSE", "solde": 2450000.0, "devise": "XAF", "rapproche": True},
-            {"id": 4, "nom": "Orange Money Entreprise", "numero": "517100", "type": "MOBILE_MONEY", "solde": 850000.0, "devise": "XAF", "rapproche": True},
-            {"id": 5, "nom": "MTN Mobile Money Business", "numero": "517200", "type": "MOBILE_MONEY", "solde": 650000.0, "devise": "XAF", "rapproche": True},
-        ]
+        return []
     return [
         {
             "id": c.id,
             "nom": c.intitule,
             "numero": c.numero_compte,
             "type": "CAISSE" if c.numero_compte.startswith("53") else ("MOBILE_MONEY" if c.numero_compte.startswith("517") else "BANQUE"),
-            "solde": float(c.solde_actuel or 0),
+            "solde": float((c.solde_debit or 0) - (c.solde_credit or 0)),
             "devise": "XAF",
-            "rapproche": True
+            "rapproche": False,
         } for c in comptes
     ]
 

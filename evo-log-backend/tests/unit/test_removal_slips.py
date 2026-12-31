@@ -13,10 +13,11 @@ Conforme au contrat conftest : fixture `client` (faux superuser id=1) + `db`
 pour les seeds (même session partagée).
 """
 import pytest
-from datetime import datetime
+from datetime import datetime, date, timedelta
 
 from app.models.magasin import Stock, Entrepot, MouvementStock, MouvementType
-from app.models.magasin_avance import BonSortie, LigneBonSortie
+from app.models.magasin_avance import BonSortie, LigneBonSortie, Peremption
+from app.models.customer_service import Nantissement, NANTISSEMENT_ACTIF
 from app.models.tiers import Client
 
 BASE = "/api/v1/magasin/removal-slips"
@@ -113,7 +114,7 @@ def test_valide_decrete_stock_et_ecrit_registre(client, db):
     s2 = _seed_stock(db, "ART-2", "Farine 25kg", 40, ent.id)
     created = _create_bon(client, cli.id, ent.id, [
         {"stock_id": s1.id, "quantite_sortie": 30, "prix_unitaire": 4500},
-        {"stock_id": s2.id, "quantite_sortie": 10, "numero_lot": "LOT-9"},
+        {"stock_id": s2.id, "quantite_sortie": 10},
     ])
     assert created.status_code == 201
     bon_id = created.json()["id"]
@@ -146,6 +147,8 @@ def test_valide_decrete_stock_et_ecrit_registre(client, db):
     assert bon.statut == "valide"
     assert bon.validateur == 1
     assert bon.date_validation is not None
+    stats = client.get(f"{BASE}/stats").json()
+    assert stats["quantite_totale_enlevee"] == 40
 
 
 def test_rupture_tout_ou_rien_sans_aucun_decript(client, db):
@@ -177,6 +180,96 @@ def test_rupture_tout_ou_rien_sans_aucun_decript(client, db):
     assert float(short.quantite_disponible) == 5.0
     assert db.query(MouvementStock).count() == 0
     assert db.query(BonSortie).get(bon_id).statut == "en_attente"
+
+
+def test_sortie_directe_preserve_quantite_nantie_bgf(client, db):
+    cli = _seed_client(db)
+    ent = _seed_entrepot(db)
+    stock = _seed_stock(db, "MAT-BGF", "Matiere premiere", 100, ent.id)
+    db.add(Nantissement(
+        reference="BGF-TEST-01",
+        client_id=cli.id,
+        code_article=stock.code_article,
+        designation=stock.designation,
+        entrepot_id=ent.id,
+        quantite_nantie=40,
+        statut=NANTISSEMENT_ACTIF,
+        financier="BGF",
+    ))
+    db.commit()
+
+    bloque = _create_bon(client, cli.id, ent.id, [
+        {"stock_id": stock.id, "quantite_sortie": 61},
+    ])
+    r = client.post(f"{BASE}/{bloque.json()['id']}/validate")
+    assert r.status_code == 400
+    assert r.json()["detail"]["lignes_bloquees_nantissement"][0]["quantite_nantie"] == 40
+    db.expire_all()
+    assert float(stock.quantite_disponible) == 100
+    assert db.query(MouvementStock).count() == 0
+
+    autorise = _create_bon(client, cli.id, ent.id, [
+        {"stock_id": stock.id, "quantite_sortie": 60},
+    ])
+    assert client.post(f"{BASE}/{autorise.json()['id']}/validate").status_code == 200
+    db.expire_all()
+    assert float(stock.quantite_disponible) == 40
+
+
+def test_sortie_agrege_lignes_du_meme_stock_avant_decrement(client, db):
+    cli = _seed_client(db)
+    ent = _seed_entrepot(db)
+    stock = _seed_stock(db, "ART-DUP", "Produit", 100, ent.id)
+    created = _create_bon(client, cli.id, ent.id, [
+        {"stock_id": stock.id, "quantite_sortie": 60},
+        {"stock_id": stock.id, "quantite_sortie": 50},
+    ])
+
+    r = client.post(f"{BASE}/{created.json()['id']}/validate")
+    assert r.status_code == 400
+    assert len(r.json()["detail"]["lignes_en_rupture"]) == 1
+    db.expire_all()
+    assert float(stock.quantite_disponible) == 100
+    assert db.query(MouvementStock).count() == 0
+
+
+def test_sortie_fefo_consomme_le_lot_le_plus_proche(client, db):
+    cli = _seed_client(db)
+    ent = _seed_entrepot(db)
+    stock = _seed_stock(db, "ART-FEFO", "Produit perissable", 10, ent.id)
+    lot_premier = Peremption(
+        stock_id=stock.id, lot_numero="LOT-1",
+        date_peremption=date.today() + timedelta(days=3), quantite=4,
+        statut="actif",
+    )
+    lot_suivant = Peremption(
+        stock_id=stock.id, lot_numero="LOT-2",
+        date_peremption=date.today() + timedelta(days=12), quantite=6,
+        statut="actif",
+    )
+    db.add_all([lot_premier, lot_suivant])
+    db.commit()
+
+    mauvais_ordre = _create_bon(client, cli.id, ent.id, [{
+        "stock_id": stock.id,
+        "quantite_sortie": 2,
+        "numero_lot": "LOT-2",
+        "date_peremption": lot_suivant.date_peremption.isoformat(),
+    }])
+    r = client.post(f"{BASE}/{mauvais_ordre.json()['id']}/validate")
+    assert r.status_code == 400 and "FEFO" in r.json()["detail"]
+
+    bon_fefo = _create_bon(client, cli.id, ent.id, [{
+        "stock_id": stock.id,
+        "quantite_sortie": 3,
+        "numero_lot": "LOT-1",
+        "date_peremption": lot_premier.date_peremption.isoformat(),
+    }])
+    assert client.post(f"{BASE}/{bon_fefo.json()['id']}/validate").status_code == 200
+    db.expire_all()
+    assert float(lot_premier.quantite) == 1
+    assert float(lot_suivant.quantite) == 6
+    assert float(stock.quantite_disponible) == 7
 
 
 def test_valide_interdits(client, db):
@@ -226,6 +319,8 @@ def test_refus_motive_sans_mouvement_puis_non_revalidable(client, db):
     assert "Article périmé" in bon.notes
     assert float(stock.quantite_disponible) == 100.0  # aucun décript
     assert db.query(MouvementStock).count() == 0      # aucun mouvement
+    stats = client.get(f"{BASE}/stats").json()
+    assert stats["quantite_totale_enlevee"] == 0
 
  # un refus est une signature: non revalidable, non modifiable, non double-refuse
     assert client.post(f"{BASE}/{bon_id}/validate").status_code == 400
@@ -233,6 +328,8 @@ def test_refus_motive_sans_mouvement_puis_non_revalidable(client, db):
                        json={"motif": "encore"}).status_code == 400
     r = client.put(f"{BASE}/{bon_id}", json={"notes": "retouche"})
     assert r.status_code == 400 and "immuable" in r.json()["detail"]
+    r = client.delete(f"{BASE}/{bon_id}")
+    assert r.status_code == 400 and "signé" in r.json()["detail"]
 
 
 # --------------------------------------------------------------------------- #
@@ -280,7 +377,7 @@ def test_delete_garde_document_signe(client, db):
  # signé → supprimable ? Non: un bon validé a une valeur probante
     assert client.post(f"{BASE}/{bon_id}/validate").status_code == 200
     r = client.delete(f"{BASE}/{bon_id}")
-    assert r.status_code == 400 and "validé" in r.json()["detail"]
+    assert r.status_code == 400 and "signé" in r.json()["detail"]
 
 
 # --------------------------------------------------------------------------- #

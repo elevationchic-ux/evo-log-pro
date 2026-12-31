@@ -12,14 +12,14 @@ import { adminAPI, auditAPI, apiClient } from '@/lib/api-client';
 import { toast } from 'sonner';
 
 interface GlobalKpis {
-  tenants_total: number;
-  tenants_actifs: number;
-  users_total: number;
-  users_actifs: number;
-  storage_used_gb: number;
-  system_uptime: string;
-  active_sessions: number;
-  api_calls_today: number;
+  tenants_total: number | null;
+  tenants_actifs: number | null;
+  users_total: number | null;
+  users_actifs: number | null;
+  storage_used_gb: number | null;
+  system_uptime: string | null;
+  active_sessions: number | null;
+  api_calls_today: number | null;
 }
 
 interface TenantItem {
@@ -63,14 +63,14 @@ export default function SuperAdminSaasHub() {
 
  // Dynamic state
   const [kpis, setKpis] = useState<GlobalKpis>({
-    tenants_total: 4,
-    tenants_actifs: 4,
-    users_total: 87,
-    users_actifs: 82,
-    storage_used_gb: 17.8,
-    system_uptime: '99.98%',
-    active_sessions: 28,
-    api_calls_today: 14250,
+    tenants_total: null,
+    tenants_actifs: null,
+    users_total: null,
+    users_actifs: null,
+    storage_used_gb: null,
+    system_uptime: null,
+    active_sessions: null,
+    api_calls_today: null,
   });
   const [tenants, setTenants] = useState<TenantItem[]>([]);
   const [plans, setPlans] = useState<PlanItem[]>([]);
@@ -206,19 +206,31 @@ export default function SuperAdminSaasHub() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-800/80">
           <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800">
             <div className="text-[11px] text-slate-400 font-medium">Entreprises Actives</div>
-            <div className="text-lg font-black text-amber-400 mt-0.5">{kpis.tenants_actifs} / {kpis.tenants_total} Tenants</div>
+            <div className="text-lg font-black text-amber-400 mt-0.5">
+              {kpis.tenants_actifs != null && kpis.tenants_total != null
+                ? `${kpis.tenants_actifs} / ${kpis.tenants_total} Tenants`
+                : 'Non mesuré'}
+            </div>
           </div>
           <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800">
             <div className="text-[11px] text-slate-400 font-medium">Utilisateurs Globaux</div>
-            <div className="text-lg font-black text-slate-100 mt-0.5">{kpis.users_total} Comptes ({kpis.users_actifs} actifs)</div>
+            <div className="text-lg font-black text-slate-100 mt-0.5">
+              {kpis.users_total != null && kpis.users_actifs != null
+                ? `${kpis.users_total} Comptes (${kpis.users_actifs} actifs)`
+                : 'Non mesuré'}
+            </div>
           </div>
           <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800">
             <div className="text-[11px] text-slate-400 font-medium">Volume de Données Total</div>
-            <div className="text-lg font-black text-blue-400 mt-0.5">{kpis.storage_used_gb} Go</div>
+            <div className="text-lg font-black text-blue-400 mt-0.5">
+              {kpis.storage_used_gb != null ? `${kpis.storage_used_gb} Go` : 'Non mesuré'}
+            </div>
           </div>
           <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800">
             <div className="text-[11px] text-slate-400 font-medium">Statut Infrastructure</div>
-            <div className="text-lg font-black text-emerald-400 mt-0.5">{kpis.system_uptime} Uptime</div>
+            <div className="text-lg font-black text-emerald-400 mt-0.5">
+              {kpis.system_uptime != null ? `${kpis.system_uptime} Uptime` : 'Non mesuré'}
+            </div>
           </div>
         </div>
       </div>

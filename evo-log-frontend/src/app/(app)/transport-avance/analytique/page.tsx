@@ -100,7 +100,7 @@ export default function TransportAvanceAnalytiquePage() {
   return (
     <div className="p-6 space-y-8">
       <div className="flex items-center gap-3">
-        <Link href="/transport-avance/donnees" className="text-gray-400 hover:text-gray-600">
+        <Link href="/transport-avance" className="text-gray-400 hover:text-gray-600">
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>

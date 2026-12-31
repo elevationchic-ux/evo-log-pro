@@ -1,10 +1,8 @@
 """Honest pending-module fallback.
 
-The ERP surface exposes ~350 frontend pages, but a number of sub-modules
-(commandes magasin, ordres de transfert, bandes de livraison, zones/emplacements
-du parc, requisitions d'achat, customer/success, support, analytics avances ...)
-have NO backing data model yet. Their pages currently hit endpoints that return a
-raw HTTP 404, which the UI renders as a broken/dead screen.
+Some frontend calls can target API operations that are not implemented yet.
+This router installs an authenticated, last-priority fallback for those
+unmatched requests so the UI can distinguish pending functionality from a 404.
 
 This router installs a LAST-PRIORITY catch-all so that any *unmatched* request on
 the business API surface degrades gracefully instead of 404 / 500:
@@ -30,13 +28,17 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.routing import Match
+from app.core.security import get_current_user
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["Pending Modules"])
+router = APIRouter(
+    tags=["Pending Modules"],
+    dependencies=[Depends(get_current_user)],
+)
 
 # Prefixes that must keep their genuine semantics and never be answered here.
 _EXCLUDED_PREFIXES = (

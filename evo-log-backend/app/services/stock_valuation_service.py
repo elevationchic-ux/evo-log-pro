@@ -4,6 +4,7 @@ Honnetete : la valorisation utilise `stocks.prix_unitaire` (prix de stock
 reellement enregistre) ; l'allocation FEFO ordonne les lots `peremptions`
 par date de peremption croissante. Aucun cout n'est estime : un lot sans
 cout d'acquisition est exclu du calcul et signale."""
+from datetime import date
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
@@ -50,7 +51,12 @@ class StockValuationService:
         couvert - jamais de lot invente."""
         lots = (
             db.query(Peremption)
-            .filter(Peremption.stock_id == stock_id, Peremption.statut == "actif")
+            .filter(
+                Peremption.stock_id == stock_id,
+                Peremption.statut == "actif",
+                Peremption.quantite > 0,
+                Peremption.date_peremption >= date.today(),
+            )
             .order_by(Peremption.date_peremption.asc())
             .all()
         )

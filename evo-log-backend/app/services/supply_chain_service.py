@@ -16,6 +16,7 @@ expose :
   stock ; si aucun prix n'existe, la ligne est REFUSEE (jamais 0 invente).
 """
 from datetime import date, datetime, timedelta
+import math
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import func
@@ -28,9 +29,10 @@ from app.models.magasin_avance import (
     BonReception, RetourClient, LitigeTransporteur, Peremption,
 )
 from app.models.acquisition import BonCommande, Reception
-from app.models.customer_service import DemandeRetrait, DemandeTransport
+from app.models.customer_service import DemandeRetrait, DemandeTransport, Nantissement
 from app.models.transport import Mission
 from app.models.user import User
+from app.core.tenant_context import get_current_tenant
 
 
 class SupplyChainError(Exception):
@@ -57,12 +59,16 @@ def _statuts(rows, champ="statut") -> Dict[str, int]:
 # Pipeline : chaque etape expose ses compteurs reels par statut.
 # ---------------------------------------------------------------------------
 
-def pipeline(db: Session) -> Dict[str, Any]:
+def pipeline(db: Session, *, inclure_nantissements: bool = False) -> Dict[str, Any]:
     bc = db.query(BonCommande).all()
     cf = db.query(CommandeFournisseur).all()
     br = db.query(BonReception).all()
     rec_acq = db.query(Reception).all()
     stocks = db.query(Stock).filter(Stock.is_active == True).all()  # noqa: E712
+    nantissements_actifs = (
+        db.query(Nantissement).filter(Nantissement.statut == "actif").count()
+        if inclure_nantissements else None
+    )
     retraits = db.query(DemandeRetrait).all()
     transports = db.query(DemandeTransport).all()
     missions = db.query(Mission).all()
@@ -80,6 +86,16 @@ def pipeline(db: Session) -> Dict[str, Any]:
         and float(s.quantite_disponible or 0) < float(s.quantite_minimum))
     sans_prix = sum(1 for s in stocks if s.prix_unitaire is None)
 
+    stock_data: Dict[str, Any] = {
+        "lignes_actives": len(stocks),
+        "valeur_stock_xaf": round(valeur_stock, 2),
+        "articles_sous_seuil": sous_seuil,
+        "articles_sans_prix": sans_prix,
+        "peremptions_actives": len(peremptions),
+    }
+    if inclure_nantissements:
+        stock_data["nantissements_actifs"] = nantissements_actifs
+
     return {
         "achats": {
             "bons_commande": _statuts(bc),
@@ -92,13 +108,7 @@ def pipeline(db: Session) -> Dict[str, Any]:
             "bons_reception_magasin": _statuts(br),
             "receptions_acquisition": _statuts(rec_acq),
         },
-        "stock": {
-            "lignes_actives": len(stocks),
-            "valeur_stock_xaf": round(valeur_stock, 2),
-            "articles_sous_seuil": sous_seuil,
-            "articles_sans_prix": sans_prix,
-            "peremptions_actives": len(peremptions),
-        },
+        "stock": stock_data,
         "demandes_clients": {
             "retraits": _statuts(retraits),
             "transports": _statuts(transports),
@@ -191,6 +201,7 @@ def flux(
     fournisseur_id: Optional[int] = None,
     jours: int = 90,
     limite: int = 300,
+    inclure_nantissements: bool = False,
 ) -> List[Dict[str, Any]]:
     """Fusionne les evenements documents, tries par date reelle.
 
@@ -291,6 +302,25 @@ def flux(
             "client_id": m.client_id,
         })
 
+    if inclure_nantissements:
+        q_n = db.query(Nantissement).filter(Nantissement.created_at >= since)
+        if client_id:
+            q_n = q_n.filter(Nantissement.client_id == client_id)
+        for n in q_n.order_by(Nantissement.created_at.desc()).limit(limite).all():
+            items.append({
+                "type": "nantissement",
+                "reference": n.reference,
+                "date": _d(n.date_nantissement or n.created_at),
+                "statut": n.statut,
+                "libelle": (
+                    f"Nantissement {n.code_article} - "
+                    f"{float(n.quantite_nantie or 0):g} {n.unite or ''}"
+                    + (f" - {n.financier}" if n.financier else "")
+                ),
+                "lien_id": n.id,
+                "client_id": n.client_id,
+            })
+
     items.sort(key=lambda x: x["date"] or "", reverse=True)
     return items[:limite]
 
@@ -335,6 +365,9 @@ def _commande_to_dict(db: Session, c: CommandeFournisseur) -> Dict[str, Any]:
         "conditions_paiement": c.conditions_paiement,
         "notes": c.notes,
         "lignes": _lignes_to_dict(db, c),
+        "createur": c.createur,
+        "approbateur": c.approbateur,
+        "date_approbation": _d(c.date_approbation),
     }
 
 
@@ -360,10 +393,11 @@ def detail_commande(db: Session, commande_id: int) -> Optional[Dict[str, Any]]:
     return _commande_to_dict(db, c) if c else None
 
 
-def _prochain_numero(db: Session) -> str:
-    """Sequence CMD-YYYYMMDD-NNNN calculee sur les numeros existants."""
+def _prochain_numero(db: Session, company_id: Optional[int] = None) -> str:
+    """Sequence de commande unique par entreprise et date."""
     today = date.today().strftime("%Y%m%d")
-    prefix = f"CMD-{today}-"
+    prefix = (f"CMD-{company_id}-{today}-" if company_id is not None
+              else f"CMD-{today}-")
     dernier = (db.query(CommandeFournisseur.numero_commande)
                .filter(CommandeFournisseur.numero_commande.like(f"{prefix}%"))
                .order_by(CommandeFournisseur.numero_commande.desc())
@@ -392,23 +426,52 @@ def creer_commande(
     """
     if not fournisseur_id:
         raise SupplyChainError("fournisseur_id est requis.")
-    if not db.query(Fournisseur).filter(Fournisseur.id == fournisseur_id).first():
+    company_id = getattr(user, "company_id", None)
+    if company_id is None:
+        company_id = get_current_tenant()
+
+    fournisseur_query = db.query(Fournisseur).filter(
+        Fournisseur.id == fournisseur_id)
+    if company_id is not None:
+        fournisseur_query = fournisseur_query.filter(
+            Fournisseur.company_id == company_id)
+    fournisseur = fournisseur_query.first()
+    if not fournisseur:
         raise SupplyChainError(f"Fournisseur {fournisseur_id} introuvable.")
+    if not fournisseur.is_active or not fournisseur.approved:
+        raise SupplyChainError(
+            "Le fournisseur doit être actif et approuvé avant toute commande.")
     if not lignes:
         raise SupplyChainError("Au moins une ligne de commande est requise.")
 
     # Pre-validation de TOUTES les lignes avant la premiere ecriture :
     # une ligne invalide refuse la commande entiere, sans orphelin.
     prepares = []
+    stocks_vus = set()
     for i, l in enumerate(lignes, start=1):
         stock_id = l.get("stock_id")
         quantite = l.get("quantite_commandee") or l.get("quantite")
-        if not stock_id or quantite is None or float(quantite) <= 0:
+        try:
+            qte = float(quantite)
+        except (TypeError, ValueError):
+            qte = float("nan")
+        if not stock_id or not math.isfinite(qte) or qte <= 0:
             raise SupplyChainError(
                 f"Ligne {i} : stock_id et quantite_commandee > 0 requis.")
-        stock = db.query(Stock).filter(Stock.id == stock_id).first()
+        stock_query = db.query(Stock).filter(Stock.id == stock_id)
+        if company_id is not None:
+            stock_query = stock_query.filter(Stock.company_id == company_id)
+        stock = stock_query.first()
         if not stock:
             raise SupplyChainError(f"Ligne {i} : stock {stock_id} introuvable.")
+        if not stock.is_active:
+            raise SupplyChainError(
+                f"Ligne {i} : l’article {stock.code_article} est inactif.")
+        if stock.id in stocks_vus:
+            raise SupplyChainError(
+                f"Ligne {i} : l’article {stock.code_article} figure déjà "
+                "dans la commande.")
+        stocks_vus.add(stock.id)
         prix = l.get("prix_unitaire")
         if prix is None:
             prix = stock.prix_unitaire
@@ -417,15 +480,23 @@ def creer_commande(
                 f"Ligne {i} ({stock.code_article}) : aucun prix unitaire "
                 "fourni ni present sur la fiche stock - commande refusee "
                 "plutot qu'un prix invente.")
-        qte = float(quantite)
-        prepares.append((stock, qte, float(prix), round(qte * float(prix), 2)))
+        try:
+            prix_value = float(prix)
+        except (TypeError, ValueError):
+            prix_value = float("nan")
+        if not math.isfinite(prix_value) or prix_value < 0:
+            raise SupplyChainError(
+                f"Ligne {i} ({stock.code_article}) : le prix unitaire "
+                "doit etre fini et positif ou nul.")
+        prepares.append((stock, qte, prix_value, round(qte * prix_value, 2)))
 
     cmd = CommandeFournisseur(
-        numero_commande=_prochain_numero(db),
+        company_id=company_id,
+        numero_commande=_prochain_numero(db, company_id),
         fournisseur_id=fournisseur_id,
         date_commande=date.today(),
         date_livraison_prevue=date_livraison_prevue,
-        statut="en_cours",
+        statut="en_attente_approbation",
         devise=devise or "XAF",
         mode_paiement=mode_paiement,
         conditions_paiement=conditions_paiement,
@@ -446,7 +517,7 @@ def creer_commande(
             quantite_recue=0,
             prix_total=total,
             statut="en_attente",
-            company_id=getattr(cmd, "company_id", None),
+            company_id=company_id,
         ))
 
     cmd.montant_total = round(montant, 2)
@@ -455,19 +526,96 @@ def creer_commande(
     return _commande_to_dict(db, cmd)
 
 
+def approuver_commande(
+    db: Session, commande_id: int, *, approbateur: User,
+) -> Dict[str, Any]:
+    """Approuve une commande manuelle par une personne distincte du créateur."""
+    company_id = getattr(approbateur, "company_id", None) or get_current_tenant()
+    q = db.query(CommandeFournisseur).filter(CommandeFournisseur.id == commande_id)
+    if company_id is not None:
+        q = q.filter(CommandeFournisseur.company_id == company_id)
+    commande = q.first()
+    if not commande:
+        raise SupplyChainError(f"Commande {commande_id} introuvable.")
+    if commande.statut != "en_attente_approbation":
+        raise SupplyChainError(
+            f"Seule une commande en attente d’approbation peut être approuvée "
+            f"(actuel : {commande.statut}).")
+    if commande.createur == approbateur.id:
+        raise SupplyChainError("Le créateur ne peut pas approuver sa propre commande.")
+
+    commande.statut = "en_cours"
+    commande.approbateur = approbateur.id
+    commande.date_approbation = date.today()
+    db.commit()
+    db.refresh(commande)
+    return _commande_to_dict(db, commande)
+
+
+def refuser_commande(
+    db: Session, commande_id: int, *, approbateur: User, motif: str,
+) -> Dict[str, Any]:
+    """Refuse avec motif obligatoire et conserve l’identité du décideur."""
+    company_id = getattr(approbateur, "company_id", None) or get_current_tenant()
+    q = db.query(CommandeFournisseur).filter(CommandeFournisseur.id == commande_id)
+    if company_id is not None:
+        q = q.filter(CommandeFournisseur.company_id == company_id)
+    commande = q.first()
+    if not commande:
+        raise SupplyChainError(f"Commande {commande_id} introuvable.")
+    if commande.statut != "en_attente_approbation":
+        raise SupplyChainError(
+            f"Seule une commande en attente d’approbation peut être refusée "
+            f"(actuel : {commande.statut}).")
+    if commande.createur == approbateur.id:
+        raise SupplyChainError("Le créateur ne peut pas décider de sa propre commande.")
+    motif = (motif or "").strip()
+    if not motif:
+        raise SupplyChainError("Un motif de refus non vide est obligatoire.")
+
+    commande.statut = "refuse"
+    commande.approbateur = approbateur.id
+    commande.date_approbation = date.today()
+    trace = f"[REFUSÉE le {date.today().isoformat()} par {approbateur.id}] {motif}"
+    commande.notes = f"{commande.notes or ''}\n{trace}"[-2000:]
+    db.commit()
+    db.refresh(commande)
+    return _commande_to_dict(db, commande)
+
+
 def annuler_commande(
     db: Session, commande_id: int, *, user: Optional[User] = None,
     motif: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Annule une commande encore 'en_cours'. Une commande livree ou
     partiellement recue ne s'annule pas ici (l'historique est fige)."""
-    c = db.query(CommandeFournisseur).filter(
-        CommandeFournisseur.id == commande_id).first()
+    company_id = getattr(user, "company_id", None) if user is not None else None
+    if company_id is None:
+        company_id = get_current_tenant()
+    q = db.query(CommandeFournisseur).filter(CommandeFournisseur.id == commande_id)
+    if company_id is not None:
+        q = q.filter(CommandeFournisseur.company_id == company_id)
+    c = q.first()
     if not c:
         raise SupplyChainError(f"Commande {commande_id} introuvable.")
-    if c.statut != "en_cours":
+    if c.statut not in ("en_attente_approbation", "en_cours"):
         raise SupplyChainError(
-            f"Seule une commande 'en_cours' peut etre annulee (actuel : {c.statut}).")
+            f"Seule une commande en attente ou en cours peut être annulée "
+            f"(actuel : {c.statut}).")
+    receptions_en_attente = db.query(BonReception).filter(
+        BonReception.commande_fournisseur_id == c.id,
+        BonReception.statut == "en_attente",
+    ).count()
+    if receptions_en_attente:
+        raise SupplyChainError(
+            "La commande a une réception en attente ; traitez-la avant annulation.")
+    receptions_validees = db.query(BonReception).filter(
+        BonReception.commande_fournisseur_id == c.id,
+        BonReception.statut == "valide",
+    ).count()
+    if receptions_validees:
+        raise SupplyChainError(
+            "Une réception est déjà validée ; la commande ne peut plus être annulée.")
     c.statut = "annule"
     suffixe = f" - annulee : {motif}" if motif else " - annulee"
     c.notes = ((c.notes or "") + suffixe)[:2000]

@@ -6,6 +6,7 @@ import { Mission } from '@/types';
 import { ModuleLayout } from '@/components/layout/ModuleLayout';
 import { Truck, MapPin, Calendar, Package, Search, Filter, FilterX } from 'lucide-react';
 import { CardSkeletonLoader } from '@/components/ui/Loaders';
+import { toast } from 'sonner';
 
 export default function MissionsPage() {
   const [missions, setMissions] = useState<any[]>([]);
@@ -73,7 +74,7 @@ export default function MissionsPage() {
       setForm({ reference: '', type_mission: '', point_depart: '', point_arrivee: '', date_debut_prevue: '', date_fin_prevue: '', distance_km: '', cout_estime: '', numero_bl: '', camion_id: '', conducteur_id: '', client_id: '', notes: '' });
       await loadMissions();
     } catch (err: any) {
-      alert(err?.response?.data?.detail || "La mission n'a pas pu être créée.");
+      toast.error(err?.response?.data?.detail || "La mission n'a pas pu être créée.");
     } finally {
       setIsSubmitting(false);
     }

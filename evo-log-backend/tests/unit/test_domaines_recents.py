@@ -15,6 +15,88 @@ from app.models.user import User
 from app.services.stock_valuation_service import StockValuationService
 from app.services.inventaire_ecriture_service import InventaireEcritureService
 from app.services.rh_avance_service import PaieOHADAService
+from app.models.tenant import Company
+from app.models.tiers import Client, TiersType
+from app.models.user import User
+from app.models.new_k_modules import CotationDevis
+from app.models.chat import EnterpriseChatMessage
+from app.models.advanced_crud import TenantAPIKey
+from app.models.comptabilite_deep import BudgetControl
+from app.services.b2b_service import DevisService, ChatSupportService, B2BAPIService
+from app.services.finance_avance_service import BudgetPrevisionsService
+
+
+def test_b2b_services_persistent_des_donnees_reelles(db):
+    company = Company(code="B2B-AUDIT", nom="Societe B2B Audit")
+    db.add(company)
+    db.flush()
+    client = Client(
+        company_id=company.id,
+        code="CLI-B2B-AUDIT",
+        type=TiersType.CLIENT,
+        name="Client B2B Reel",
+    )
+    user = User(
+        company_id=company.id,
+        username="b2b-audit-user",
+        email="b2b-audit@example.cm",
+        full_name="Utilisateur B2B",
+        hashed_password="not-used",
+        is_active=True,
+    )
+    db.add_all([client, user])
+    db.flush()
+
+    quote = DevisService.creer_devis(
+        db, company.id, "DEV-B2B-AUDIT", client.id, 1250000.0, date(2026, 12, 31))
+    assert quote.id is not None
+    assert float(quote.montant_estime_xaf) == 1250000.0
+    assert db.query(CotationDevis).filter(CotationDevis.reference == "DEV-B2B-AUDIT").count() == 1
+
+    message = ChatSupportService.envoyer_message(
+        db, company.id, user.id, "Demande de suivi reel")
+    assert message.id is not None
+    assert db.query(EnterpriseChatMessage).filter(
+        EnterpriseChatMessage.content == "Demande de suivi reel").count() == 1
+
+    key_result = B2BAPIService.generer_api_key(db, company.id)
+    assert key_result["api_key"].startswith("b2b_")
+    key_row = db.query(TenantAPIKey).filter(
+        TenantAPIKey.company_id == company.id).first()
+    assert key_row is not None
+    assert key_row.key_hash != key_result["api_key"]
+
+
+def test_tresorerie_ne_retourne_aucun_solde_invente(client, db):
+    r = client.get("/api/v1/finance-avance/tresorerie/comptes")
+    assert r.status_code == 200
+    assert r.json() == []
+
+
+def test_budget_service_persiste_et_calcule_depuis_budget_controls(db):
+    company = Company(code="BUDGET-AUDIT", nom="Societe Budget Audit")
+    db.add(company)
+    db.flush()
+
+    created = BudgetPrevisionsService.creer_budget_annuel(
+        db, 2026, {"total": 4_000_000}, company.id)
+    assert created["budget_total"] == 4_000_000
+
+    row = db.query(BudgetControl).filter(
+        BudgetControl.company_id == company.id,
+        BudgetControl.exercice == 2026,
+    ).first()
+    assert row is not None
+    row.consomme_xaf = 1_200_000
+    row.engagement_xaf = 300_000
+    db.commit()
+
+    suivi = BudgetPrevisionsService.suivi_realise_vs_budget(
+        db, 2026, "2026-12", company.id)
+    assert suivi["budget"] == 4_000_000
+    assert suivi["realise"] == 1_500_000
+    assert suivi["ecart"] == 2_500_000
+    assert suivi["taux_realisation"] == 37.5
 
 
 # --------------------------------------------------------------------------- #
@@ -38,7 +120,8 @@ def test_valorisation_stock_reelle(db, stock):
 
 def test_allocation_fefo_trie_par_peremption(db, stock):
     for i, (lot, qte, date_p) in enumerate([
-            ("LOT-B", 40, date(2027, 6, 1)), ("LOT-A", 60, date(2026, 3, 1))]):
+            ("LOT-B", 40, date.today() + timedelta(days=365)),
+            ("LOT-A", 60, date.today() + timedelta(days=180))]):
         db.add(Peremption(stock_id=stock.id, lot_numero=lot, date_peremption=date_p,
                           quantite=qte, statut="actif"))
     db.commit()
@@ -53,10 +136,11 @@ def test_allocation_fefo_trie_par_peremption(db, stock):
 
 def test_fefo_signale_le_non_couvert(db, stock):
     db.add(Peremption(stock_id=stock.id, lot_numero="LOT-A", quantite=10,
-                      date_peremption=date(2026, 3, 1), statut="actif"))
+                      date_peremption=date.today() - timedelta(days=1), statut="actif"))
     db.commit()
     res = StockValuationService.allocation_fefo(db, stock.id, 50)
-    assert res["quantite_non_couverte"] == 40
+    assert res["quantite_couverte"] == 0
+    assert res["quantite_non_couverte"] == 50
 
 
 # --------------------------------------------------------------------------- #

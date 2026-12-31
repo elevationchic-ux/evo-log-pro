@@ -8,6 +8,11 @@ from app.models.user import User
 from app.models.tiers import Client
 from app.models.finance import Facture
 from app.models.transport import Mission
+from app.models.new_k_modules import CotationDevis
+from app.models.chat import EnterpriseChatMessage
+from app.models.advanced_crud import TenantAPIKey
+import hashlib
+import secrets
 
 
 class B2BService:
@@ -72,14 +77,35 @@ class DevisService:
         date_validite: date
     ):
         """Create a quote for B2B"""
- # Placeholder - would create a Devis model
-        return {
-            "numero_devis": numero_devis,
-            "company_id": company_id,
-            "client_id": client_id,
-            "montant_estime": montant_estime,
-            "statut": "en_attente"
-        }
+        if montant_estime is None or montant_estime < 0:
+            raise ValueError("Montant du devis invalide")
+        client = db.query(Client).filter(
+            Client.id == client_id,
+            Client.company_id == company_id,
+        ).first()
+        if not client:
+            raise ValueError("Client introuvable dans cette organisation")
+        if db.query(CotationDevis).filter(
+            CotationDevis.company_id == company_id,
+            CotationDevis.reference == numero_devis,
+        ).first():
+            raise ValueError("Numero de devis deja utilise")
+
+        quote = CotationDevis(
+            company_id=company_id,
+            reference=numero_devis,
+            client_nom=client.name,
+            client_id=client.id,
+            origine="",
+            destination="",
+            nature_fret="",
+            montant_estime_xaf=float(montant_estime),
+            statut="SOUMIS",
+        )
+        db.add(quote)
+        db.commit()
+        db.refresh(quote)
+        return quote
 
 
 class ChatSupportService:
@@ -93,14 +119,26 @@ class ChatSupportService:
         message: str
     ):
         """Send a chat message for B2B support"""
- # Placeholder - would create ChatMessage model
-        return {
-            "company_id": company_id,
-            "utilisateur_id": utilisateur_id,
-            "message": message,
-            "statut": "envoye",
-            "date_envoi": datetime.utcnow()
-        }
+        content = str(message or "").strip()
+        if not content:
+            raise ValueError("Le message est requis")
+        user = db.query(User).filter(
+            User.id == utilisateur_id,
+            User.company_id == company_id,
+        ).first()
+        if not user:
+            raise ValueError("Utilisateur introuvable dans cette organisation")
+        row = EnterpriseChatMessage(
+            company_id=company_id,
+            sender_id=utilisateur_id,
+            channel_type="b2b_support",
+            content=content,
+            sender_name_snapshot=user.full_name or user.username,
+        )
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+        return row
 
 
 class B2BAPIService:
@@ -109,10 +147,22 @@ class B2BAPIService:
     @staticmethod
     def generer_api_key(db: Session, company_id: int):
         """Generate API key for B2B access"""
-        import secrets
-        api_key = f"b2b_{secrets.token_urlsafe(16)}"
-        
- # Store in company or create ApiKey model
+        company = db.query(Company).filter(Company.id == company_id).first()
+        if not company:
+            raise ValueError("Company non trouvée")
+        api_key = f"b2b_{secrets.token_urlsafe(32)}"
+        key_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+        row = TenantAPIKey(
+            company_id=company_id,
+            organization_id=getattr(company, "organization_id", None),
+            key_name="B2B API",
+            key_prefix=api_key[:16],
+            key_hash=key_hash,
+            active=True,
+        )
+        db.add(row)
+        db.commit()
+        db.refresh(row)
         return {
             "company_id": company_id,
             "api_key": api_key,

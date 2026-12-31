@@ -6,6 +6,8 @@ import {
   Ship, Anchor, Download, RefreshCw, Filter, Eye, ShieldCheck, X
 } from 'lucide-react';
 import { billOfLoadingAPI } from '@/lib/api-client';
+import { apiClient } from '@/lib/api-client';
+import { toast } from 'sonner';
 
 interface BLItem {
   id: number;
@@ -18,12 +20,37 @@ interface BLItem {
   date_emission?: string;
   agent: string;
   importateur: string;
-  poids_brut_tonnes: number;
-  valeur_caf: number;
+  poids_brut_tonnes?: number | null;
+  valeur_caf?: number | null;
   devise: string;
   statut: string;
   reference_cncc?: string;
+  marchandises?: Array<{
+    code?: string;
+    designation?: string;
+    hs_code?: string;
+    nombre_colis?: number | null;
+    valeur_caf?: number | null;
+  }>;
 }
+
+interface BLFormCommodity {
+  article_id: string;
+  nombre_colis: string;
+  poids_brut_tonnes: string;
+  poids_net_tonnes: string;
+  valeur_fob: string;
+  valeur_caf: string;
+}
+
+const emptyCommodity = (): BLFormCommodity => ({
+  article_id: '',
+  nombre_colis: '',
+  poids_brut_tonnes: '',
+  poids_net_tonnes: '',
+  valeur_fob: '',
+  valeur_caf: '',
+});
 
 export default function BillOfLoadingPage() {
   const [items, setItems] = useState<BLItem[]>([]);
@@ -39,20 +66,39 @@ export default function BillOfLoadingPage() {
   const [statutFilter, setStatutFilter] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [validatingId, setValidatingId] = useState<number | null>(null);
+  const [validationTargetId, setValidationTargetId] = useState<number | null>(null);
+  const [referenceCncc, setReferenceCncc] = useState('');
+  const [commodityLines, setCommodityLines] = useState<BLFormCommodity[]>([emptyCommodity()]);
+  const [clients, setClients] = useState<Array<{ id: number; name: string; code: string }>>([]);
+  const [articles, setArticles] = useState<Array<{ id: number; code: string; designation: string; hs_code?: string }>>([]);
 
  // Formulaire de création
   const [formData, setFormData] = useState({
     numero_connaisse: '',
     navire: '',
     voyage: '',
-    port_chargement: 'Anvers (BEANT)',
-    port_dechargement: 'Douala (CMDLA)',
+    port_chargement: '',
+    port_dechargement: '',
     agent: '',
     importateur: '',
-    poids_brut_tonnes: 150.0,
-    valeur_caf: 85000.0,
     devise: 'USD',
+    client_id: '',
   });
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    Promise.all([
+      apiClient.get('/api/v1/magasin/clients', { params: { limit: 500 } }),
+      apiClient.get('/api/v1/magasin/articles', { params: { limit: 500 } }),
+    ]).then(([clientsRes, articlesRes]) => {
+      setClients(clientsRes.data?.items || []);
+      setArticles(articlesRes.data?.items || []);
+    }).catch(() => {
+      setClients([]);
+      setArticles([]);
+      toast.error('Impossible de charger les clients et articles');
+    });
+  }, [isModalOpen]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -68,6 +114,9 @@ export default function BillOfLoadingPage() {
       if (resStats.status === 'fulfilled' && resStats.value.data) {
         setStats(resStats.value.data);
       }
+      if (resList.status === 'rejected' || resStats.status === 'rejected') {
+        toast.error('Impossible de charger toutes les données des connaissements');
+      }
     } catch (err) {
       console.error('Erreur chargement connaissements:', err);
     } finally {
@@ -79,13 +128,21 @@ export default function BillOfLoadingPage() {
     fetchData();
   }, [fetchData]);
 
-  const handleValidate = async (id: number) => {
+  const handleValidate = async (id: number, reference: string) => {
+    if (!reference.trim()) {
+      toast.error('Saisissez la référence réelle du visa CNCC');
+      return;
+    }
     try {
       setValidatingId(id);
-      await billOfLoadingAPI.validate(id);
+      await billOfLoadingAPI.validate(id, reference.trim());
+      toast.success('Référence CNCC enregistrée');
+      setValidationTargetId(null);
+      setReferenceCncc('');
       await fetchData();
     } catch (err) {
       console.error('Erreur validation BSC:', err);
+      toast.error('Impossible d’enregistrer la référence CNCC');
     } finally {
       setValidatingId(null);
     }
@@ -93,24 +150,42 @@ export default function BillOfLoadingPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!commodityLines.length || commodityLines.some((line) => !line.article_id || !line.valeur_caf)) {
+      toast.error('Sélectionnez un article et saisissez sa valeur CAF pour chaque ligne');
+      return;
+    }
     try {
-      await billOfLoadingAPI.create(formData);
+      await billOfLoadingAPI.create({
+        ...formData,
+        client_id: formData.client_id ? Number(formData.client_id) : undefined,
+        article_id: Number(commodityLines[0].article_id),
+        marchandises: commodityLines.map((line) => ({
+          article_id: Number(line.article_id),
+          nombre_colis: line.nombre_colis ? Number(line.nombre_colis) : undefined,
+          poids_brut_tonnes: line.poids_brut_tonnes ? Number(line.poids_brut_tonnes) : undefined,
+          poids_net_tonnes: line.poids_net_tonnes ? Number(line.poids_net_tonnes) : undefined,
+          valeur_fob: line.valeur_fob ? Number(line.valeur_fob) : undefined,
+          valeur_caf: line.valeur_caf ? Number(line.valeur_caf) : undefined,
+        })),
+      });
       setIsModalOpen(false);
+      toast.success('Connaissement enregistré');
       setFormData({
         numero_connaisse: '',
         navire: '',
         voyage: '',
-        port_chargement: 'Anvers (BEANT)',
-        port_dechargement: 'Douala (CMDLA)',
+        port_chargement: '',
+        port_dechargement: '',
         agent: '',
         importateur: '',
-        poids_brut_tonnes: 150.0,
-        valeur_caf: 85000.0,
         devise: 'USD',
+        client_id: '',
       });
+      setCommodityLines([emptyCommodity()]);
       await fetchData();
     } catch (err) {
       console.error('Erreur création connaissement:', err);
+      toast.error('Impossible de créer le connaissement');
     }
   };
 
@@ -270,10 +345,15 @@ export default function BillOfLoadingPage() {
                     <td className="py-4 px-5 text-xs">
                       <div className="font-semibold text-slate-200">{b.importateur}</div>
                       <div className="text-slate-400">Agent : {b.agent}</div>
+                      {b.marchandises?.map((line, index) => (
+                        <div key={`${line.code || line.hs_code || 'article'}-${index}`} className="mt-1 text-[11px] text-cyan-300">
+                          {line.code || line.designation || 'Article'}{line.nombre_colis != null ? ` · ${line.nombre_colis} colis` : ''}
+                        </div>
+                      ))}
                     </td>
                     <td className="py-4 px-5 font-mono text-xs">
-                      <div>{b.poids_brut_tonnes} Tonnes</div>
-                      <div className="text-slate-400">{b.valeur_caf.toLocaleString()} {b.devise}</div>
+                      <div>{b.poids_brut_tonnes != null ? `${b.poids_brut_tonnes} Tonnes` : 'Poids non enregistré'}</div>
+                      <div className="text-slate-400">{b.valeur_caf != null ? `${b.valeur_caf.toLocaleString()} ${b.devise}` : 'Valeur CAF non enregistrée'}</div>
                     </td>
                     <td className="py-4 px-5">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
@@ -283,7 +363,7 @@ export default function BillOfLoadingPage() {
                       }`}>
                         {b.statut === 'valide' ? (
                           <>
-                            <CheckCircle2 className="w-3 h-3" /> Validé CNCC
+                            <CheckCircle2 className="w-3 h-3" /> Visa CNCC enregistré
                           </>
                         ) : (
                           <>
@@ -298,11 +378,14 @@ export default function BillOfLoadingPage() {
                     <td className="py-4 px-5 text-right">
                       {b.statut !== 'valide' && (
                         <button
-                          onClick={() => handleValidate(b.id)}
+                          onClick={() => {
+                            setValidationTargetId(b.id);
+                            setReferenceCncc('');
+                          }}
                           disabled={validatingId === b.id}
                           className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition-all disabled:opacity-50"
                         >
-                          {validatingId === b.id ? 'Validation...' : 'Valider CNCC'}
+                          {validatingId === b.id ? 'Enregistrement...' : 'Saisir le visa CNCC'}
                         </button>
                       )}
                     </td>
@@ -313,6 +396,43 @@ export default function BillOfLoadingPage() {
           </table>
         </div>
       </div>
+
+      {validationTargetId !== null && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleValidate(validationTargetId, referenceCncc);
+            }}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-6"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-white">Référence du visa CNCC</h2>
+              <button type="button" onClick={() => setValidationTargetId(null)} className="text-slate-400 hover:text-white">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-400">
+              EVO-LOG n'interroge pas le CNCC. Saisissez uniquement la référence réellement délivrée.
+            </p>
+            <input
+              required
+              value={referenceCncc}
+              onChange={(event) => setReferenceCncc(event.target.value)}
+              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+              aria-label="Référence réelle du visa CNCC"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setValidationTargetId(null)} className="rounded-xl bg-slate-800 px-4 py-2 text-sm text-slate-300">
+                Annuler
+              </button>
+              <button type="submit" disabled={validatingId !== null} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                {validatingId !== null ? 'Enregistrement...' : 'Enregistrer le visa'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Modal Création B/L & BSC */}
       {isModalOpen && (
@@ -333,11 +453,30 @@ export default function BillOfLoadingPage() {
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1">Client / Importateur réel</label>
+                  <select
+                    required
+                    value={formData.client_id}
+                    onChange={(e) => {
+                      const clientId = e.target.value;
+                      const client = clients.find((item) => String(item.id) === clientId);
+                      setFormData({ ...formData, client_id: clientId, importateur: client?.name || formData.importateur });
+                    }}
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white"
+                  >
+                    <option value="">Sélectionner un client</option>
+                    {clients.map((client) => (
+                      <option key={client.id} value={client.id}>{client.code} — {client.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
                   <label className="block text-xs font-semibold text-slate-400 mb-1">N° Connaissement (B/L)</label>
                   <input
                     type="text"
                     required
-                    placeholder="ex: MSCUDLA-2026-908"
                     value={formData.numero_connaisse}
                     onChange={(e) => setFormData({ ...formData, numero_connaisse: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
@@ -348,7 +487,6 @@ export default function BillOfLoadingPage() {
                   <input
                     type="text"
                     required
-                    placeholder="ex: MSC MONICA"
                     value={formData.navire}
                     onChange={(e) => setFormData({ ...formData, navire: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
@@ -385,7 +523,6 @@ export default function BillOfLoadingPage() {
                   <input
                     type="text"
                     required
-                    placeholder="ex: CAMLAIT S.A."
                     value={formData.importateur}
                     onChange={(e) => setFormData({ ...formData, importateur: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
@@ -396,7 +533,6 @@ export default function BillOfLoadingPage() {
                   <input
                     type="text"
                     required
-                    placeholder="ex: BOLLORE TRANSIT DLA"
                     value={formData.agent}
                     onChange={(e) => setFormData({ ...formData, agent: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
@@ -404,29 +540,51 @@ export default function BillOfLoadingPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">Poids Brut (Tonnes)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    required
-                    value={formData.poids_brut_tonnes}
-                    onChange={(e) => setFormData({ ...formData, poids_brut_tonnes: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-white">Marchandises du B/L</h3>
+                  <button type="button" onClick={() => setCommodityLines([...commodityLines, emptyCommodity()])} className="text-xs font-semibold text-cyan-400 hover:text-cyan-300">
+                    Ajouter un article
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">Valeur CAF ($)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={formData.valeur_caf}
-                    onChange={(e) => setFormData({ ...formData, valeur_caf: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
+                {commodityLines.map((line, index) => (
+                  <div key={index} className="space-y-3 rounded-xl border border-slate-700 p-3">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-slate-400">Article {index + 1}</label>
+                      {commodityLines.length > 1 && (
+                        <button type="button" onClick={() => setCommodityLines(commodityLines.filter((_, row) => row !== index))} className="text-xs text-rose-400">
+                          Retirer
+                        </button>
+                      )}
+                    </div>
+                    <select
+                      required
+                      value={line.article_id}
+                      onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, article_id: event.target.value } : row))}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+                    >
+                      <option value="">Sélectionner un code article existant</option>
+                      {articles.map((article) => <option key={article.id} value={article.id}>{article.code} — {article.designation}{article.hs_code ? ` · SH ${article.hs_code}` : ''}</option>)}
+                    </select>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="text-xs text-slate-400">Colis
+                        <input type="number" min="0" value={line.nombre_colis} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, nombre_colis: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-2 text-sm text-white" />
+                      </label>
+                      <label className="text-xs text-slate-400">Poids brut (t)
+                        <input type="number" min="0" step="0.001" value={line.poids_brut_tonnes} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, poids_brut_tonnes: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-2 text-sm text-white" />
+                      </label>
+                      <label className="text-xs text-slate-400">Poids net (t)
+                        <input type="number" min="0" step="0.001" value={line.poids_net_tonnes} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, poids_net_tonnes: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-2 text-sm text-white" />
+                      </label>
+                      <label className="text-xs text-slate-400">Valeur FOB ({formData.devise})
+                        <input type="number" min="0" step="0.01" value={line.valeur_fob} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, valeur_fob: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-2 text-sm text-white" />
+                      </label>
+                      <label className="text-xs text-slate-400">Valeur CAF ({formData.devise})
+                        <input required type="number" min="0.01" step="0.01" value={line.valeur_caf} onChange={(event) => setCommodityLines(commodityLines.map((row, rowIndex) => rowIndex === index ? { ...row, valeur_caf: event.target.value } : row))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-2 text-sm text-white" />
+                      </label>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
@@ -441,7 +599,7 @@ export default function BillOfLoadingPage() {
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold shadow-lg shadow-cyan-600/20 transition-all"
                 >
-                  Enregistrer et Émettre le BSC
+                  Créer le dossier B/L et BSC
                 </button>
               </div>
             </form>

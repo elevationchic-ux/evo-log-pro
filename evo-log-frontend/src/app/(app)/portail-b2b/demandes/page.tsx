@@ -121,7 +121,7 @@ export default function DemandesPortailB2B() {
         vehicules: matricules,
         notes: fRetrait.notes || undefined,
       });
-      toast.success('Demande de retrait enregistrée — en attente de validation du service client.');
+      toast.success('Demande de retrait enregistrée  en attente de validation du service client.');
       setModalRetrait(false);
       setFRetrait({ code_article: '', quantite: '', unite: 'sacs', conditionnement: '', entrepot_id: '', use_camions_societe: false, matricules: '', notes: '' });
       loadAll(clientId);
@@ -156,7 +156,7 @@ export default function DemandesPortailB2B() {
         tonnage: fTransport.tonnage ? parseFloat(fTransport.tonnage) : undefined,
         notes: fTransport.notes || undefined,
       });
-      toast.success('Besoin de transport déclaré — le service client vous recontacte pour la tarification.');
+      toast.success('Besoin de transport déclaré  le service client vous recontacte pour la tarification.');
       setModalTransport(false);
       setFTransport({ code_article: '', nb_camions: '', type_camion: '', origine: '', destination: '', point_dechargement: '', date_debut: '', date_fin: '', quantite: '', unite: 'sacs', tonnage: '', notes: '' });
       loadAll(clientId);
@@ -269,12 +269,12 @@ export default function DemandesPortailB2B() {
                 {retraits.map(r => (
                   <tr key={r.id} className="border-b border-slate-800/60 hover:bg-slate-800/30">
                     <td className="px-4 py-3 font-mono font-bold text-violet-400">{r.reference || `#${r.id}`}</td>
-                    <td className="px-4 py-3 text-slate-200">{r.code_article || '—'} <span className="text-slate-500">{r.produit || ''}</span></td>
+                    <td className="px-4 py-3 text-slate-200">{r.code_article || ''} <span className="text-slate-500">{r.produit || ''}</span></td>
                     <td className="px-4 py-3 font-mono text-slate-200">{Number(r.quantite).toLocaleString('fr-FR')} {r.unite}</td>
-                    <td className="px-4 py-3 text-slate-400">{r.entrepot_nom || '—'}{r.navire_nom ? ` · ${r.navire_nom}` : ''}</td>
-                    <td className="px-4 py-3 text-slate-400">{r.use_camions_societe ? 'Camions société' : (r.matricules || []).join(', ') || '—'}</td>
+                    <td className="px-4 py-3 text-slate-400">{r.entrepot_nom || ''}{r.navire_nom ? ` · ${r.navire_nom}` : ''}</td>
+                    <td className="px-4 py-3 text-slate-400">{r.use_camions_societe ? 'Camions société' : (r.matricules || []).join(', ') || ''}</td>
                     <td className="px-4 py-3"><StatutBadge statut={r.statut} /></td>
-                    <td className="px-4 py-3 text-slate-500">{r.date_demande ? new Date(r.date_demande).toLocaleDateString('fr-FR') : '—'}</td>
+                    <td className="px-4 py-3 text-slate-500">{r.date_demande ? new Date(r.date_demande).toLocaleDateString('fr-FR') : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -301,17 +301,17 @@ export default function DemandesPortailB2B() {
                 <tr key={t.id} className="border-b border-slate-800/60 hover:bg-slate-800/30">
                   <td className="px-4 py-3 font-mono font-bold text-violet-400">{t.reference || `#${t.id}`}</td>
                   <td className="px-4 py-3 text-slate-200">
-                    {t.nb_camions ? `${t.nb_camions} camion(s)` : '—'}
+                    {t.nb_camions ? `${t.nb_camions} camion(s)` : ''}
                     {t.code_article ? ` · ${t.code_article}` : ''}
                     {t.quantite ? ` · ${Number(t.quantite).toLocaleString('fr-FR')} ${t.unite}` : ''}
                     {t.tonnage ? ` · ${t.tonnage} t` : ''}
                   </td>
-                  <td className="px-4 py-3 text-slate-400">{t.origine || '—'} → {t.destination || '—'}</td>
+                  <td className="px-4 py-3 text-slate-400">{t.origine || ''} → {t.destination || ''}</td>
                   <td className="px-4 py-3 font-mono text-emerald-400">
                     {t.prix_forfait != null ? `${Number(t.prix_forfait).toLocaleString('fr-FR')} XAF` : 'À tarifer'}
                   </td>
                   <td className="px-4 py-3"><StatutBadge statut={t.statut} /></td>
-                  <td className="px-4 py-3 text-slate-500">{t.date_demande ? new Date(t.date_demande).toLocaleDateString('fr-FR') : '—'}</td>
+                  <td className="px-4 py-3 text-slate-500">{t.date_demande ? new Date(t.date_demande).toLocaleDateString('fr-FR') : ''}</td>
                 </tr>
               ))}
             </tbody>
@@ -362,7 +362,7 @@ export default function DemandesPortailB2B() {
                   <label className={labelCls}>Magasin / Entrepôt</label>
                   <select className={inputCls} value={fRetrait.entrepot_id}
                     onChange={e => setFRetrait({ ...fRetrait, entrepot_id: e.target.value })}>
-                    <option value="">— Tous / à préciser par le CS —</option>
+                    <option value=""> Tous / à préciser par le CS </option>
                     {entrepots.map((en: any) => (
                       <option key={en.id} value={en.id}>{en.nom || en.code || `Entrepôt #${en.id}`}</option>
                     ))}

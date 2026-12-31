@@ -1,14 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timedelta
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Optional, Dict, Any, List, Literal
 import hmac
 import hashlib
-import json
 
 from app.database import get_db
-from app.models.organization import Organization
 from app.models.user import User
 from app.utils.tenant import get_current_tenant_context, TenantContext
 
@@ -46,9 +43,44 @@ PLANS_CATALOG = {
 }
 
 class UpgradePlanSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     target_plan: str = Field(..., example="BUSINESS")
-    billing_cycle: str = Field("MONTHLY", example="MONTHLY") # MONTHLY, ANNUAL
-    payment_method: str = Field("MOBILE_MONEY", example="MOBILE_MONEY") # STRIPE, ORANGE_MONEY, MTN_MOMO
+    billing_cycle: Literal["MONTHLY", "ANNUAL"] = Field("MONTHLY", example="MONTHLY")
+
+
+def require_organization_admin(
+    context: TenantContext = Depends(get_current_tenant_context),
+) -> TenantContext:
+    """Require an administrator belonging to the active Organization tenant."""
+    org = context.organization
+    user = context.user
+    if not org:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An active Organization tenant context is required.",
+        )
+
+    level = getattr(user, "effective_role_level", getattr(user, "role_level", 99))
+    if getattr(user, "is_superuser", False) or level == 0:
+        return context
+    if user.organization_id != org.id or level > 1:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access reserved for the active Organization administrator.",
+        )
+    return context
+
+
+def _require_linked_subscription_checkout() -> None:
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=(
+            "Le webhook Mobile Money n'est pas raccordé à un checkout et à une "
+            "transaction de souscription vérifiable. Aucun abonnement n'a été activé."
+        ),
+    )
+
 
 @router.get("/plans")
 def get_plans_catalog():
@@ -84,7 +116,7 @@ def get_current_subscription(
 @router.post("/upgrade")
 def upgrade_subscription(
     payload: UpgradePlanSchema,
-    context: TenantContext = Depends(get_current_tenant_context),
+    context: TenantContext = Depends(require_organization_admin),
     db: Session = Depends(get_db)
 ):
     """Self-service upgrade or renewal of SaaS subscription plan.
@@ -101,26 +133,14 @@ def upgrade_subscription(
     if payload.target_plan not in PLANS_CATALOG:
         raise HTTPException(status_code=400, detail=f"Invalid target plan '{payload.target_plan}'")
 
-    target_details = PLANS_CATALOG[payload.target_plan]
-    
- # Update organization plan and expiration date
-    org.plan = payload.target_plan
-    org.status = "ACTIVE"
-    org.max_users = target_details["max_users"]
-    org.allowed_modules = target_details["allowed_modules"]
-    
-    days_to_add = 365 if payload.billing_cycle == "ANNUAL" else 30
-    org.subscription_expires_at = datetime.utcnow() + timedelta(days=days_to_add)
-    
-    db.commit()
-    db.refresh(org)
-
-    return {
-        "status": "success",
-        "message": f"Successfully updated subscription to {payload.target_plan}.",
-        "plan": org.plan,
-        "expires_at": org.subscription_expires_at
-    }
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=(
+            "Le paiement/checkout de souscription n'est pas implemente. "
+            "Aucun changement de plan n'a ete applique ; l'activation doit "
+            "attendre une confirmation de paiement verifiee."
+        ),
+    )
 
 @router.post("/webhook/mobile-money")
 async def mobile_money_webhook(request: Request, db: Session = Depends(get_db)):
@@ -131,7 +151,8 @@ async def mobile_money_webhook(request: Request, db: Session = Depends(get_db)):
     Désormais :
     1. Fail-closed : sans secret configuré, le webhook refuse tout (503).
     2. Signature HMAC-SHA256 du corps brut, comparée en temps constant.
-    3. Le montant notifié doit correspondre au prix catalogue du plan visé.
+    3. L'activation reste désactivée tant qu'aucun checkout de souscription
+       idempotent n'est raccordé à une transaction vérifiée.
     """
     from app.core.config import settings
 
@@ -157,35 +178,4 @@ async def mobile_money_webhook(request: Request, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Signature du webhook absente ou invalide.",)
 
-    try:
-        data = json.loads(body)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Corps du webhook illisible (JSON attendu).")
-
-    status_payment = data.get("status", "SUCCESS")
-    org_code = data.get("org_code")
-
-    if status_payment == "SUCCESS" and org_code:
- # Contrôler le montant notifié contre le catalogue: on n'active pas
- # ENTERPRISE pour le prix du FREE_TRIAL.
-        plan = data.get("plan")
-        montant = data.get("montant_xaf")
-        if plan not in PLANS_CATALOG:
-            raise HTTPException(status_code=400, detail=f"Plan inconnu dans la notification : {plan!r}")
-        prix_attendu = PLANS_CATALOG[plan]["price_xaf_monthly"]
-        if montant is None or float(montant) < float(prix_attendu):
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Montant notifié ({montant}) inférieur au prix catalogue du "
-                    f"plan {plan} ({prix_attendu} XAF/mois). Activation refusée."
-                ),)
-
-        org = db.query(Organization).filter(Organization.code == org_code).first()
-        if org:
-            org.status = "ACTIVE"
-            org.subscription_expires_at = datetime.utcnow() + timedelta(days=30)
-            db.commit()
-            return {"status": "ok", "processed": True}
-
-    return {"status": "received", "processed": False}
+    _require_linked_subscription_checkout()

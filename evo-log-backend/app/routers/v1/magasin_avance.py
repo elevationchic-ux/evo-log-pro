@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, func
+import math
 from typing import List, Optional
 from datetime import date, datetime, timedelta
 
@@ -67,6 +68,8 @@ def obtenir_stock_fefo(
     """Get stock using FEFO (First Expired, First Out)"""
     from app.models.magasin_avance import Peremption
     from app.models.magasin import Stock
+    from app.core.tenant_context import get_current_tenant
+    company_id = getattr(current_user, "company_id", None) or get_current_tenant()
     from sqlalchemy import and_
 
  # article_id = Stock.id; les lots rattaches via Peremption.stock_id. La
@@ -868,30 +871,61 @@ def generer_commande_automatique(
     from app.models.magasin import Stock
     from app.models.tiers import Fournisseur
 
-    if seuil_alerte <= 0:
+    if not math.isfinite(seuil_alerte) or seuil_alerte <= 0:
         raise HTTPException(status_code=400, detail="seuil_alerte doit être positif")
-    if not db.query(Fournisseur).filter(Fournisseur.id == fournisseur_id).first():
+    fournisseur = db.query(Fournisseur).filter(
+        Fournisseur.id == fournisseur_id).first()
+    if not fournisseur:
         raise HTTPException(status_code=404, detail="Fournisseur inexistant")
+    if not fournisseur.is_active or not fournisseur.approved:
+        raise HTTPException(
+            status_code=400,
+            detail="Le fournisseur doit être actif et approuvé")
 
-    stocks_bas = db.query(Stock).filter(Stock.quantite_disponible < seuil_alerte).all()
-    a_commander = [s for s in stocks_bas if s.prix_unitaire is not None]
-    ignorees = [{"stock_id": s.id, "code_article": s.code_article,
-                 "raison": "prix_unitaire absent de la fiche stock  aucun prix inventé"}
-                for s in stocks_bas if s.prix_unitaire is None]
+    stocks_bas = db.query(Stock).filter(
+        Stock.is_active.is_(True),
+        Stock.quantite_disponible < seuil_alerte,
+    ).all()
+    a_commander = []
+    ignorees = []
+    for stock in stocks_bas:
+        disponible = float(stock.quantite_disponible or 0)
+        if stock.quantite_maximum is None:
+            ignorees.append({
+                "stock_id": stock.id,
+                "code_article": stock.code_article,
+                "raison": "quantite_maximum absent : cible de réapprovisionnement inconnue",
+            })
+            continue
+        quantite = float(stock.quantite_maximum) - disponible
+        if not math.isfinite(quantite) or quantite <= 0:
+            ignorees.append({
+                "stock_id": stock.id,
+                "code_article": stock.code_article,
+                "raison": "quantite_maximum ne dépasse pas le stock disponible",
+            })
+            continue
+        if stock.prix_unitaire is None:
+            ignorees.append({
+                "stock_id": stock.id,
+                "code_article": stock.code_article,
+                "raison": "prix_unitaire absent de la fiche stock : aucun prix inventé",
+            })
+            continue
+        a_commander.append((stock, quantite))
     if not a_commander:
         raise HTTPException(
             status_code=400,
             detail=f"Aucun stock commandable sous le seuil {seuil_alerte} "
-                   f"({len(stocks_bas)} sous le seuil, {len(ignorees)} ignorés faute de prix)")
+                   f"({len(stocks_bas)} sous le seuil, {len(ignorees)} ignorés)")
 
     numero = _prochaine_rotation_numero(db, CommandeFournisseur, "numero_commande", "CMD")
-    quantite = seuil_alerte * 2
     commande = CommandeFournisseur(
+        company_id=current_user.company_id,
         numero_commande=numero,
         fournisseur_id=fournisseur_id,
         date_commande=date.today(),
-        date_livraison_prevue=date.today() + timedelta(days=7),
-        statut="en_cours",
+        statut="en_attente_approbation",
         devise="XAF",
         createur=current_user.id,
         notes=f"Générée automatiquement  seuil {seuil_alerte}",)
@@ -900,7 +934,7 @@ def generer_commande_automatique(
 
     lignes_infos = []
     montant_total = 0.0
-    for stock in a_commander:
+    for stock, quantite in a_commander:
         prix = float(stock.prix_unitaire)
         total_ligne = round(quantite * prix, 2)
         montant_total += total_ligne
@@ -911,7 +945,8 @@ def generer_commande_automatique(
             prix_unitaire=prix,
             quantite_recue=0,
             prix_total=total_ligne,
-            statut="en_attente",))
+            statut="en_attente",
+            company_id=current_user.company_id,))
         lignes_infos.append({"stock_id": stock.id, "code_article": stock.code_article,
                              "designation": stock.designation,
                              "quantite_commandee": quantite,
@@ -957,6 +992,59 @@ def lister_receptions(
     return q.order_by(BonReception.id.desc()).offset(skip).limit(limit).all()
 
 
+@router.get("/receptions/{bon_id}")
+def detail_reception(
+    bon_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("achats.reception.read")),
+):
+    """Detail d'un bon fournisseur avec ses lignes physiques."""
+    from app.models.magasin_avance import BonReception, LigneBonReception
+
+    bon = db.query(BonReception).filter(BonReception.id == bon_id).first()
+    if not bon:
+        raise HTTPException(status_code=404, detail="Bon de réception non trouvé")
+    lignes = db.query(LigneBonReception).filter(
+        LigneBonReception.bon_reception_id == bon_id
+    ).order_by(LigneBonReception.id).all()
+    return {
+        "success": True,
+        "data": {
+            "id": bon.id,
+            "numero_bon": bon.numero_bon,
+            "commande_fournisseur_id": bon.commande_fournisseur_id,
+            "fournisseur_id": bon.fournisseur_id,
+            "entrepot_id": bon.entrepot_id,
+            "date_reception": bon.date_reception,
+            "operateur": bon.operateur,
+            "validateur": bon.validateur,
+            "date_validation": bon.date_validation,
+            "statut": bon.statut,
+            "notes": bon.notes,
+            "lignes": [{
+                "id": ligne.id,
+                "stock_id": ligne.stock_id,
+                "code_article": ligne.stock.code_article if ligne.stock else None,
+                "designation": ligne.stock.designation if ligne.stock else None,
+                "quantite_recue": float(ligne.quantite_recue or 0),
+                "quantite_commandee": (
+                    float(ligne.quantite_commandee)
+                    if ligne.quantite_commandee is not None else None
+                ),
+                "prix_unitaire": (
+                    float(ligne.prix_unitaire)
+                    if ligne.prix_unitaire is not None else None
+                ),
+                "emplacement": ligne.emplacement,
+                "numero_lot": ligne.numero_lot,
+                "date_peremption": ligne.date_peremption,
+                "statut": ligne.statut,
+                "commentaires": ligne.commentaires,
+            } for ligne in lignes],
+        },
+    }
+
+
 @router.post("/receptions", response_model=BonReceptionResponse, status_code=status.HTTP_201_CREATED)
 def creer_bon_reception(
     bon: BonReceptionCreate,
@@ -971,6 +1059,9 @@ def creer_bon_reception(
     from app.models.magasin_avance import BonReception
     from app.models.magasin import Entrepot
     from app.models.tiers import Fournisseur
+    from app.core.tenant_context import get_current_tenant
+
+    company_id = getattr(current_user, "company_id", None) or get_current_tenant()
 
     if not db.query(Fournisseur).filter(Fournisseur.id == bon.fournisseur_id).first():
         raise HTTPException(status_code=400,
@@ -980,13 +1071,23 @@ def creer_bon_reception(
                             detail=f"Entrepot {bon.entrepot_id} inexistant")
     if bon.commande_fournisseur_id is not None:
         from app.models.magasin_avance import CommandeFournisseur
-        if not db.query(CommandeFournisseur).filter(
-                CommandeFournisseur.id == bon.commande_fournisseur_id).first():
+        commande = db.query(CommandeFournisseur).filter(
+            CommandeFournisseur.id == bon.commande_fournisseur_id).first()
+        if not commande:
             raise HTTPException(
                 status_code=400,
                 detail=f"Commande {bon.commande_fournisseur_id} inexistante")
+        if commande.statut not in ("en_cours", "partielle"):
+            raise HTTPException(
+                status_code=400,
+                detail="La commande doit être approuvée avant toute réception")
+        if commande.fournisseur_id != bon.fournisseur_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Le fournisseur du bon doit correspondre à la commande")
 
     b = BonReception(
+        company_id=company_id,
         numero_bon=_prochaine_rotation_numero(db, BonReception, "numero_bon", "BR"),
         commande_fournisseur_id=bon.commande_fournisseur_id,
         fournisseur_id=bon.fournisseur_id,
@@ -1026,6 +1127,14 @@ def modifier_bon_reception(
         if not db.query(Fournisseur).filter(Fournisseur.id == data.fournisseur_id).first():
             raise HTTPException(status_code=400,
                                 detail=f"Fournisseur {data.fournisseur_id} inexistant")
+        if b.commande_fournisseur_id is not None:
+            from app.models.magasin_avance import CommandeFournisseur
+            commande = db.query(CommandeFournisseur).filter(
+                CommandeFournisseur.id == b.commande_fournisseur_id).first()
+            if commande and commande.fournisseur_id != data.fournisseur_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Le fournisseur du bon doit correspondre à la commande")
         b.fournisseur_id = data.fournisseur_id
     if data.entrepot_id is not None:
         if not db.query(Entrepot).filter(Entrepot.id == data.entrepot_id).first():
@@ -1056,7 +1165,10 @@ def ajouter_ligne_reception(
     Le statut de conformite est CALCULE (conforme si quantite commandee
     fournie et egale, sinon ecart)  jamais laisse a une saisie libre.
     """
-    from app.models.magasin_avance import BonReception, LigneBonReception
+    from app.models.magasin_avance import (
+        BonReception, LigneBonReception, CommandeFournisseur,
+        LigneCommandeFournisseur,
+    )
     from app.models.magasin import Stock
 
     b = db.query(BonReception).filter(BonReception.id == bon_id).first()
@@ -1069,13 +1181,45 @@ def ajouter_ligne_reception(
     stock = db.query(Stock).filter(Stock.id == ligne.stock_id).first()
     if not stock:
         raise HTTPException(status_code=404, detail="Stock non trouvé")
+    if stock.entrepot_id != b.entrepot_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Le stock doit appartenir à l'entrepôt du bon de réception")
+    ligne_commande = None
+    if b.commande_fournisseur_id is not None:
+        commande = db.query(CommandeFournisseur).filter(
+            CommandeFournisseur.id == b.commande_fournisseur_id).first()
+        if not commande or commande.fournisseur_id != b.fournisseur_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Le fournisseur du bon ne correspond pas à sa commande")
+        ligne_commande = db.query(LigneCommandeFournisseur).filter(
+            LigneCommandeFournisseur.commande_id == commande.id,
+            LigneCommandeFournisseur.stock_id == ligne.stock_id,
+        ).first()
+        if not ligne_commande:
+            raise HTTPException(
+                status_code=400,
+                detail="L'article ne figure pas sur la commande fournisseur")
     quantite_recue = float(ligne.quantite_recue)
-    if quantite_recue <= 0:
+    if not math.isfinite(quantite_recue) or quantite_recue <= 0:
         raise HTTPException(status_code=400,
-                            detail="quantite_recue doit etre positive")
-    if ligne.quantite_commandee is not None and float(ligne.quantite_commandee) < 0:
+                            detail="quantite_recue doit etre finie et positive")
+    if (ligne.quantite_commandee is not None
+            and (not math.isfinite(float(ligne.quantite_commandee))
+                 or float(ligne.quantite_commandee) <= 0)):
         raise HTTPException(status_code=400,
-                            detail="quantite_commandee ne peut pas etre negative")
+                            detail="quantite_commandee doit etre finie et positive")
+    if (ligne.prix_unitaire is not None
+            and (not math.isfinite(float(ligne.prix_unitaire))
+                 or float(ligne.prix_unitaire) < 0)):
+        raise HTTPException(status_code=400,
+                            detail="prix_unitaire doit être fini et positif ou nul")
+    lot_numero = (ligne.numero_lot or "").strip() or None
+    if (lot_numero is None) != (ligne.date_peremption is None):
+        raise HTTPException(
+            status_code=400,
+            detail="Le numéro de lot et la date de péremption doivent être saisis ensemble")
     if db.query(LigneBonReception).filter(
             LigneBonReception.bon_reception_id == bon_id,
             LigneBonReception.stock_id == ligne.stock_id).first():
@@ -1083,19 +1227,46 @@ def ajouter_ligne_reception(
             status_code=400,
             detail="Ce stock figure deja sur ce bon : corrigez la ligne existante")
 
+    quantite_commandee = ligne.quantite_commandee
+    prix_unitaire = ligne.prix_unitaire
+    if ligne_commande is not None:
+        if quantite_commandee is not None and float(quantite_commandee) != float(
+                ligne_commande.quantite_commandee):
+            raise HTTPException(
+                status_code=400,
+                detail="La quantité commandée doit correspondre à la ligne fournisseur")
+        quantite_commandee = float(ligne_commande.quantite_commandee)
+        if prix_unitaire is None:
+            prix_unitaire = ligne_commande.prix_unitaire
+        deja_recu = float(ligne_commande.quantite_recue or 0)
+        en_attente = db.query(func.coalesce(func.sum(LigneBonReception.quantite_recue), 0)).join(
+            BonReception,
+            BonReception.id == LigneBonReception.bon_reception_id,
+        ).filter(
+            BonReception.commande_fournisseur_id == ligne_commande.commande_id,
+            BonReception.statut == "en_attente",
+            LigneBonReception.stock_id == ligne.stock_id,
+        ).scalar() or 0
+        if deja_recu + float(en_attente) + quantite_recue > float(
+                ligne_commande.quantite_commandee):
+            raise HTTPException(
+                status_code=400,
+                detail="La quantité reçue dépasse le reliquat de la commande")
+
     statut_ligne = "conforme"
-    if (ligne.quantite_commandee is not None
-            and quantite_recue != float(ligne.quantite_commandee)):
+    if (quantite_commandee is not None
+            and quantite_recue != float(quantite_commandee)):
         statut_ligne = "ecart"
 
     l = LigneBonReception(
+        company_id=company_id,
         bon_reception_id=bon_id,
         stock_id=ligne.stock_id,
         quantite_recue=quantite_recue,
-        quantite_commandee=ligne.quantite_commandee,
-        prix_unitaire=ligne.prix_unitaire,
+        quantite_commandee=quantite_commandee,
+        prix_unitaire=prix_unitaire,
         emplacement=ligne.emplacement,
-        numero_lot=ligne.numero_lot,
+        numero_lot=lot_numero,
         date_peremption=ligne.date_peremption,
         statut=statut_ligne,
         commentaires=ligne.commentaires,)
@@ -1123,7 +1294,7 @@ def valider_reception(
     """
     from app.models.magasin_avance import (
         BonReception, LigneBonReception, CommandeFournisseur,
-        LigneCommandeFournisseur)
+        LigneCommandeFournisseur, Peremption, MethodeEvaluationStock)
     from app.models.magasin import Stock, MouvementStock, MouvementType
 
     b = db.query(BonReception).filter(BonReception.id == bon_id).first()
@@ -1135,6 +1306,18 @@ def valider_reception(
     if b.statut == "refuse":
         raise HTTPException(status_code=400,
                             detail="Bon refuse : reouverture impossible")
+    commande = None
+    if b.commande_fournisseur_id is not None:
+        commande = db.query(CommandeFournisseur).filter(
+            CommandeFournisseur.id == b.commande_fournisseur_id).first()
+        if not commande or commande.statut not in ("en_cours", "partielle"):
+            raise HTTPException(
+                status_code=400,
+                detail="La commande liée n’est plus approuvée et réceptionnable")
+        if commande.fournisseur_id != b.fournisseur_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Le fournisseur du bon ne correspond pas à sa commande")
     lignes = db.query(LigneBonReception).filter(
         LigneBonReception.bon_reception_id == bon_id).all()
     if not lignes:
@@ -1147,6 +1330,35 @@ def valider_reception(
             raise HTTPException(
                 status_code=400,
                 detail=f"Ligne {ligne.id} : stock {ligne.stock_id} introuvable")
+        if stock.entrepot_id != b.entrepot_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ligne {ligne.id} : stock hors de l'entrepôt du bon")
+        if commande is not None:
+            lc = db.query(LigneCommandeFournisseur).filter(
+                LigneCommandeFournisseur.commande_id == b.commande_fournisseur_id,
+                LigneCommandeFournisseur.stock_id == ligne.stock_id,
+            ).first()
+            if not lc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Ligne {ligne.id} : article absent de la commande")
+            deja_recu = float(lc.quantite_recue or 0)
+            quantite_en_attente = db.query(
+                func.coalesce(func.sum(LigneBonReception.quantite_recue), 0)
+            ).join(
+                BonReception,
+                BonReception.id == LigneBonReception.bon_reception_id,
+            ).filter(
+                BonReception.commande_fournisseur_id == b.commande_fournisseur_id,
+                BonReception.statut == "en_attente",
+                LigneBonReception.stock_id == ligne.stock_id,
+            ).scalar() or 0
+            if deja_recu + float(quantite_en_attente) > float(
+                    lc.quantite_commandee or 0):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Ligne {ligne.id} : dépassement du reliquat commandé")
         avant = float(stock.quantite_disponible or 0)
         delta = float(ligne.quantite_recue)
         db.add(MouvementStock(
@@ -1162,6 +1374,17 @@ def valider_reception(
             document_reference=b.numero_bon,
             operateur_id=current_user.id,))
         stock.quantite_disponible = avant + delta
+        if ligne.numero_lot and ligne.date_peremption:
+            db.add(Peremption(
+                company_id=stock.company_id,
+                stock_id=stock.id,
+                lot_numero=ligne.numero_lot,
+                date_peremption=ligne.date_peremption,
+                quantite=delta,
+                methode_evaluation=MethodeEvaluationStock.FEFO,
+                statut="actif",
+                emplacement=ligne.emplacement,
+            ))
  # Le registre des lignes de commande porte quantite_recue: on le
  # met a jour quand le bon est rattache a une commande (sinon la
  # commande resterait eternellement « en cours »).
@@ -1182,9 +1405,8 @@ def valider_reception(
              f"{current_user.id}] {len(lignes)} ligne(s) en stock")
     b.notes = f"{b.notes}\n{trace}" if b.notes else trace
 
-    if b.commande_fournisseur_id is not None:
-        cmd = db.query(CommandeFournisseur).filter(
-            CommandeFournisseur.id == b.commande_fournisseur_id).first()
+    if commande is not None:
+        cmd = commande
         if cmd:
  # flush explicite: la session applicative est autoflush=False,
  # sans flush le COUNT ci-dessous lirait les statuts PRÉCÉDENTS
@@ -1196,6 +1418,14 @@ def valider_reception(
             if toutes_recues:
                 cmd.statut = "livree"
                 cmd.date_livraison_reelle = date.today()
+            else:
+                total_recu = db.query(func.coalesce(
+                    func.sum(LigneCommandeFournisseur.quantite_recue), 0
+                )).filter(
+                    LigneCommandeFournisseur.commande_id == cmd.id
+                ).scalar() or 0
+                if float(total_recu) > 0:
+                    cmd.statut = "partielle"
 
     db.commit()
     db.refresh(b)
@@ -1259,15 +1489,20 @@ def refuser_reception(
 
 def _prochaine_rotation_numero(db, modele, champ, prefix):
     """Numerotation ROTATEUR-safe : seq du jour + boucle anti-collision."""
+    from app.core.tenant_context import bypass_tenant_filter
+
     today_str = datetime.now().strftime("%Y%m%d")
     seq = (db.query(func.count(modele.id))
              .filter(getattr(modele, champ).like(f"{prefix}-{today_str}-%"))
              .scalar() or 0) + 1
     numero = f"{prefix}-{today_str}-{seq:04d}"
-    while db.query(getattr(modele, modele.id.name)).filter(
-            getattr(modele, champ) == numero).first() is not None:
-        seq += 1
-        numero = f"{prefix}-{today_str}-{seq:04d}"
+    # The sequence is tenant-counted, but the final uniqueness is global:
+    # a second tenant must never collide on the same document number.
+    with bypass_tenant_filter():
+        while db.query(getattr(modele, modele.id.name)).filter(
+                 getattr(modele, champ) == numero).first() is not None:
+             seq += 1
+             numero = f"{prefix}-{today_str}-{seq:04d}"
     return numero
 
 

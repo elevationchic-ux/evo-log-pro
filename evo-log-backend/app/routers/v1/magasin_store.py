@@ -29,6 +29,7 @@ from app.models.user import User
 from app.core.security import get_current_user
 from app.models.magasin import (
     Article,
+    ArticleClient,
     Commande,
     LigneCommande,
     OrdreTransfert,
@@ -133,6 +134,87 @@ async def delete_article(article_id: int, db: Session = Depends(get_db),
     current_user: User = Depends(require_perm("magasin.stock.delete"))):
     row = _get_or_404(Article, db, article_id, "Article")
     row.is_active = False
+    db.commit()
+    return None
+
+
+@router.get("/articles/{article_id}/clients")
+async def list_article_clients(
+    article_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("magasin.stock.read")),
+):
+    article = _get_or_404(Article, db, article_id, "Article")
+    links = db.query(ArticleClient).filter(
+        ArticleClient.article_id == article.id,
+        ArticleClient.is_active.is_(True),
+    ).all()
+    client_ids = {link.client_id for link in links}
+    if not client_ids:
+        return {"items": [], "total": 0, "pending": False}
+    clients = db.query(Tiers).filter(
+        Tiers.id.in_(client_ids),
+        Tiers.type == TiersType.CLIENT,
+        Tiers.is_active.is_(True),
+    ).all()
+    return {
+        "items": [ClientResponse.model_validate(client).model_dump() for client in clients],
+        "total": len(clients),
+        "pending": False,
+    }
+
+
+@router.post("/articles/{article_id}/clients/{client_id}", status_code=201)
+async def associate_article_client(
+    article_id: int,
+    client_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("magasin.stock.modify")),
+):
+    article = _get_or_404(Article, db, article_id, "Article")
+    client = db.query(Tiers).filter(
+        Tiers.id == client_id,
+        Tiers.type == TiersType.CLIENT,
+        Tiers.is_active.is_(True),
+    ).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client introuvable")
+    if getattr(article, "company_id", None) and article.company_id != getattr(client, "company_id", None):
+        raise HTTPException(status_code=400, detail="Article et client appartiennent a des organisations differentes")
+    link = db.query(ArticleClient).filter(
+        ArticleClient.article_id == article.id,
+        ArticleClient.client_id == client.id,
+    ).first()
+    if link:
+        if not link.is_active:
+            link.is_active = True
+            db.commit()
+        return {"success": True, "article_id": article.id, "client_id": client.id}
+    link = ArticleClient(
+        company_id=getattr(current_user, "company_id", None),
+        article_id=article.id,
+        client_id=client.id,
+        is_active=True,
+    )
+    db.add(link)
+    db.commit()
+    return {"success": True, "article_id": article.id, "client_id": client.id}
+
+
+@router.delete("/articles/{article_id}/clients/{client_id}", status_code=204)
+async def dissociate_article_client(
+    article_id: int,
+    client_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("magasin.stock.modify")),
+):
+    link = db.query(ArticleClient).filter(
+        ArticleClient.article_id == article_id,
+        ArticleClient.client_id == client_id,
+    ).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Association article-client introuvable")
+    link.is_active = False
     db.commit()
     return None
 

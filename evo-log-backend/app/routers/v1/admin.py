@@ -11,6 +11,7 @@ import json
 import time
 
 from app.core.database import get_db
+from app.core.permissions import require_perm
 from app.models.user import User, Role, user_roles
 from app.models.tenant import Company
 from app.models.audit import AuditLog
@@ -438,10 +439,18 @@ def get_audit_logs(
     limit: int = Query(50, ge=1, le=200),
     action: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_perm("audit.journal.read")),
 ):
     """Retrieve immutable audit logs from database"""
     query = db.query(AuditLog)
+    if not _is_superadmin(current_user):
+        if current_user.company_id is None:
+            raise HTTPException(
+                status_code=403,
+                detail="Un tenant actif est requis pour consulter les journaux d'audit",
+            )
+        query = query.filter(AuditLog.company_id == current_user.company_id)
 
     if action and action != "ALL":
         query = query.filter(AuditLog.method.ilike(f"%{action}%"))
@@ -458,6 +467,13 @@ def get_audit_logs(
 
     total = query.count()
     logs = query.order_by(desc(AuditLog.timestamp)).offset(skip).limit(limit).all()
+    user_ids = {log.user_id for log in logs if log.user_id is not None}
+    users_by_id = {}
+    if user_ids:
+        users_by_id = {
+            user.id: user.email
+            for user in db.query(User.id, User.email).filter(User.id.in_(user_ids)).all()
+        }
 
  # Aucune ligne : liste vide. L'ancien repli renvoyait 5 evenements
  # « certifiés » entierement fabriques (utilisateurs, IP, actions) - la
@@ -466,13 +482,21 @@ def get_audit_logs(
     for l in logs:
         items.append({
             "id": l.id,
-            "timestamp": l.timestamp.isoformat() if l.timestamp else datetime.utcnow().isoformat(),
-            "user_email": f"user_{l.user_id}@evo-log.cm" if l.user_id else "Système / Anonyme",
-            "action": f"{l.method} {l.url[:30]}" if l.method else "API_CALL",
-            "resource": l.url or "Endpoint API",
-            "details": f"Status HTTP {l.status_code} · Durée {round(float(l.process_time or 0.05), 3)}s",
-            "ip": l.client_host or "127.0.0.1",
-            "status": "SUCCESS" if (l.status_code and l.status_code < 400) else "FAILED"
+            "timestamp": l.timestamp.isoformat() if l.timestamp else None,
+            "user_email": users_by_id.get(l.user_id) if l.user_id else None,
+            "action": f"{l.method} {l.url[:30]}" if l.method and l.url else l.method,
+            "resource": l.url,
+            "details": (
+                f"Status HTTP {l.status_code} · Durée {round(float(l.process_time), 3)}s"
+                if l.status_code is not None and l.process_time is not None
+                else f"Status HTTP {l.status_code}" if l.status_code is not None
+                else "Détails non enregistrés"
+            ),
+            "ip": l.client_host,
+            "status": (
+                "UNKNOWN" if l.status_code is None
+                else "SUCCESS" if l.status_code < 400 else "FAILED"
+            ),
         })
 
     return {"total": total, "items": items}

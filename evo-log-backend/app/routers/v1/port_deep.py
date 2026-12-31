@@ -97,7 +97,7 @@ def _company_id(user: User) -> int:
 # ─── Nomenclatures ───────────────────────────────────────────────────────────
 
 @router.get("/nomenclatures", summary="Vocabulaire metier des operations portuaires")
-def nomenclatures(user: User = Depends(require_perm("port.vessel_registry.read"))):
+def nomenclatures(user: User = Depends(require_perm("port.nomenclature.read"))):
     return {
         "type_avarie": _enum_catalog(TypeAvarie),
         "gravite_avarie": _enum_catalog(GraviteAvarie),

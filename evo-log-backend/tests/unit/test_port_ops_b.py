@@ -1,5 +1,6 @@
 """Tests ops portuaires B : occupation des postes a quai."""
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 import pytest
 
 from app.models.port_ops_b_deep import PortbBerthSchedule
@@ -45,3 +46,34 @@ def test_quai_vide_honnete(db):
     r = PortOpsBService.occupation_quai(db, "Q-INEXISTANT")
     assert r["escales"] == 0
     assert "Aucune escale" in r["note"]
+
+
+def test_nomenclatures_accessibles_avec_permission_dediee(client):
+    from app.core.security import get_current_user
+    from app.main import app
+
+    user = SimpleNamespace(
+        id=42,
+        email="port@test.local",
+        is_active=True,
+        is_superuser=False,
+        company_id=None,
+        role_level=3,
+        department_id=None,
+        roles=[SimpleNamespace(permissions=[
+            SimpleNamespace(code="port.nomenclature.read"),
+        ])],
+        accreditations=[],
+    )
+    saved = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: user
+    try:
+        response = client.get("/api/v1/port-operations/nomenclatures")
+    finally:
+        if saved is not None:
+            app.dependency_overrides[get_current_user] = saved
+        else:
+            app.dependency_overrides.pop(get_current_user, None)
+
+    assert response.status_code == 200, response.text
+    assert "statut_plan_manutention" in response.json()

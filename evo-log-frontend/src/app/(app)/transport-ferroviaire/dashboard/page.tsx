@@ -13,6 +13,8 @@ import ModuleLayout from '@/components/layout/ModuleLayout';
 import { useCan } from '@/hooks/useCan';
 import { useSettings } from '@/components/layout/SettingsProvider';
 
+// Répertoire statique de modules, pas un jeu de données opérationnel.
+// audit-allow:fake_data
 const ENTITES = [
   { slug: 'wagon-fleet', tcode: 'registre-wagon-fleet', titre: 'Parc wagons', titreEn: 'Rail wagon fleet', description: 'Referentiel des wagons du parc fret (couvert, tombereau, citerne, plateau, porte-conteneurs).', descriptionEn: 'Fleet register of freight wagons (box, gondola, tank, flat, container).', icon: 'TrainFront', perm: 'wagon_fleet' },
   { slug: 'locomotive-fleet', tcode: 'registre-locomotive-fleet', titre: 'Parc locomotives', titreEn: 'Locomotive fleet', description: 'Locomotives electriques, diesels et rames automotrices.', descriptionEn: 'Electric, diesel and EMU fleet.', icon: 'TrainTrack', perm: 'locomotive_fleet' },
@@ -49,7 +51,7 @@ export default function PageDashboardTransportFerroviaire() {
           return (
             <Link
               key={e.slug}
-              href={'/transport-ferroviaire/' + e.slug}
+              href="/transport-ferroviaire/donnees"
               className={`group rounded-2xl border p-4 transition ${autorise
                   ? 'border-slate-800 bg-slate-900/60 hover:border-indigo-700/70 hover:bg-slate-900'
                   : 'border-slate-800/60 bg-slate-950/40'

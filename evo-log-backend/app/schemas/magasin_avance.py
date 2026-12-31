@@ -258,9 +258,9 @@ class BonReceptionResponse(BaseModel):
 # n'est plus obligatoire (NULL admis si réception sans commande).
 class LigneBonReceptionCreate(BaseModel):
     stock_id: int
-    quantite_recue: float
-    quantite_commandee: Optional[float] = None
-    prix_unitaire: Optional[float] = None
+    quantite_recue: float = Field(allow_inf_nan=False)
+    quantite_commandee: Optional[float] = Field(default=None, allow_inf_nan=False)
+    prix_unitaire: Optional[float] = Field(default=None, allow_inf_nan=False)
     emplacement: Optional[str] = None
     numero_lot: Optional[str] = None
     date_peremption: Optional[date] = None

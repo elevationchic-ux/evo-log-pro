@@ -155,6 +155,24 @@ class Article(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 
+class ArticleClient(Base):
+    """Association many-to-many entre une fiche article et ses clients."""
+    __tablename__ = "article_clients"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id", "article_id", "client_id",
+            name="uix_article_client_company",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+    article_id = Column(Integer, ForeignKey("articles.id"), nullable=False, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class Commande(Base):
     """Commande d'entreposage / preparation (tete)."""
     __tablename__ = "commandes"

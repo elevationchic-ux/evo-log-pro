@@ -25,7 +25,7 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime, date
 
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.permissions import require_perm
 from app.models.user import User
 from app.models.transit import CautionDouaniere, DumCustomsRecord
 
@@ -93,7 +93,10 @@ def _caution_dict(c: CautionDouaniere) -> Dict[str, Any]:
 # ─── 1. SUIVI LOCAL DES DUM (circuit notifie + teletransmission attestee) ───────
 
 @router.get("/dossiers", summary="Liste des DUM enregistrees pour l'entreprise")
-def lister_dossiers(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def lister_dossiers(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_perm("transit.declaration.read")),
+):
     rows = (
         db.query(DumCustomsRecord)
         .filter(DumCustomsRecord.company_id == _cid(user))
@@ -105,7 +108,8 @@ def lister_dossiers(db: Session = Depends(get_db), user: User = Depends(get_curr
 
 @router.post("/dossiers", summary="Enregistrer (ou mettre a jour) une DUM suivie")
 def enregistrer_dossier(payload: Dict[str, Any] = Body(...),
-                        db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+                        db: Session = Depends(get_db),
+                        user: User = Depends(require_perm("transit.declaration.create"))):
     numero = (payload.get("numero_dum") or "").strip()
     if not numero:
         raise HTTPException(status_code=422, detail="Le numero de DUM est obligatoire.")
@@ -135,7 +139,11 @@ def enregistrer_dossier(payload: Dict[str, Any] = Body(...),
 
 
 @router.get("/camcis/circuits/{numero_dum}", summary="Circuit de controle reellement notifie pour une DUM")
-def get_camcis_circuit(numero_dum: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def get_camcis_circuit(
+    numero_dum: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_perm("transit.declaration.read")),
+):
     """
     Renvoie le circuit OFFICIELLEMENT attribue, tel qu'enregistre par le declarant.
     Aucune simulation : si rien n'a ete enregistre, `enregistre` vaut False et
@@ -165,7 +173,8 @@ def get_camcis_circuit(numero_dum: str, db: Session = Depends(get_db), user: Use
 
 @router.post("/camcis/circuits", summary="Enregistrer le circuit notifie par la DGD")
 def enregistrer_circuit(payload: Dict[str, Any] = Body(...),
-                        db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+                        db: Session = Depends(get_db),
+                        user: User = Depends(require_perm("transit.declaration.modify"))):
     numero = (payload.get("numero_dum") or "").strip()
     circuit = (payload.get("circuit") or "").upper()
     if not numero or circuit not in CIRCUITS_VALIDES:
@@ -189,7 +198,8 @@ def enregistrer_circuit(payload: Dict[str, Any] = Body(...),
 
 @router.post("/camcis/teletransmettre", summary="Attester la teletransmission d'une DUM (accuse reel)")
 def teletransmettre_dum_camcis(payload: Dict[str, Any] = Body(...),
-                               db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+                               db: Session = Depends(get_db),
+                               user: User = Depends(require_perm("transit.declaration.modify"))):
     """
     N'emet AUCUN faux succes : enregistre la date de teletransmission et le
     numero d'accuse COLLE par le declarant depuis le portail CAMCIS. L'ERP agit
@@ -228,7 +238,10 @@ def teletransmettre_dum_camcis(payload: Dict[str, Any] = Body(...),
 # ─── 2. CAUTIONS DOUANIERES (registre persistant reel) ──────────────────────────
 
 @router.get("/cautions", summary="Liste des cautions souscrites")
-def lister_cautions(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def lister_cautions(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_perm("transit.declaration.read")),
+):
     rows = db.query(CautionDouaniere).filter(
         CautionDouaniere.company_id == _cid(user)
     ).order_by(CautionDouaniere.created_at.desc()).all()
@@ -237,7 +250,8 @@ def lister_cautions(db: Session = Depends(get_db), user: User = Depends(get_curr
 
 @router.post("/cautions", summary="Souscrire/enregistrer une caution douaniere")
 def creer_caution(payload: Dict[str, Any] = Body(...),
-                  db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+                  db: Session = Depends(get_db),
+                  user: User = Depends(require_perm("transit.declaration.create"))):
     plafond = payload.get("plafond_autorise_xaf")
     if plafond is None:
         raise HTTPException(status_code=422, detail="Le plafond autorise est obligatoire.")
@@ -266,7 +280,10 @@ def creer_caution(payload: Dict[str, Any] = Body(...),
 
 
 @router.get("/cautions/statut", summary="Supervision du plafond de caution (calculee sur les donnees reelles)")
-def get_cautions_status(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def get_cautions_status(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_perm("transit.declaration.read")),
+):
     """
     Agrége les cautions ACTIVE du tenant et les DUM non apurees qui les
     consomment. Aucun chiffre n'est code en dur : si le transitaire n'a rien
@@ -302,7 +319,8 @@ def get_cautions_status(db: Session = Depends(get_db), user: User = Depends(get_
 
 @router.post("/cautions/apurer", summary="Apurer la caution consommee par une DUM")
 def apurer_caution(payload: Dict[str, Any] = Body(...),
-                   db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+                   db: Session = Depends(get_db),
+                   user: User = Depends(require_perm("transit.declaration.modify"))):
     numero = (payload.get("numero_dum") or "").strip()
     if not numero:
         raise HTTPException(status_code=422, detail="Le numero de DUM est obligatoire.")
@@ -325,7 +343,10 @@ def apurer_caution(payload: Dict[str, Any] = Body(...),
 # ─── 3. CE QUI RESTE EXTERNE (connecteur pilote par la configuration) ─────────
 
 @router.get("/camcis/export-edi/{numero_dum}", summary="Générer le flux EDI XML officiel CAMCIS / Sydonia")
-def export_edi_camcis_xml(numero_dum: str):
+def export_edi_camcis_xml(
+    numero_dum: str,
+    _user: User = Depends(require_perm("transit.declaration.read")),
+):
     """Demande reelle au connecteur EDI douanier (CUSTOMS_EDI_*).
 
     503 si aucune gateway ASYCUDA/CAMCIS n'est declaree : aucun flux XML
@@ -341,7 +362,10 @@ def export_edi_camcis_xml(numero_dum: str):
 
 
 @router.get("/guce/formalites/{dossier_id}", summary="Suivi des formalités pré-dédouanement e-GUCE")
-def get_guce_formalites(dossier_id: str):
+def get_guce_formalites(
+    dossier_id: str,
+    _user: User = Depends(require_perm("transit.declaration.read")),
+):
     """Interrogation reelle du connecteur e-GUCE (CUSTOMS_EDI_*).
 
     503 si non configure : les numeros DI/AVP/phyto ne peuvent venir que du

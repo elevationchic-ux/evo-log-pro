@@ -47,6 +47,8 @@ export default function IntegrationCamerounPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [bscList, setBscList] = useState<any[]>([]);
+  const [clients, setClients] = useState<Array<{ id: number; code: string; name: string }>>([]);
+  const [articles, setArticles] = useState<Array<{ id: number; code: string; designation: string; hs_code: string | null; client_ids: number[] }>>([]);
   const [cscList, setCscList] = useState<any[]>([]);
   const [dumList, setDumList] = useState<any[]>([]);
   const [apeList, setApeList] = useState<any[]>([]);
@@ -59,16 +61,19 @@ export default function IntegrationCamerounPage() {
  // Chargement honnête des listes réelles depuis le backend.
   const loadAll = useCallback(async () => {
     try {
-      const [bsc, csc, dum, ape] = await Promise.all([
+      const [bsc, csc, dum, ape, referentiels] = await Promise.all([
         integrationCamerounApi.listerBSC({ limit: 100 }),
         integrationCamerounApi.listerCSC({ limit: 100 }),
         integrationCamerounApi.listerDUM({ limit: 100 }),
         integrationCamerounApi.listerAPE({ limit: 100 }),
+        integrationCamerounApi.getReferentiels(),
       ]);
       setBscList(bsc?.data ?? []);
       setCscList(csc?.data ?? []);
       setDumList(dum?.data ?? []);
       setApeList(ape?.data ?? []);
+      setClients(referentiels?.data?.clients ?? []);
+      setArticles(referentiels?.data?.articles ?? []);
     } catch (e: any) {
       setError(e?.response?.data?.detail || null);
     }
@@ -191,8 +196,17 @@ export default function IntegrationCamerounPage() {
             <Field label={lang === 'en' ? 'Agent (licensed forwarder)' : 'Agent (transitaire agréé)'}>
               <input required className={inputCls} value={bscForm.agent || ''} onChange={(e) => setBscForm({ ...bscForm, agent: e.target.value })} />
             </Field>
-            <Field label={lang === 'en' ? 'Importer' : 'Importateur'}>
-              <input required className={inputCls} value={bscForm.importateur || ''} onChange={(e) => setBscForm({ ...bscForm, importateur: e.target.value })} />
+            <Field label={lang === 'en' ? 'Client' : 'Client'}>
+              <select required className={inputCls} value={bscForm.client_id || ''} onChange={(e) => setBscForm({ ...bscForm, client_id: Number(e.target.value), article_id: undefined })}>
+                <option value="">{lang === 'en' ? 'Select a client' : 'Sélectionner un client'}</option>
+                {clients.map((client) => <option key={client.id} value={client.id}>{client.code} — {client.name}</option>)}
+              </select>
+            </Field>
+            <Field label={lang === 'en' ? 'Goods item' : 'Article de marchandise'}>
+              <select required className={inputCls} value={bscForm.article_id || ''} onChange={(e) => setBscForm({ ...bscForm, article_id: Number(e.target.value) })}>
+                <option value="">{lang === 'en' ? 'Select an item' : 'Sélectionner un article'}</option>
+                {articles.filter((article) => !article.client_ids.length || article.client_ids.includes(Number(bscForm.client_id))).map((article) => <option key={article.id} value={article.id}>{article.code} — {article.designation}</option>)}
+              </select>
             </Field>
             <Field label={lang === 'en' ? 'Gross Weight (t)' : 'Poids Total (tonnes)'}>
               <input type="number" step="0.01" className={inputCls} value={bscForm.poids_total ?? ''} onChange={(e) => setBscForm({ ...bscForm, poids_total: e.target.value ? parseFloat(e.target.value) : undefined })} />
@@ -318,6 +332,14 @@ export default function IntegrationCamerounPage() {
         <div className="rounded-lg bg-slate-900 p-4 shadow sm:p-6">
           <h2 className="mb-4 text-xl font-semibold">SYGED  {lang === 'en' ? 'Single Customs Declaration' : 'Déclaration Unique de Marchandises'}</h2>
           <form onSubmit={handleCreateDUM} className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field label={lang === 'en' ? 'Bill of Lading / BSC' : 'Connaissement / BSC'}>
+              <select required className={inputCls} value={dumForm.numero_connaisse || ''} onChange={(e) => setDumForm({ ...dumForm, numero_connaisse: e.target.value })}>
+                <option value="">{lang === 'en' ? 'Select a registered BSC' : 'Sélectionner un BSC enregistré'}</option>
+                {bscList.filter((b) => b.client_id && b.article_id).map((b) => (
+                  <option key={b.id} value={b.numero_connaisse}>{b.numero_connaisse} — {b.importateur} — {b.marchandise}</option>
+                ))}
+              </select>
+            </Field>
             <Field label={lang === 'en' ? 'Operation Type' : 'Type d’Opération'}>
               <select required className={inputCls} value={dumForm.type_operation || ''} onChange={(e) => setDumForm({ ...dumForm, type_operation: e.target.value })}>
                 <option value=""></option>
@@ -341,14 +363,11 @@ export default function IntegrationCamerounPage() {
             <Field label={lang === 'en' ? 'Declarant' : 'Déclarant'}>
               <input required className={inputCls} value={dumForm.declarant || ''} onChange={(e) => setDumForm({ ...dumForm, declarant: e.target.value })} />
             </Field>
-            <Field label={lang === 'en' ? 'Importer' : 'Importateur'}>
-              <input required className={inputCls} value={dumForm.importateur || ''} onChange={(e) => setDumForm({ ...dumForm, importateur: e.target.value })} />
-            </Field>
-            <Field label={lang === 'en' ? 'Goods' : 'Marchandise'}>
-              <input required className={inputCls} value={dumForm.marchandise || ''} onChange={(e) => setDumForm({ ...dumForm, marchandise: e.target.value })} />
-            </Field>
             <Field label={lang === 'en' ? 'FOB Value (USD)' : 'Valeur FOB (USD)'}>
               <input type="number" step="0.01" className={inputCls} value={dumForm.valeur_fob ?? ''} onChange={(e) => setDumForm({ ...dumForm, valeur_fob: e.target.value ? parseFloat(e.target.value) : undefined })} />
+            </Field>
+            <Field label={lang === 'en' ? 'Observed CIF / CAF (USD)' : 'Valeur CAF constatée (USD)'}>
+              <input type="number" step="0.01" min="0" className={inputCls} value={dumForm.valeur_caf ?? ''} onChange={(e) => setDumForm({ ...dumForm, valeur_caf: e.target.value ? parseFloat(e.target.value) : undefined })} />
             </Field>
             <Field label={lang === 'en' ? 'Exchange Rate' : 'Taux de Change'}>
               <input type="number" step="0.01" className={inputCls} value={dumForm.taux_change ?? ''} onChange={(e) => setDumForm({ ...dumForm, taux_change: e.target.value ? parseFloat(e.target.value) : undefined })} />

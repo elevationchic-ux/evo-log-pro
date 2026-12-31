@@ -322,13 +322,44 @@ class BudgetPrevisionsService:
     def creer_budget_annuel(
         db: Session,
         exercice_id: int,
-        budget_data: Dict[str, Any]
+        budget_data: Dict[str, Any],
+        company_id: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Créer un budget annuel"""
- # Placeholder - implémentation future avec modèle Budget
+        if company_id is None:
+            raise ValueError("Organisation requise pour créer un budget")
+        try:
+            total_value = float(budget_data.get("total"))
+        except (TypeError, ValueError):
+            raise ValueError("total doit etre numerique")
+        if total_value < 0:
+            raise ValueError("Le budget ne peut pas etre negatif")
+
+        from app.models.comptabilite_deep import BudgetControl
+        reference = f"BUD-{int(exercice_id):04d}"
+        row = db.query(BudgetControl).filter(
+            BudgetControl.company_id == company_id,
+            BudgetControl.reference == reference,
+        ).first()
+        if row:
+            row.exercice = int(exercice_id)
+            row.budget_prevu_xaf = total_value
+            row.is_active = True
+        else:
+            row = BudgetControl(
+                company_id=company_id,
+                reference=reference,
+                exercice=int(exercice_id),
+                budget_prevu_xaf=total_value,
+                consomme_xaf=0,
+                engagement_xaf=0,
+            )
+            db.add(row)
+        db.commit()
+        db.refresh(row)
         return {
-            "exercice_id": exercice_id,
-            "budget_total": budget_data.get("total", 0),
+            "exercice_id": int(exercice_id),
+            "budget_total": float(row.budget_prevu_xaf or 0),
             "statut": "actif"
         }
     
@@ -336,15 +367,28 @@ class BudgetPrevisionsService:
     def suivi_realise_vs_budget(
         db: Session,
         exercice_id: int,
-        periode: str
+        periode: str,
+        company_id: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Suivi réalisé vs budget"""
- # Placeholder - comparaison des dépenses réelles vs budget
+        if company_id is None:
+            raise ValueError("Organisation requise pour consulter un budget")
+        from app.models.comptabilite_deep import BudgetControl
+        rows = db.query(BudgetControl).filter(
+            BudgetControl.company_id == company_id,
+            BudgetControl.exercice == int(exercice_id),
+            BudgetControl.is_active.is_(True),
+        ).all()
+        budget = sum(float(row.budget_prevu_xaf or 0) for row in rows)
+        realise = sum(
+            float(row.consomme_xaf or 0) + float(row.engagement_xaf or 0)
+            for row in rows
+        )
         return {
-            "exercice_id": exercice_id,
+            "exercice_id": int(exercice_id),
             "periode": periode,
-            "budget": 1000000,
-            "realise": 750000,
-            "ecart": -250000,
-            "taux_realisation": 75
+            "budget": budget,
+            "realise": realise,
+            "ecart": budget - realise,
+            "taux_realisation": (realise / budget * 100.0) if budget > 0 else 0.0,
         }

@@ -84,6 +84,39 @@ def _ensure_version_column_wide(connection) -> None:
         print(f"[env.py] avertissement: alembic_version non elargi: {exc}")
 
 
+def _stamp_legacy_database_if_needed(connection) -> None:
+    """Recognize bases historiques creees par Base.metadata.create_all().
+
+    Une base avec les tables ORM mais sans alembic_version ne doit jamais
+    rejouer 001_initial: cela tente de recreer agencies/users et echoue.
+    014 est le point de parite historique conserve par l'entrypoint.
+    """
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    if "users" not in tables:
+        return
+    if "alembic_version" not in tables:
+        connection.execute(text(
+            "CREATE TABLE alembic_version ("
+            "version_num VARCHAR(255) NOT NULL PRIMARY KEY)"
+        ))
+        connection.execute(text(
+            "INSERT INTO alembic_version (version_num) "
+            "VALUES ('014_schema_parity_from_orm')"
+        ))
+        connection.commit()
+        return
+    row = connection.execute(text(
+        "SELECT version_num FROM alembic_version LIMIT 1"
+    )).first()
+    if row is None:
+        connection.execute(text(
+            "INSERT INTO alembic_version (version_num) "
+            "VALUES ('014_schema_parity_from_orm')"
+        ))
+        connection.commit()
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     connectable = engine_from_config(
@@ -94,6 +127,7 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         _ensure_version_column_wide(connection)
+        _stamp_legacy_database_if_needed(connection)
         context.configure(
             connection=connection, target_metadata=target_metadata
         )

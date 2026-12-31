@@ -7,13 +7,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_
 from typing import Optional, List
 from datetime import datetime, date
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.permissions import require_perm
 from app.models.user import User
-from app.models.magasin_avance import BonSortie, LigneBonSortie
+from app.models.magasin_avance import BonSortie, LigneBonSortie, Peremption
 from app.models.magasin import Stock, Entrepot, MouvementStock, MouvementType
+from app.models.customer_service import Nantissement, NANTISSEMENT_ACTIF
 from app.models.tiers import Client
 
 router = APIRouter()
@@ -21,8 +22,8 @@ router = APIRouter()
 
 class LigneRemovalCreate(BaseModel):
     stock_id: int
-    quantite_sortie: float
-    prix_unitaire: Optional[float] = 0.0
+    quantite_sortie: float = Field(allow_inf_nan=False)
+    prix_unitaire: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
     numero_lot: Optional[str] = None
     date_peremption: Optional[date] = None
     commentaires: Optional[str] = None
@@ -35,7 +36,7 @@ class RemovalSlipCreate(BaseModel):
     type_sortie: Optional[str] = "enlevement"  # enlevement, vente, consommation, transfert
     commande_reference: Optional[str] = None
     notes: Optional[str] = None
-    lignes: List[LigneRemovalCreate] = []
+    lignes: List[LigneRemovalCreate] = Field(default_factory=list)
 
 
 class RemovalSlipUpdate(BaseModel):
@@ -58,7 +59,7 @@ async def get_removal_slips(
     skip: int = 0,
     limit: int = 50,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.stock.read"))
 ):
     """Liste des bons d'enlèvement magasin avec pagination"""
     query = db.query(BonSortie)
@@ -107,7 +108,7 @@ async def get_removal_slips(
 @router.get("/stats")
 async def get_removal_slips_stats(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.stock.read"))
 ):
     """Statistiques d'enlèvement magasin et sorties de stock"""
     total = db.query(func.count(BonSortie.id)).scalar() or 0
@@ -115,7 +116,13 @@ async def get_removal_slips_stats(
     valides = db.query(func.count(BonSortie.id)).filter(BonSortie.statut == "valide").scalar() or 0
     refuses = db.query(func.count(BonSortie.id)).filter(BonSortie.statut == "refuse").scalar() or 0
 
-    quantite_totale = db.query(func.sum(LigneBonSortie.quantite_sortie)).scalar() or 0
+    quantite_totale = (
+        db.query(func.sum(LigneBonSortie.quantite_sortie))
+        .join(BonSortie, LigneBonSortie.bon_sortie_id == BonSortie.id)
+        .filter(BonSortie.statut == "valide")
+        .scalar()
+        or 0
+    )
 
     return {
         "total_bons_enlevement": total,
@@ -130,7 +137,7 @@ async def get_removal_slips_stats(
 async def create_removal_slip(
     payload: RemovalSlipCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.mouvement.create"))
 ):
     """Crée un nouveau bon d'enlèvement avec ses lignes d'articles.
 
@@ -158,6 +165,17 @@ async def create_removal_slip(
         if not stock:
             raise HTTPException(status_code=400,
                                 detail=f"Stock {item.stock_id} inexistant")
+        if not stock.is_active:
+            raise HTTPException(status_code=400,
+                                detail=f"Stock {item.stock_id} inactif")
+        if stock.entrepot_id != payload.entrepot_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Stock {item.stock_id} non rattache a l'entrepot {payload.entrepot_id}")
+        if bool(item.numero_lot) != bool(item.date_peremption):
+            raise HTTPException(
+                status_code=400,
+                detail="Le numero de lot et la date de peremption doivent etre fournis ensemble")
         stocks[stock.id] = stock
 
     today_str = datetime.now().strftime("%Y%m%d")
@@ -187,7 +205,10 @@ async def create_removal_slip(
             bon_sortie_id=bon.id,
             stock_id=item.stock_id,
             quantite_sortie=item.quantite_sortie,
-            prix_unitaire=item.prix_unitaire or 0.0,
+            prix_unitaire=(
+                item.prix_unitaire if item.prix_unitaire is not None
+                else stocks[item.stock_id].prix_unitaire
+            ),
             numero_lot=item.numero_lot,
             date_peremption=item.date_peremption,
             commentaires=item.commentaires,
@@ -210,7 +231,7 @@ async def create_removal_slip(
 async def get_removal_slip_detail(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.stock.read"))
 ):
     """Détail d'un bon d'enlèvement avec ses articles et informations de déstockage"""
     bon = db.query(BonSortie).filter(BonSortie.id == id).first()
@@ -254,7 +275,7 @@ async def update_removal_slip(
     id: int,
     payload: RemovalSlipUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.mouvement.modify"))
 ):
     """Met a jour l'en-tete d'un bon d'enlevement NON signe.
 
@@ -294,7 +315,7 @@ async def update_removal_slip(
 async def validate_removal_slip(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.mouvement.approve"))
 ):
     """Signe le bon d'enlevement et deduit reellement les stocks.
 
@@ -324,15 +345,56 @@ async def validate_removal_slip(
 
  # Phase 1: verification tout-ou-rien AVANT toute ecriture.
     manquants = []
+    lignes_bloquees_nantissement = []
     stock_par_ligne = {}
+    stock_restant = {}
+    prelevable_restant = {}
+    nantissements_par_stock = {}
+    peremptions_par_stock = {}
+    peremption_restant = {}
+    peremption_par_ligne = {}
     for ligne in lignes:
-        stock = db.query(Stock).filter(Stock.id == ligne.stock_id).first()
+        stock = db.query(Stock).filter(Stock.id == ligne.stock_id).with_for_update().first()
         if not stock:
             raise HTTPException(
                 status_code=400,
                 detail=f"Ligne {ligne.id} : stock {ligne.stock_id} inexistant")
+        if not stock.is_active or stock.entrepot_id != bon.entrepot_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ligne {ligne.id} : stock inactif ou hors de l'entrepot du bon")
         qte = float(ligne.quantite_sortie or 0)
-        dispo = float(stock.quantite_disponible or 0)
+        if not (qte > 0 and qte < float("inf")):
+            raise HTTPException(status_code=400,
+                                detail=f"Ligne {ligne.id} : quantite invalide ({qte})")
+        if stock.id not in stock_restant:
+            stock_restant[stock.id] = float(stock.quantite_disponible or 0)
+            nantissement_query = db.query(Nantissement).filter(
+                Nantissement.code_article == stock.code_article,
+                Nantissement.statut == NANTISSEMENT_ACTIF,
+                Nantissement.company_id == stock.company_id,
+            )
+            if stock.entrepot_id is not None:
+                nantissement_query = nantissement_query.filter(or_(
+                    Nantissement.entrepot_id == stock.entrepot_id,
+                    Nantissement.entrepot_id.is_(None)))
+            nantissement_query = nantissement_query.with_for_update()
+            nantissements_par_stock[stock.id] = sum(
+                float(n.quantite_nantie or 0) for n in nantissement_query.all())
+            prelevable_restant[stock.id] = max(
+                0.0, stock_restant[stock.id] - nantissements_par_stock[stock.id])
+
+            peremptions = (db.query(Peremption)
+                           .filter(Peremption.stock_id == stock.id,
+                                   Peremption.statut == "actif")
+                           .order_by(Peremption.date_peremption.asc(),
+                                     Peremption.id.asc())
+                           .with_for_update().all())
+            peremptions_par_stock[stock.id] = peremptions
+            for peremption in peremptions:
+                peremption_restant[peremption.id] = float(peremption.quantite or 0)
+
+        dispo = stock_restant[stock.id]
         if qte <= 0:
             raise HTTPException(status_code=400,
                                 detail=f"Ligne {ligne.id} : quantite invalide ({qte})")
@@ -344,13 +406,62 @@ async def validate_removal_slip(
                 "quantite_demandee": qte,
                 "quantite_disponible": dispo,
             })
+        nantie = nantissements_par_stock[stock.id]
+        prelevable = prelevable_restant[stock.id]
+        if qte > prelevable:
+            lignes_bloquees_nantissement.append({
+                "stock_id": stock.id,
+                "code_article": stock.code_article,
+                "quantite_demandee": qte,
+                "quantite_prelevable": prelevable,
+                "quantite_nantie": nantie,
+            })
+
+        peremptions = peremptions_par_stock[stock.id]
+        lots_actifs = [p for p in peremptions if peremption_restant[p.id] > 0]
+        lots_fefo = [
+            p for p in lots_actifs
+            if p.date_peremption and p.date_peremption >= date.today()
+        ]
+        if lots_actifs and not ligne.numero_lot:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ligne {ligne.id} : un lot FEFO doit etre selectionne")
+        if ligne.numero_lot:
+            lot = next((p for p in lots_fefo
+                        if p.lot_numero == ligne.numero_lot
+                        and p.date_peremption == ligne.date_peremption), None)
+            if lot is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Ligne {ligne.id} : lot absent, expire ou date incorrecte")
+            lot_fefo = next((p for p in lots_fefo if peremption_restant[p.id] > 0), None)
+            if lot_fefo is not None and lot.id != lot_fefo.id:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Ligne {ligne.id} : le lot {lot_fefo.lot_numero} doit sortir en premier (FEFO)")
+            lot_disponible = peremption_restant[lot.id]
+            if qte > lot_disponible:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Ligne {ligne.id} : quantite superieure au lot {lot.lot_numero} ({lot_disponible:g})")
+            peremption_restant[lot.id] -= qte
+            peremption_par_ligne[ligne.id] = lot
+
+        stock_restant[stock.id] = max(0.0, dispo - qte)
+        prelevable_restant[stock.id] = max(0.0, prelevable - qte)
         stock_par_ligne[ligne.id] = (stock, qte, dispo)
-    if manquants:
+    if manquants or lignes_bloquees_nantissement:
         raise HTTPException(
             status_code=400,
             detail={
-                "message": "Rupture de stock : bon non valide, aucun decript effectue",
+                "message": (
+                    "Rupture de stock : bon non valide, aucun decript effectue"
+                    if manquants else
+                    "Sortie bloquee par un nantissement : aucun decript effectue"
+                ),
                 "lignes_en_rupture": manquants,
+                "lignes_bloquees_nantissement": lignes_bloquees_nantissement,
             },)
 
  # Phase 2: decript reel + ecriture du registre des mouvements.
@@ -358,6 +469,11 @@ async def validate_removal_slip(
         stock, qte, dispo = stock_par_ligne[ligne.id]
         stock.quantite_disponible = dispo - qte
         stock.date_derniere_sortie = datetime.utcnow()
+        lot = peremption_par_ligne.get(ligne.id)
+        if lot is not None:
+            lot.quantite = peremption_restant[lot.id]
+            if peremption_restant[lot.id] <= 0:
+                lot.statut = "consomme"
         db.add(MouvementStock(
             company_id=stock.company_id,
             reference=f"{bon.numero_bon}/L{ligne.id}",
@@ -367,8 +483,14 @@ async def validate_removal_slip(
             quantite_avant=dispo,
             quantite_apres=dispo - qte,
             prix_unitaire=ligne.prix_unitaire,
-            valeur_totale=(ligne.prix_unitaire or 0) and qte * float(ligne.prix_unitaire or 0),
-            raison="Bon de sortie valide",
+            valeur_totale=(
+                qte * float(ligne.prix_unitaire)
+                if ligne.prix_unitaire is not None else None
+            ),
+            raison=(
+                f"Bon de sortie valide - lot {ligne.numero_lot}"
+                if ligne.numero_lot else "Bon de sortie valide"
+            ),
             document_reference=bon.numero_bon,
             operateur_id=current_user.id,))
 
@@ -395,7 +517,7 @@ async def refuse_removal_slip(
     id: int,
     payload: RemovalSlipRefus,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.mouvement.approve"))
 ):
     """Refuse (signe negatives) le bon : statut `refuse`, AUCUN decript.
 
@@ -427,7 +549,7 @@ async def refuse_removal_slip(
 async def telecharger_bon_sortie_pdf(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.stock.read"))
 ):
     """Editer le bon de sortie en PDF (P2 #10 : impression + circuit signature).
 
@@ -486,15 +608,17 @@ async def telecharger_bon_sortie_pdf(
 async def delete_removal_slip(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_perm("magasin.mouvement.modify"))
 ):
     """Supprime un bon d'enlèvement non validé"""
     bon = db.query(BonSortie).filter(BonSortie.id == id).first()
     if not bon:
         raise HTTPException(status_code=404, detail=f"Bon d'enlèvement #{id} non trouvé")
 
-    if bon.statut == "valide":
-        raise HTTPException(status_code=400, detail="Impossible de supprimer un bon validé")
+    if bon.statut in ("valide", "refuse"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Impossible de supprimer un bon signé ({bon.statut})")
 
  # Supprimer les lignes
     db.query(LigneBonSortie).filter(LigneBonSortie.bon_sortie_id == bon.id).delete()

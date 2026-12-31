@@ -113,7 +113,7 @@ EVO-LOG SaaS est une solution ERP logistique professionnelle adaptée au context
 
 ### Prérequis
 - Python 3.11+
-- Node.js 18+
+- Node.js 22+
 - PostgreSQL 14+
 
 ### Backend Installation

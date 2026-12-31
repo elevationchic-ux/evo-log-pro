@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -13,11 +13,12 @@ import { toast } from 'sonner'
 
 // ── Validation Schema (Zod) ───────────────────────────────────────────────────
 const articleSchema = z.object({
-  code_article: z.string().regex(/^\d+$/, "Le code article doit être uniquement numérique"),
+  code_article: z.string().min(1, "Le code article est requis").max(50),
   nom: z.string().min(1, "Le nom est requis"),
   description: z.string().optional(),
   categorie: z.string(),
   unite_mesure: z.string(),
+  hs_code: z.string().optional(),
   poids_unitaire: z.coerce.number().optional().nullable(),
   volume_unitaire: z.coerce.number().optional().nullable()
 })
@@ -45,6 +46,7 @@ function toApiArticle(f: any) {
     description: f.description || undefined,
     categorie: f.categorie || undefined,
     unite_mesure: f.unite_mesure || undefined,
+    hs_code: f.hs_code || undefined,
     poids_kg: f.poids_unitaire === '' || f.poids_unitaire == null ? undefined : Number(f.poids_unitaire),
     volume_m3: f.volume_unitaire === '' || f.volume_unitaire == null ? undefined : Number(f.volume_unitaire),
   }
@@ -211,6 +213,9 @@ export default function ArticlesPage() {
 
 function ArticleModal({ article, onClose, filterType }: { article: any, onClose: () => void, filterType: string }) {
   const queryClient = useQueryClient()
+  const [clients, setClients] = useState<any[]>([])
+  const [selectedClientIds, setSelectedClientIds] = useState<number[]>([])
+  const [clientAssociationsLoaded, setClientAssociationsLoaded] = useState(false)
   
   const { register, handleSubmit, formState: { errors } } = useForm<any>({
     resolver: zodResolver(articleSchema) as any,
@@ -220,13 +225,56 @@ function ArticleModal({ article, onClose, filterType }: { article: any, onClose:
       description: '',
       categorie: filterType === 'ACHAT' ? 'EQUIPEMENT' : 'ALIMENTAIRE',
       unite_mesure: 'KG',
+      hs_code: '',
       poids_unitaire: null,
       volume_unitaire: null
     }
   })
 
+  useEffect(() => {
+    Promise.all([
+      masterDataAPI.getTiers({ limit: 500, type_tiers: 'CLIENT' }),
+      article ? masterDataAPI.getArticleClients(article.id) : Promise.resolve(null),
+    ]).then(([tiersRes, linksRes]) => {
+      const tiersBody = tiersRes.data
+      setClients(Array.isArray(tiersBody) ? tiersBody : (tiersBody?.items ?? []))
+      if (linksRes) {
+        const linksBody = linksRes.data
+        setSelectedClientIds(
+          (linksBody?.items ?? []).map((client: any) => Number(client.id)),
+        )
+      }
+      setClientAssociationsLoaded(true)
+    }).catch(() => {
+      setClients([])
+      setSelectedClientIds([])
+      setClientAssociationsLoaded(false)
+      toast.error('Impossible de charger les associations article-client.')
+    })
+  }, [article])
+
   const mutation = useMutation({
-    mutationFn: (data: any) => article ? masterDataAPI.updateArticle(article.id, toApiArticle(data)) : masterDataAPI.createArticle(toApiArticle(data)),
+    mutationFn: async (data: any) => {
+      const saved = article
+        ? await masterDataAPI.updateArticle(article.id, toApiArticle(data))
+        : await masterDataAPI.createArticle(toApiArticle(data))
+      const savedArticle = saved.data
+      const articleId = Number(savedArticle?.id ?? article?.id)
+      if (!articleId) return saved
+
+      const existingRes = await masterDataAPI.getArticleClients(articleId)
+      const existing: number[] = (existingRes.data?.items ?? [])
+        .map((client: any) => Number(client.id))
+      await Promise.all([
+        ...selectedClientIds
+          .filter((clientId: number) => !existing.includes(clientId))
+          .map((clientId: number) => masterDataAPI.associateArticleClient(articleId, clientId)),
+        ...existing
+          .filter((clientId: number) => !selectedClientIds.includes(clientId))
+          .map((clientId: number) => masterDataAPI.dissociateArticleClient(articleId, clientId)),
+      ])
+      return saved
+    },
     onSuccess: () => {
       toast.success(`Article ${article ? 'modifié' : 'créé'} avec succès !`)
       queryClient.invalidateQueries({ queryKey: ['articles'] })
@@ -238,6 +286,10 @@ function ArticleModal({ article, onClose, filterType }: { article: any, onClose:
   })
 
   const onSubmit = (data: ArticleFormValues) => {
+    if (!clientAssociationsLoaded) {
+      toast.error('Les associations article-client ne sont pas disponibles ; réessayez avant d’enregistrer.')
+      return
+    }
     mutation.mutate(data)
   }
 
@@ -321,6 +373,44 @@ function ArticleModal({ article, onClose, filterType }: { article: any, onClose:
               {...register('description')}
               className="w-full px-4 py-2 rounded-xl border border-slate-600 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-slate-300 mb-1">Code SH / nomenclature douanière</label>
+              <input
+                type="text"
+                {...register('hs_code')}
+                placeholder="ex: 100630"
+                className="w-full px-4 py-2 rounded-xl border border-slate-600 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-300 mb-1">Clients associés</label>
+              <div className="max-h-28 overflow-y-auto rounded-xl border border-slate-600 p-2 space-y-1">
+                {!clientAssociationsLoaded ? (
+                  <p className="text-xs text-amber-400">Chargement des clients et associations…</p>
+                ) : clients.length === 0 ? (
+                  <p className="text-xs text-slate-500">Aucun client chargé</p>
+                ) : clients.map((client: any) => (
+                  <label key={client.id} className="flex items-center gap-2 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={selectedClientIds.includes(Number(client.id))}
+                      onChange={(event) => {
+                        const clientId = Number(client.id)
+                        setSelectedClientIds((current) =>
+                          event.target.checked
+                            ? [...current, clientId]
+                            : current.filter((id) => id !== clientId),
+                        )
+                      }}
+                    />
+                    <span>{client.name || client.nom} <span className="text-slate-500">({client.code})</span></span>
+                  </label>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="flex gap-3 justify-end mt-6 pt-4 border-t border-slate-700">

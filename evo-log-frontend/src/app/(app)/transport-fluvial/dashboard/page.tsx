@@ -13,6 +13,8 @@ import ModuleLayout from '@/components/layout/ModuleLayout';
 import { useCan } from '@/hooks/useCan';
 import { useSettings } from '@/components/layout/SettingsProvider';
 
+// Répertoire statique de modules, pas un jeu de données opérationnel.
+// audit-allow:fake_data
 const ENTITES = [
   { slug: 'barge-fleet', tcode: 'registre-barge-fleet', titre: 'Flotte peniches / chalands', titreEn: 'Barge fleet', description: 'Referentiel peniches, chalands et automoteurs fluviaux.', descriptionEn: 'Barges, lighters and self-propelled craft.', icon: 'Ship', perm: 'barge_fleet' },
   { slug: 'tow-fleet', tcode: 'registre-tow-fleet', titre: 'Remorqueurs fluviaux', titreEn: 'River tug fleet', description: 'Remorqueurs d\'estuaire et de voie interieure.', descriptionEn: 'Estuary and inland waterway tugs.', icon: 'Anchor', perm: 'tow_fleet' },
@@ -47,7 +49,7 @@ export default function PageDashboardTransportFluvial() {
           return (
             <Link
               key={e.slug}
-              href={'/transport-fluvial/' + e.slug}
+              href="/transport-fluvial/donnees"
               className={`group rounded-2xl border p-4 transition ${autorise
                   ? 'border-slate-800 bg-slate-900/60 hover:border-teal-700/70 hover:bg-slate-900'
                   : 'border-slate-800/60 bg-slate-950/40'

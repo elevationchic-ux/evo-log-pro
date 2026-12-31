@@ -8,13 +8,14 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { useSettings } from '@/components/layout/SettingsProvider';
+import { toast } from 'sonner';
 
 type Periode = 'CE_JOUR' | 'CE_MOIS' | 'TRIMESTRE';
 
 export default function PortOperationsMaritimeStatsPage() {
   const { language } = useSettings();
   const lang = language || 'fr';
-  const t = (fr: string, en: string) => (lang === 'en' ? en : fr);
+  const t = useCallback((fr: string, en: string) => (lang === 'en' ? en : fr), [lang]);
 
   const PERIODES: { valeur: Periode; libelle: string }[] = [
     { valeur: 'CE_JOUR', libelle: t("Aujourd'hui", 'Today') },
@@ -30,21 +31,26 @@ export default function PortOperationsMaritimeStatsPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    try {
-      const [esc, op] = await Promise.all([
-        apiClient.get('/api/v1/acconage-avance/escales').catch(() => null),
-        apiClient.get('/api/v1/registres/operations-quai').catch(() => null),
-      ]);
-      setEscales(Array.isArray(esc?.data) ? esc.data : (esc?.data?.items || []));
-      const opList = Array.isArray(op?.data) ? op.data : (op?.data?.items || []);
-      setOperations(opList);
-    } catch {
+    const [esc, plans] = await Promise.allSettled([
+      apiClient.get('/api/v1/acconage-avance/escales'),
+      apiClient.get('/api/v1/port-operations/cargo-handling-plans'),
+    ]);
+    if (esc.status === 'fulfilled') {
+      const body = esc.value.data?.data ?? esc.value.data;
+      setEscales(Array.isArray(body) ? body : (body?.items ?? []));
+    } else {
       setEscales([]);
-      setOperations([]);
-    } finally {
-      setLoading(false);
+      toast.error(t('Impossible de charger les escales réelles.', 'Could not load real port calls.'));
     }
-  }, [lang]);
+    if (plans.status === 'fulfilled') {
+      const body = plans.value.data?.data ?? plans.value.data;
+      setOperations(Array.isArray(body) ? body : (body?.items ?? []));
+    } else {
+      setOperations([]);
+      toast.error(t('Impossible de charger les plans de manutention.', 'Could not load handling plans.'));
+    }
+    setLoading(false);
+  }, [t]);
 
   useEffect(() => {
     fetchData();
@@ -80,10 +86,11 @@ export default function PortOperationsMaritimeStatsPage() {
       portMatches(e.poste_quai || e.port)
   );
   const opFiltrees = operations.filter(
-    o => (dansPeriode(o.heure_debut) || dansPeriode(o.created_at)) && portMatches(o.quai)
+    o => (dansPeriode(o.date_debut_reelle) || dansPeriode(o.date_debut_prevue) || dansPeriode(o.created_at)) &&
+      portMatches(`${o.charge_a_bord_port || ''} ${o.decharge_a_quai_port || ''}`)
   );
 
- // Calculs réels
+  // Les indicateurs utilisent les champs de plans et d'escales réellement exposés.
   const sejoursHeures: number[] = [];
   escFiltrees.forEach(e => {
     const dep = e.date_depart_reelle || e.date_depart_estimee;
@@ -96,12 +103,17 @@ export default function PortOperationsMaritimeStatsPage() {
   const sejourMoyen = sejoursHeures.length
     ? (sejoursHeures.reduce((a, b) => a + b, 0) / sejoursHeures.length).toFixed(1)
     : null;
-  const totalEvp = opFiltrees.reduce((acc, o) => acc + (Number(o.mouvements_realises) || 0), 0);
-  const cadences = opFiltrees.map(o => Number(o.cadence_horaire)).filter(c => c > 0);
+  const cadences = opFiltrees.map(o => Number(o.cadence_reelle_t_h)).filter(c => c > 0);
   const cadenceMoyenne = cadences.length
-    ? Math.round(cadences.reduce((a, b) => a + b, 0) / cadences.length)
+    ? (cadences.reduce((a, b) => a + b, 0) / cadences.length).toFixed(1)
     : null;
-  const mouvementsPrevus = opFiltrees.reduce((acc, o) => acc + (Number(o.mouvements_prevus) || 0), 0);
+  const plansTermines = opFiltrees.filter(o => o.statut === 'termine').length;
+  const tonnagesPlanifies = opFiltrees
+    .map(o => Number(o.poids_total_tonnes))
+    .filter(n => Number.isFinite(n) && n > 0);
+  const tonnagePlanifie = tonnagesPlanifies.length
+    ? tonnagesPlanifies.reduce((a, b) => a + b, 0)
+    : null;
 
   const cards = [
     {
@@ -115,16 +127,16 @@ export default function PortOperationsMaritimeStatsPage() {
       sub: t('Arrivées/départs enregistrés', 'Recorded arrivals/departures'),
     },
     {
-      icon: Anchor, label: t('Cadence moyenne grues', 'Average crane rate'),
-      value: cadenceMoyenne ? `${cadenceMoyenne} EVP/h` : '',
-      sub: t('Opérations de quai ouvertes', 'Open wharf operations'),
+      icon: Anchor, label: t('Cadence réelle moyenne', 'Average actual handling rate'),
+      value: cadenceMoyenne ? `${cadenceMoyenne} t/h` : t('Non calculable', 'Not calculable'),
+      sub: t('Plans avec cadence réelle renseignée', 'Plans with an actual rate recorded'),
     },
     {
-      icon: Box, label: t('Mouvements réalisés', 'Completed moves'),
-      value: `${totalEvp.toLocaleString()} EVP`,
-      sub: mouvementsPrevus > 0
-        ? `${Math.min(100, Math.round((totalEvp / mouvementsPrevus) * 100))}% ${t('des mouvements prévus', 'of planned moves')}`
-        : t('Aucun objectif saisi', 'No target entered'),
+      icon: Box, label: t('Plans de manutention terminés', 'Completed handling plans'),
+      value: `${plansTermines} / ${opFiltrees.length}`,
+      sub: tonnagePlanifie != null
+        ? `${tonnagePlanifie.toLocaleString('fr-FR')} t ${t('planifiées', 'planned')}`
+        : t('Tonnage planifié non renseigné', 'Planned tonnage not recorded'),
     },
   ];
 

@@ -247,3 +247,8 @@ def test_store_routes_are_real_not_pending(client, path):
     assert resp.status_code == 200
     body = resp.json()
     assert body.get("pending") is False, f"/api/v1/magasin/{path} sert encore le fallback pending"
+
+
+def test_pending_module_catch_all_requires_authentication(unauthenticated):
+    response = unauthenticated.get("/api/v1/module-non-implemente/ressource")
+    assert response.status_code == 401

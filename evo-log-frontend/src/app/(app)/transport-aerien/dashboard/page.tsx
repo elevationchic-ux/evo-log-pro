@@ -13,6 +13,8 @@ import ModuleLayout from '@/components/layout/ModuleLayout';
 import { useCan } from '@/hooks/useCan';
 import { useSettings } from '@/components/layout/SettingsProvider';
 
+// Répertoire statique de modules, pas un jeu de données opérationnel.
+// audit-allow:fake_data
 const ENTITES = [
   { slug: 'aircraft-fleet', tcode: 'registre-aircraft-fleet', titre: 'Flotte aeronefs', titreEn: 'Aircraft fleet', description: 'Avions cargo, passagers et mixtes.', descriptionEn: 'Cargo, passenger and combi aircraft.', icon: 'Plane', perm: 'fleet' },
   { slug: 'air-waybills', tcode: 'registre-air-waybills', titre: 'Lia / lettres de transport aerien', titreEn: 'Air waybills', description: 'AWB maitre (MAWB) et secondaire (HAWB).', descriptionEn: 'Master (MAWB) and house (HAWB) air waybills.', icon: 'FileSignature', perm: 'awb' },
@@ -49,7 +51,7 @@ export default function PageDashboardTransportAerien() {
           return (
             <Link
               key={e.slug}
-              href={'/transport-aerien/' + e.slug}
+              href="/transport-aerien/donnees"
               className={`group rounded-2xl border p-4 transition ${autorise
                   ? 'border-slate-800 bg-slate-900/60 hover:border-fuchsia-700/70 hover:bg-slate-900'
                   : 'border-slate-800/60 bg-slate-950/40'

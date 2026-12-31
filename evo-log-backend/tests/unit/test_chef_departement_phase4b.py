@@ -240,8 +240,7 @@ def test_create_planning_confirme_future_week_ok_before_deadline(wb_client, sand
         mock_date.fromisocalendar = _date.fromisocalendar
         mock_date.fromisoformat = _date.fromisoformat
         mock_date.resolution = _date.resolution
-        fake_iso = fake_today.isocalendar()
-        target_monday = _date.fromisocalendar(fake_iso[0], fake_iso[1] + 1, 1)
+        target_monday = fake_today + _date.resolution * (8 - fake_today.isoweekday())
         resp = wb_client.post(
             "/api/v1/departement/planning",
             headers=_auth(sandbox["chef_token"]),
@@ -275,8 +274,7 @@ def test_create_planning_confirme_future_week_rejected_after_deadline(wb_client,
         mock_date.fromisoformat = _date.fromisoformat
         mock_date.resolution = _date.resolution
  # Target date in the week following fake_today's week
-        fake_iso = fake_today.isocalendar()
-        target_monday = _date.fromisocalendar(fake_iso[0], fake_iso[1] + 1, 1)
+        target_monday = fake_today + _date.resolution * (8 - fake_today.isoweekday())
         resp = wb_client.post(
             "/api/v1/departement/planning",
             headers=_auth(sandbox["chef_token"]),

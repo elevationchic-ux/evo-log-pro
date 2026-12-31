@@ -1,4 +1,4 @@
-﻿FROM node:18-alpine AS builder
+﻿FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -11,11 +11,15 @@ RUN npm ci
 # Copy application code
 COPY . .
 
+# The browser bundle needs an API URL reachable from the user's browser.
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
 # Build application
 RUN npm run build
 
 # Production stage
-FROM node:18-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 

@@ -27,7 +27,7 @@ from datetime import date
 from app.models.magasin import Stock, Entrepot, MouvementStock
 from app.models.magasin_avance import (
     BonReception, LigneBonReception, BonSortie, Colis,
-    CommandeFournisseur, LigneCommandeFournisseur,)
+    CommandeFournisseur, LigneCommandeFournisseur, Peremption,)
 from app.models.tiers import Client, Fournisseur
 
 BASE = "/api/v1/magasin-avance"
@@ -126,6 +126,26 @@ def test_reception_creation_validations_et_numerotation(client, db):
     assert any(b["id"] == data["id"] for b in r.json())
 
 
+def test_reception_refuse_commande_non_approuvee(client, db):
+    ent = _seed_entrepot(db, code="ENT-B19P")
+    frs = _seed_fournisseur(db, code="FRS-B19P")
+    commande = CommandeFournisseur(
+        numero_commande="CMD-PENDING-B19",
+        fournisseur_id=frs.id,
+        statut="en_attente_approbation",
+    )
+    db.add(commande)
+    db.commit()
+
+    response = client.post(BASE + "/receptions", json={
+        "fournisseur_id": frs.id,
+        "entrepot_id": ent.id,
+        "commande_fournisseur_id": commande.id,
+    })
+    assert response.status_code == 400
+    assert "approuvée" in response.json()["detail"]
+
+
 def test_reception_lignes_conformite_calculee_et_gardes(client, db):
     ent = _seed_entrepot(db)
     frs = _seed_fournisseur(db)
@@ -146,6 +166,7 @@ def test_reception_lignes_conformite_calculee_et_gardes(client, db):
     r = client.post(f"{BASE}/receptions/{bon['id']}/lignes", json={
         "stock_id": stock.id, "quantite_recue": 40,
         "quantite_commandee": 40, "numero_lot": "LOT-9",
+        "date_peremption": date(date.today().year + 1, 1, 1).isoformat(),
         "emplacement": "A-01-A"})
     assert r.status_code == 201
     data = r.json()
@@ -263,6 +284,201 @@ def test_reception_valider_avec_commande_met_jour_le_registre(client, db):
     cmd = db.query(CommandeFournisseur).get(cmd.id)
     assert cmd.statut == "livree"                    # statut réel du workflow
     assert cmd.date_livraison_reelle == date.today()
+
+
+def test_reception_partielle_puis_solde_met_a_jour_commande(client, db):
+    ent = _seed_entrepot(db, code="ENT-B19PART")
+    frs = _seed_fournisseur(db, code="FRS-B19PART")
+    stock = _seed_stock(db, ent, "ART-B19-PART", dispo=0)
+    commande = CommandeFournisseur(
+        numero_commande="CMD-PART-B19",
+        fournisseur_id=frs.id,
+        statut="en_cours",
+    )
+    db.add(commande)
+    db.commit()
+    ligne = LigneCommandeFournisseur(
+        commande_id=commande.id,
+        stock_id=stock.id,
+        quantite_commandee=20,
+        prix_unitaire=100,
+        quantite_recue=0,
+        statut="en_attente",
+    )
+    db.add(ligne)
+    db.commit()
+
+    for quantity, expected_status in ((5, "partielle"), (15, "livree")):
+        response = client.post(BASE + "/receptions", json={
+            "fournisseur_id": frs.id,
+            "entrepot_id": ent.id,
+            "commande_fournisseur_id": commande.id,
+        })
+        assert response.status_code == 201, response.text
+        receipt = response.json()
+        response = client.post(
+            f"{BASE}/receptions/{receipt['id']}/lignes",
+            json={"stock_id": stock.id, "quantite_recue": quantity},
+        )
+        assert response.status_code == 201, response.text
+        response = client.put(f"{BASE}/receptions/{receipt['id']}/valider")
+        assert response.status_code == 200, response.text
+        db.expire_all()
+        commande = db.query(CommandeFournisseur).get(commande.id)
+        assert commande.statut == expected_status
+
+    db.expire_all()
+    assert float(db.query(Stock).get(stock.id).quantite_disponible) == 20.0
+    assert float(db.query(LigneCommandeFournisseur).get(ligne.id).quantite_recue) == 20.0
+
+
+def test_reception_en_attente_ne_peut_pas_entrer_apres_annulation_commande(client, db):
+    ent = _seed_entrepot(db, code="ENT-B19CANCEL")
+    frs = _seed_fournisseur(db, code="FRS-B19CANCEL")
+    stock = _seed_stock(db, ent, "ART-B19-CANCEL", dispo=2)
+    commande = CommandeFournisseur(
+        numero_commande="CMD-CANCEL-B19",
+        fournisseur_id=frs.id,
+        statut="en_cours",
+    )
+    db.add(commande)
+    db.commit()
+    ligne = LigneCommandeFournisseur(
+        commande_id=commande.id,
+        stock_id=stock.id,
+        quantite_commandee=10,
+        prix_unitaire=100,
+        quantite_recue=0,
+        statut="en_attente",
+    )
+    db.add(ligne)
+    db.commit()
+    receipt = client.post(BASE + "/receptions", json={
+        "fournisseur_id": frs.id,
+        "entrepot_id": ent.id,
+        "commande_fournisseur_id": commande.id,
+    }).json()
+    line_response = client.post(
+        f"{BASE}/receptions/{receipt['id']}/lignes",
+        json={"stock_id": stock.id, "quantite_recue": 5},
+    )
+    assert line_response.status_code == 201
+
+    commande.statut = "annule"
+    db.commit()
+    response = client.put(f"{BASE}/receptions/{receipt['id']}/valider")
+    assert response.status_code == 400
+    assert "n’est plus approuvée" in response.json()["detail"]
+    db.expire_all()
+    assert float(db.query(Stock).get(stock.id).quantite_disponible) == 2.0
+    assert db.query(MouvementStock).filter(
+        MouvementStock.document_reference == receipt["numero_bon"]
+    ).count() == 0
+
+
+def test_reception_cree_un_lot_fefo_et_exige_tracabilite_complete(client, db):
+    ent = _seed_entrepot(db, code="ENT-B19LOT")
+    frs = _seed_fournisseur(db, code="FRS-B19LOT")
+    stock = _seed_stock(db, ent, "ART-B19-LOT", dispo=0)
+    receipt = _creer_bon(client, db, ent, frs)
+    expiry = date.today().replace(year=date.today().year + 1)
+
+    response = client.post(f"{BASE}/receptions/{receipt['id']}/lignes", json={
+        "stock_id": stock.id,
+        "quantite_recue": 8,
+        "numero_lot": "LOT-CM-2027-01",
+    })
+    assert response.status_code == 400
+    assert "ensemble" in response.json()["detail"]
+
+    response = client.post(f"{BASE}/receptions/{receipt['id']}/lignes", json={
+        "stock_id": stock.id,
+        "quantite_recue": 8,
+        "numero_lot": "LOT-CM-2027-01",
+        "date_peremption": expiry.isoformat(),
+        "emplacement": "SILO-A",
+    })
+    assert response.status_code == 201, response.text
+    response = client.put(f"{BASE}/receptions/{receipt['id']}/valider")
+    assert response.status_code == 200, response.text
+
+    lot = db.query(Peremption).filter(
+        Peremption.stock_id == stock.id,
+        Peremption.lot_numero == "LOT-CM-2027-01",
+    ).one()
+    assert lot.date_peremption == expiry
+    assert float(lot.quantite) == 8.0
+    assert lot.emplacement == "SILO-A"
+    from app.services.stock_valuation_service import StockValuationService
+    allocation = StockValuationService.allocation_fefo(db, stock.id, 6)
+    assert allocation["quantite_couverte"] == 6.0
+    assert allocation["lots"][0]["lot_numero"] == "LOT-CM-2027-01"
+
+
+def test_reception_garde_fournisseur_entrepot_article_et_reliquat(client, db):
+    ent = _seed_entrepot(db, code="ENT-B19G")
+    autre_ent = _seed_entrepot(db, code="ENT-B19H")
+    frs = _seed_fournisseur(db, code="FRS-B19G")
+    autre_frs = _seed_fournisseur(db, code="FRS-B19H")
+    stock = _seed_stock(db, ent, "ART-B19-G1", dispo=0)
+    stock_autre_ent = _seed_stock(db, autre_ent, "ART-B19-G2", dispo=0)
+
+    cmd = CommandeFournisseur(
+        numero_commande="CMD-GARDE-B19",
+        fournisseur_id=frs.id,
+        statut="en_cours",
+    )
+    db.add(cmd)
+    db.commit()
+    lc = LigneCommandeFournisseur(
+        commande_id=cmd.id,
+        stock_id=stock.id,
+        quantite_commandee=10,
+        prix_unitaire=100,
+        quantite_recue=0,
+        statut="en_attente",
+    )
+    db.add(lc)
+    db.commit()
+
+    r = client.post(BASE + "/receptions", json={
+        "fournisseur_id": autre_frs.id,
+        "entrepot_id": ent.id,
+        "commande_fournisseur_id": cmd.id,
+    })
+    assert r.status_code == 400
+
+    r = client.post(BASE + "/receptions", json={
+        "fournisseur_id": frs.id,
+        "entrepot_id": ent.id,
+        "commande_fournisseur_id": cmd.id,
+    })
+    assert r.status_code == 201
+    bon = r.json()
+
+    r = client.post(f"{BASE}/receptions/{bon['id']}/lignes", json={
+        "stock_id": stock_autre_ent.id,
+        "quantite_recue": 2,
+    })
+    assert r.status_code == 400 and "entrepôt" in r.json()["detail"]
+
+    r = client.post(f"{BASE}/receptions/{bon['id']}/lignes", json={
+        "stock_id": stock.id,
+        "quantite_recue": 11,
+    })
+    assert r.status_code == 400 and "dépasse" in r.json()["detail"]
+
+    r = client.post(f"{BASE}/receptions/{bon['id']}/lignes", json={
+        "stock_id": stock.id,
+        "quantite_recue": 10,
+    })
+    assert r.status_code == 201
+    r = client.get(f"{BASE}/receptions/{bon['id']}")
+    assert r.status_code == 200
+    detail = r.json()["data"]
+    assert detail["numero_bon"] == bon["numero_bon"]
+    assert len(detail["lignes"]) == 1
+    assert detail["lignes"][0]["stock_id"] == stock.id
 
 
 def test_reception_refus_exige_motif_et_ne_bouge_pas_le_stock(client, db):

@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 
+// Répertoire de routes CRUD, pas un jeu de données opérationnel.
+// audit-allow:fake_data
 const DOMAINES = [
       { href: '/admin-saas/donnees', label: 'Admin Saas' },
       { href: '/admin-saas/donnees', label: 'Admin Saas' },
@@ -77,7 +79,7 @@ export default function ReferentielsPage() {
         </p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {DOMAINES.map((d) => (
+        {Array.from(new Map(DOMAINES.map((d) => [d.href, d])).values()).map((d) => (
           <Link key={d.href} href={d.href}
             className="bg-white border rounded-xl p-4 shadow-sm hover:border-blue-400 transition-colors">
             <p className="font-medium text-sm">{d.label}</p>

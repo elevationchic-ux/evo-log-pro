@@ -9,6 +9,7 @@ import {
   FileCheck2, Compass
 } from 'lucide-react';
 import { useAuth } from '@/components/shared/AuthProvider';
+import { toast } from 'sonner';
 
 export interface VehiculeDisponible {
   type: string;
@@ -283,7 +284,7 @@ export default function AnnuairePrestatairesPage() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(err?.detail || "La demande de cotation n'a pas pu être transmise.");
+        toast.error(err?.detail || "La demande de cotation n'a pas pu être transmise.");
         return;
       }
       const created: CotationItem = await res.json();
@@ -297,7 +298,7 @@ export default function AnnuairePrestatairesPage() {
         setRfqBudget('');
       }, 1200);
     } catch {
-      alert("La demande de cotation n'a pas pu être transmise (réseau).");
+      toast.error("La demande de cotation n'a pas pu être transmise (réseau).");
     }
   };
 
@@ -341,7 +342,7 @@ export default function AnnuairePrestatairesPage() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(err?.detail || "Le prestataire n'a pas pu être enregistré.");
+        toast.error(err?.detail || "Le prestataire n'a pas pu être enregistré.");
         return;
       }
       await fetchPrestataires();
@@ -361,7 +362,7 @@ export default function AnnuairePrestatairesPage() {
       setNewVehiculeQte('');
       setNewVehiculeTarifJour('');
     } catch {
-      alert("Le prestataire n'a pas pu être enregistré (réseau).");
+      toast.error("Le prestataire n'a pas pu être enregistré (réseau).");
     } finally {
       setIsCreatingPrestataire(false);
     }
